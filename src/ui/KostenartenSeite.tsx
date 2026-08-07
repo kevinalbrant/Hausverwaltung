@@ -7,6 +7,7 @@ import type {
 } from '../gemeinschaft/anwendung.ts'
 import { sendeAnfrage, type Kostenartenantwort } from './api.ts'
 import { KostenartFormular } from './KostenartFormular.tsx'
+import { Seitenkopf } from './Seitenkopf.tsx'
 
 export function KostenartenSeite() {
   const [uebersicht, setUebersicht] = useState<Kostenartenuebersicht | null>(null)
@@ -46,10 +47,17 @@ export function KostenartenSeite() {
     void aendere(sendeAnfrage(`/api/kostenarten/${kostenart.id}`, 'DELETE'))
   }
 
+  const kopf = (
+    <Seitenkopf
+      titel="Kostenarten"
+      erklaerung="Wonach Ausgaben eingeordnet werden — und welche davon ein vermietender Eigentümer an seinen Mieter weitergeben darf."
+    />
+  )
+
   if (uebersicht === null) {
     return (
       <>
-        <h1>Kostenarten</h1>
+        {kopf}
         <p role="status">{hinweis === '' ? 'Wird geladen …' : hinweis}</p>
       </>
     )
@@ -57,44 +65,60 @@ export function KostenartenSeite() {
 
   return (
     <>
-      <h1>Kostenarten</h1>
+      {kopf}
 
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Bezeichnung</th>
-            <th scope="col">Auf Mieter umlagefähig</th>
-            <th scope="col">
-              <span className="nur-fuer-vorleser">Bearbeiten</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {uebersicht.kostenarten.map((kostenart) => (
-            <tr key={kostenart.id}>
-              <td>{kostenart.bezeichnung}</td>
-              <td>{kostenart.umlagefaehig ? 'ja' : 'nein'}</td>
-              <td>
-                <button type="button" onClick={() => setBearbeitung({ kostenart })}>
-                  Ändern
-                </button>{' '}
-                <button type="button" onClick={() => loeschen(kostenart)}>
-                  Löschen
-                </button>
-              </td>
-            </tr>
-          ))}
-          {uebersicht.kostenarten.length === 0 && (
+      <div className="karte">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={3}>Noch keine Kostenart erfasst.</td>
+              <th scope="col">Bezeichnung</th>
+              <th scope="col">Auf Mieter umlagefähig</th>
+              <th scope="col">
+                <span className="nur-fuer-vorleser">Bearbeiten</span>
+              </th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {uebersicht.kostenarten.map((kostenart) => (
+              <tr key={kostenart.id}>
+                <td>{kostenart.bezeichnung}</td>
+                <td>
+                  <span className={kostenart.umlagefaehig ? 'zustand ja' : 'zustand'}>
+                    {kostenart.umlagefaehig ? 'ja' : 'nein'}
+                  </span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() => setBearbeitung({ kostenart })}
+                  >
+                    Ändern
+                  </button>{' '}
+                  <button type="button" className="leise" onClick={() => loeschen(kostenart)}>
+                    Löschen
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {uebersicht.kostenarten.length === 0 && (
+              <tr>
+                <td colSpan={3} className="leer">
+                  Noch keine Kostenart erfasst.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {bearbeitung === null ? (
         <div className="knopfreihe">
-          <button type="button" onClick={() => setBearbeitung({ kostenart: null })}>
+          <button
+            type="button"
+            className="haupt"
+            onClick={() => setBearbeitung({ kostenart: null })}
+          >
             Kostenart anlegen
           </button>
         </div>

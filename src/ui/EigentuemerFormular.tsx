@@ -31,8 +31,8 @@ export function EigentuemerFelder(eigenschaften: {
         aendern={(name) => aendern({ ...eigentuemer, name })}
       />
       <Feld beschriftung="Straße und Hausnummer" {...anschrift('strasse')} />
-      <Feld beschriftung="Postleitzahl" {...anschrift('plz')} />
-      <Feld beschriftung="Ort" {...anschrift('ort')} />
+      <Feld beschriftung="Postleitzahl" breite="kurz" {...anschrift('plz')} />
+      <Feld beschriftung="Ort" breite="mittel" {...anschrift('ort')} />
     </>
   )
 }
@@ -57,7 +57,9 @@ export function EigentuemerFormular(eigenschaften: {
         <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
       </fieldset>
       <div className="knopfreihe">
-        <button type="submit">Speichern</button>
+        <button type="submit" className="haupt">
+          Speichern
+        </button>
         <button type="button" onClick={eigenschaften.abbrechen}>
           Abbrechen
         </button>

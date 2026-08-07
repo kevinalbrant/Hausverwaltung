@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
 import { sendeAnfrage } from './api.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Seitenkopf } from './Seitenkopf.tsx'
 
 const leer: GemeinschaftStammdaten = {
   name: '',
@@ -58,11 +59,24 @@ export function GemeinschaftFormular() {
       }),
   })
 
-  if (!geladen) return <p>Wird geladen …</p>
+  const kopf = (
+    <Seitenkopf
+      titel="Gemeinschaft"
+      erklaerung="Die Angaben, die auf jedem erzeugten Dokument als Absender erscheinen — einmal gepflegt, nie wieder eingetippt."
+    />
+  )
+
+  if (!geladen)
+    return (
+      <>
+        {kopf}
+        <p role="status">Wird geladen …</p>
+      </>
+    )
 
   return (
     <>
-      <h1>Gemeinschaft</h1>
+      {kopf}
       <form onSubmit={speichern}>
         <Feld
           beschriftung="Name"
@@ -73,15 +87,15 @@ export function GemeinschaftFormular() {
         <fieldset>
           <legend>Anschrift</legend>
           <Feld beschriftung="Straße und Hausnummer" {...anschrift('strasse')} />
-          <Feld beschriftung="Postleitzahl" {...anschrift('plz')} />
-          <Feld beschriftung="Ort" {...anschrift('ort')} />
+          <Feld beschriftung="Postleitzahl" breite="kurz" {...anschrift('plz')} />
+          <Feld beschriftung="Ort" breite="mittel" {...anschrift('ort')} />
         </fieldset>
 
         <fieldset>
           <legend>Bankverbindung</legend>
           <Feld beschriftung="Kreditinstitut" {...bankverbindung('kreditinstitut')} />
           <Feld beschriftung="IBAN" {...bankverbindung('iban')} />
-          <Feld beschriftung="BIC" {...bankverbindung('bic')} />
+          <Feld beschriftung="BIC" breite="mittel" {...bankverbindung('bic')} />
         </fieldset>
 
         <fieldset>
@@ -93,7 +107,7 @@ export function GemeinschaftFormular() {
           />
         </fieldset>
 
-        <button type="submit" disabled={gesamt === null}>
+        <button type="submit" className="haupt" disabled={gesamt === null}>
           Speichern
         </button>
         {hinweis !== '' && <p role="status">{hinweis}</p>}

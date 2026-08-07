@@ -23,19 +23,27 @@ export function KostenartFormular(eigenschaften: {
   const { kostenart, betriebskostenkatalog } = eigenschaften
 
   const [bezeichnung, setBezeichnung] = useState(kostenart?.bezeichnung ?? '')
-  const [umlagefaehig, setUmlagefaehig] = useState(kostenart?.umlagefaehig ?? false)
   const [auswahl, setAuswahl] = useState(freiBenannt)
+
+  /**
+   * Das Häkchen führt sich selbst, sobald die verwaltende Person es einmal
+   * angefasst hat. Bis dahin folgt es dem Katalog — auch dann, wenn die
+   * Bezeichnung nicht ausgewählt, sondern getippt wurde. Sonst stünde unter dem
+   * Feld „der Katalog sieht umlagefähig vor", während das leere Häkchen
+   * daneben das Gegenteil speichern würde.
+   */
+  const [eigeneAngabe, setEigeneAngabe] = useState<boolean | null>(
+    kostenart === null ? null : kostenart.umlagefaehig,
+  )
+
+  const katalogeintrag = betriebskostenkatalog.find((eintrag) => eintrag.bezeichnung === bezeichnung)
+  const umlagefaehig = eigeneAngabe ?? katalogeintrag?.umlagefaehig ?? false
 
   function ausKatalog(gewaehlt: string): void {
     setAuswahl(gewaehlt)
     const eintrag = betriebskostenkatalog.find((kandidat) => kandidat.bezeichnung === gewaehlt)
-    if (eintrag === undefined) return
-
-    setBezeichnung(eintrag.bezeichnung)
-    setUmlagefaehig(eintrag.umlagefaehig)
+    if (eintrag !== undefined) setBezeichnung(eintrag.bezeichnung)
   }
-
-  const katalogeintrag = betriebskostenkatalog.find((eintrag) => eintrag.bezeichnung === bezeichnung)
 
   return (
     <form
@@ -70,7 +78,7 @@ export function KostenartFormular(eigenschaften: {
             <input
               type="checkbox"
               checked={umlagefaehig}
-              onChange={(ereignis) => setUmlagefaehig(ereignis.target.checked)}
+              onChange={(ereignis) => setEigeneAngabe(ereignis.target.checked)}
             />{' '}
             Auf Mieter umlagefähig
           </span>
@@ -84,7 +92,9 @@ export function KostenartFormular(eigenschaften: {
       </fieldset>
 
       <div className="knopfreihe">
-        <button type="submit">Speichern</button>
+        <button type="submit" className="haupt">
+          Speichern
+        </button>
         <button type="button" onClick={eigenschaften.abbrechen}>
           Abbrechen
         </button>

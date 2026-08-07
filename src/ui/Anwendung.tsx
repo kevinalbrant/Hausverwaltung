@@ -17,8 +17,12 @@ export function Anwendung() {
   const Inhalt = seiten[seite].inhalt
 
   return (
-    <>
-      <nav>
+    <div className="geruest">
+      <nav aria-label="Bereiche">
+        <p className="wortmarke">
+          Hausverwaltung
+          <span>Stammdaten und Abrechnung</span>
+        </p>
         {(Object.keys(seiten) as Seite[]).map((kennung) => (
           <button
             key={kennung}
@@ -33,6 +37,6 @@ export function Anwendung() {
       <main>
         <Inhalt />
       </main>
-    </>
+    </div>
   )
 }

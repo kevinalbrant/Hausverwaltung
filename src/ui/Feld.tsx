@@ -1,12 +1,20 @@
 import { useState } from 'react'
 
+/**
+ * Wie breit ein Feld angezeigt wird. Die Breite ist eine Aussage darüber, was
+ * hineingehört: ein Feld über die halbe Seite verspricht mehr Text, als eine
+ * Postleitzahl je hat, und lässt einen Vertipper länger unbemerkt.
+ */
+export type Breite = 'kurz' | 'mittel'
+
 export function Feld(eigenschaften: {
   beschriftung: string
   wert: string
   aendern: (wert: string) => void
+  breite?: Breite
 }) {
   return (
-    <label>
+    <label className={eigenschaften.breite}>
       {eigenschaften.beschriftung}
       <input
         value={eigenschaften.wert}
@@ -33,13 +41,14 @@ export function Zahlenfeld(eigenschaften: {
   wert: number | null
   aendern: (wert: number | null) => void
   nachkommastellen?: number
+  breite?: Breite
 }) {
   const nachkommastellen = eigenschaften.nachkommastellen ?? 0
   const [text, setText] = useState(() => alsText(eigenschaften.wert, nachkommastellen))
   const lesbar = alsGanzzahl(text, nachkommastellen) !== null
 
   return (
-    <label>
+    <label className={eigenschaften.breite ?? 'kurz'}>
       {eigenschaften.beschriftung}
       <input
         inputMode="decimal"

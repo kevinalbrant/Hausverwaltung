@@ -1,67 +1,413 @@
+/*
+ * Das Stilblatt der Oberfläche.
+ *
+ * Feste helle Darstellung — die Abrechnung landet am Ende auf Papier, und die
+ * Ansicht am Bildschirm soll ihr nicht widersprechen.
+ *
+ * Eine einzige Akzentfarbe trägt Aktionen und den aktiven Bereich. Alles andere
+ * ist Grau. Das ist keine Sparsamkeit, sondern Voraussetzung: nur wenn Farbe
+ * selten ist, fällt der rote Hinweis auf, dass die Miteigentumsanteile nicht
+ * aufgehen. Farbe steht deshalb nirgends allein — jeder farbige Zustand trägt
+ * zusätzlich Text oder Form.
+ */
+
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  color-scheme: light;
+
+  /* Grundlage: ein leicht ins Kühle gezogenes Grau, damit Weiß nicht kalt wirkt. */
+  --grund: #f6f7f9;
+  --flaeche: #ffffff;
+  --rand: #e3e6ea;
+  --rand-kraeftig: #cbd1d9;
+  --schrift: #1b1f24;
+  --schrift-leise: #616b76;
+
+  --akzent: #2f5fd0;
+  --akzent-dunkel: #24499f;
+  --akzent-leise: #eef2fc;
+
+  --warnung: #a8341f;
+  --warnung-leise: #fdf1ee;
+
+  --radius: 0.5rem;
+  --radius-klein: 0.3rem;
+
+  /* Erhebung sparsam: Karten liegen auf, sie schweben nicht. */
+  --erhebung: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%);
+
+  --seitenleiste: 15rem;
+
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--schrift);
+  background: var(--grund);
 }
 
 body {
   margin: 0;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+/* Zahlen laufen in Tabellen spaltengleich, damit Beträge untereinander stehen. */
+.zahl,
+table td,
+input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Aufbau: feste Leiste links, Inhalt rechts ---------- */
+
+.geruest {
+  display: grid;
+  grid-template-columns: var(--seitenleiste) 1fr;
+  min-height: 100vh;
 }
 
 nav {
   display: flex;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1.25rem 0.75rem;
+  background: var(--flaeche);
+  border-right: 1px solid var(--rand);
 }
 
+.wortmarke {
+  padding: 0 0.5rem 1.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.wortmarke span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--schrift-leise);
+}
+
+nav button {
+  justify-self: stretch;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  border-radius: var(--radius-klein);
+  background: transparent;
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--schrift-leise);
+}
+
+nav button:hover {
+  background: var(--grund);
+  color: var(--schrift);
+}
+
+/* Der aktive Bereich trägt Farbe *und* Schriftschnitt — Farbe allein genügt nicht. */
 nav button[aria-current='page'] {
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  background: var(--akzent-leise);
+  color: var(--akzent-dunkel);
+  font-weight: 600;
 }
 
-form {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.5rem;
+main {
+  max-width: 52rem;
+  padding: 2.5rem 2.5rem 5rem;
 }
+
+/* ---------- Seitenkopf ---------- */
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.seitenkopf {
+  margin-bottom: 1.75rem;
+}
+
+.seitenkopf p {
+  margin: 0.3rem 0 0;
+  color: var(--schrift-leise);
+  font-size: 0.9rem;
+}
+
+/* ---------- Karten ---------- */
+
+.karte {
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  box-shadow: var(--erhebung);
+  overflow: hidden;
+}
+
+.karte + .karte,
+.karte + form,
+form + .karte {
+  margin-top: 1.25rem;
+}
+
+/* ---------- Tabellen ---------- */
 
 table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.9rem;
 }
 
-th,
-td {
+thead th {
+  padding: 0.6rem 1rem;
+  background: var(--grund);
+  border-bottom: 1px solid var(--rand);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--schrift-leise);
   text-align: left;
+}
+
+tbody td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--rand);
   vertical-align: top;
-  padding: 0.5rem 0.5rem 0.5rem 0;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  text-align: left;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--grund) 55%, transparent);
 }
 
 .zahl {
   text-align: right;
 }
 
+th.zahl {
+  text-align: right;
+}
+
+/* Die Spalte der Knöpfe drängt sich nicht vor. */
+td:last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+
 .nebenbei {
-  font-size: 0.85rem;
-  opacity: 0.75;
+  font-size: 0.8rem;
+  color: var(--schrift-leise);
+}
+
+/* `td.leer` und nicht `.leer`: sonst gewinnt die Rechtsbündigkeit der Knopfspalte. */
+td.leer {
+  padding: 2.25rem 1rem;
+  text-align: center;
+  color: var(--schrift-leise);
+}
+
+/* ---------- Zustandspunkt: Form trägt die Aussage, Farbe verstärkt sie ---------- */
+
+.zustand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.zustand::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--rand-kraeftig);
+}
+
+.zustand.ja::before {
+  background: var(--akzent);
+  border-color: var(--akzent);
+}
+
+/* ---------- Hinweise ---------- */
+
+[role='status'] {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--schrift-leise);
 }
 
 .abweichung {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--warnung) 30%, transparent);
+  border-left: 3px solid var(--warnung);
+  border-radius: var(--radius-klein);
+  background: var(--warnung-leise);
+  color: var(--warnung);
+  font-weight: 500;
+}
+
+/* ---------- Formulare ---------- */
+
+form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  box-shadow: var(--erhebung);
+}
+
+/* Eigener Hintergrund, damit die Rahmenlinie nicht durch die Schrift läuft. */
+legend {
+  padding: 0 0.45rem;
+  margin-left: -0.45rem;
+  background: var(--flaeche);
+  font-size: 0.8rem;
   font-weight: 600;
-  border-left: 0.25rem solid currentColor;
-  padding-left: 0.75rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--schrift-leise);
+}
+
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--schrift-leise);
+}
+
+/*
+ * Die Breite eines Feldes ist eine Aussage darüber, was hineingehört. Ein Feld,
+ * das über die halbe Seite läuft, verspricht mehr Text, als eine Postleitzahl
+ * je hat — deshalb eine Obergrenze, und für kurze Angaben eine engere.
+ */
+input,
+select {
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  max-width: 26rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--rand-kraeftig);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  color: var(--schrift);
+}
+
+input:hover,
+select:hover {
+  border-color: var(--schrift-leise);
+}
+
+label.kurz input {
+  max-width: 8rem;
+}
+
+label.mittel input {
+  max-width: 15rem;
+}
+
+input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  accent-color: var(--akzent);
+  vertical-align: -0.15em;
+}
+
+/* Ein unlesbarer Wert ist am Feld selbst zu sehen, nicht erst am Hinweis darunter. */
+input[aria-invalid='true'] {
+  border-color: var(--warnung);
+  background: var(--warnung-leise);
+}
+
+/* ---------- Knöpfe ---------- */
+
+button {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  justify-self: start;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--rand-kraeftig);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  color: var(--schrift);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--grund);
+  border-color: var(--schrift-leise);
+}
+
+/* Genau eine Handlung je Ansicht trägt Farbe: die, die den Vorgang abschließt. */
+button.haupt {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #ffffff;
+}
+
+button.haupt:hover {
+  background: var(--akzent-dunkel);
+  border-color: var(--akzent-dunkel);
+}
+
+button.leise {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--schrift-leise);
+}
+
+button.leise:hover {
+  color: var(--schrift);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:disabled:hover {
+  background: var(--flaeche);
+  border-color: var(--rand-kraeftig);
+}
+
+button.haupt:disabled:hover {
+  background: var(--akzent);
+  border-color: var(--akzent);
 }
 
 .knopfreihe {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1rem;
+  align-items: center;
+  margin-top: 1.25rem;
+}
+
+/* ---------- Fokus: überall sichtbar, nie nur über Farbe ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
 }
 
 .nur-fuer-vorleser {
@@ -72,37 +418,35 @@ td {
   clip-path: inset(50%);
 }
 
-fieldset {
-  display: grid;
-  gap: 0.75rem;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: 0.5rem;
-  padding: 1rem;
-}
+/* ---------- Schmale Fenster: die Leiste legt sich nach oben ---------- */
 
-label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.9rem;
-}
+@media (max-width: 48rem) {
+  .geruest {
+    grid-template-columns: 1fr;
+  }
 
-input,
-select {
-  font: inherit;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  border-radius: 0.25rem;
-  background: transparent;
-  color: inherit;
-}
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-right: none;
+    border-bottom: 1px solid var(--rand);
+  }
 
-button {
-  font: inherit;
-  justify-self: start;
-  padding: 0.5rem 1.25rem;
-  border-radius: 0.25rem;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+  .wortmarke {
+    padding: 0 1rem 0 0;
+  }
+
+  .wortmarke span {
+    display: none;
+  }
+
+  nav button {
+    width: auto;
+  }
+
+  main {
+    padding: 1.5rem 1rem 4rem;
+  }
 }

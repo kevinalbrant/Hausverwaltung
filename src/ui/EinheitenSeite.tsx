@@ -10,6 +10,7 @@ import type {
 import { sendeAnfrage, type Uebersichtsantwort } from './api.ts'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
+import { Seitenkopf } from './Seitenkopf.tsx'
 
 type Bearbeitung =
   | { readonly art: 'einheit'; readonly einheit: Einheit | null }
@@ -61,10 +62,17 @@ export function EinheitenSeite() {
     setBearbeitung(null)
   }
 
+  const kopf = (
+    <Seitenkopf
+      titel="Einheiten"
+      erklaerung="Die Wohnungen des Hauses mit ihrem Miteigentumsanteil und ihrem Eigentümer — die Bezugsgröße jeder späteren Verteilung."
+    />
+  )
+
   if (uebersicht === null) {
     return (
       <>
-        <h1>Einheiten</h1>
+        {kopf}
         <p role="status">{hinweis === '' ? 'Wird geladen …' : hinweis}</p>
       </>
     )
@@ -72,63 +80,79 @@ export function EinheitenSeite() {
 
   return (
     <>
-      <h1>Einheiten</h1>
+      {kopf}
 
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Bezeichnung</th>
-            <th scope="col" className="zahl">
-              Miteigentumsanteil
-            </th>
-            <th scope="col" className="zahl">
-              Wohnfläche
-            </th>
-            <th scope="col">Eigentümer</th>
-            <th scope="col">
-              <span className="nur-fuer-vorleser">Bearbeiten</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {uebersicht.einheiten.map((einheit) => (
-            <tr key={einheit.id}>
-              <td>{einheit.bezeichnung}</td>
-              <td className="zahl">{einheit.miteigentumsanteil}</td>
-              <td className="zahl">{alsQuadratmeter(einheit.wohnflaecheQuadratdezimeter)}</td>
-              <td>
-                {einheit.eigentuemer.name}
-                <br />
-                <span className="nebenbei">{alsZeile(einheit.eigentuemer)}</span>
-              </td>
-              <td>
-                <button type="button" onClick={() => setBearbeitung({ art: 'einheit', einheit })}>
-                  Ändern
-                </button>{' '}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBearbeitung({ art: 'eigentuemer', eigentuemer: einheit.eigentuemer })
-                  }
-                >
-                  Eigentümer
-                </button>
-              </td>
-            </tr>
-          ))}
-          {uebersicht.einheiten.length === 0 && (
+      <div className="karte">
+        <table>
+          <thead>
             <tr>
-              <td colSpan={5}>Noch keine Einheit erfasst.</td>
+              <th scope="col">Bezeichnung</th>
+              <th scope="col" className="zahl">
+                Miteigentumsanteil
+              </th>
+              <th scope="col" className="zahl">
+                Wohnfläche
+              </th>
+              <th scope="col">Eigentümer</th>
+              <th scope="col">
+                <span className="nur-fuer-vorleser">Bearbeiten</span>
+              </th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {uebersicht.einheiten.map((einheit) => (
+              <tr key={einheit.id}>
+                <td>{einheit.bezeichnung}</td>
+                <td className="zahl">{einheit.miteigentumsanteil}</td>
+                <td className="zahl">{alsQuadratmeter(einheit.wohnflaecheQuadratdezimeter)}</td>
+                <td>
+                  {einheit.eigentuemer.name}
+                  <br />
+                  <span className="nebenbei">{alsZeile(einheit.eigentuemer)}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() => setBearbeitung({ art: 'einheit', einheit })}
+                  >
+                    Ändern
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() =>
+                      setBearbeitung({
+                        art: 'eigentuemer',
+                        eigentuemer: einheit.eigentuemer,
+                      })
+                    }
+                  >
+                    Eigentümer
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {uebersicht.einheiten.length === 0 && (
+              <tr>
+                <td colSpan={5} className="leer">
+                  Noch keine Einheit erfasst.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <Anteilsabgleich uebersicht={uebersicht} />
 
       {bearbeitung === null ? (
         <div className="knopfreihe">
-          <button type="button" onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}>
+          <button
+            type="button"
+            className="haupt"
+            onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}
+          >
             Einheit anlegen
           </button>
         </div>

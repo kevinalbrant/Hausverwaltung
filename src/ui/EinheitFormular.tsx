@@ -97,7 +97,7 @@ export function EinheitFormular(eigenschaften: {
       </fieldset>
 
       <div className="knopfreihe">
-        <button type="submit" disabled={!vollstaendig}>
+        <button type="submit" className="haupt" disabled={!vollstaendig}>
           Speichern
         </button>
         <button type="button" onClick={eigenschaften.abbrechen}>
