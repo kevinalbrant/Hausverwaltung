@@ -1,0 +1,75 @@
+# Gemeinschaft
+
+Führt das Geld der Wohnungseigentümergemeinschaft, ordnet jede Ausgabe einer Kostenart zu, verteilt sie auf die Einheiten und rechnet gegenüber den Eigentümern ab. Kennt keine Mieter.
+
+## Sprache
+
+### Beteiligte
+
+**Gemeinschaft**:
+Die Wohnungseigentümergemeinschaft als solche — Trägerin des gemeinschaftlichen Vermögens und Adressatin der Kosten. Im System existiert genau eine.
+_Vermeiden_: WEG (nur in Fließtext), Objekt, Haus, Mandant
+
+**Einheit**:
+Eine abgeschlossene Wohnung im Sondereigentum genau eines Eigentümers. Kleinste Bezugsgröße jeder Verteilung.
+_Vermeiden_: Wohnung, Objekt, Immobilie, Apartment
+
+**Miteigentumsanteil**:
+Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Voreingestellter Maßstab jeder Verteilung.
+_Vermeiden_: MEA (nur als Spaltenkopf), Quote, Anteil
+
+**Eigentümer**:
+Eine Person, der eine Einheit gehört. Adressat von Wirtschaftsplan und Jahresabrechnung.
+_Vermeiden_: Kunde, Mitglied, Partei
+
+**Verwaltende Person**:
+Der Eigentümer, der die Verwaltungsarbeit faktisch übernimmt. Kein bestelltes Organ — die Gemeinschaft ist verwalterlos. Einziger Nutzer des Systems.
+_Vermeiden_: Verwalter (das ist das bestellte Organ nach § 26 WEG und existiert hier nicht), Admin, Hausmeister
+
+### Geld
+
+**Bankkonto**:
+Ein tatsächliches Konto der Gemeinschaft, auf dem Geld zu- und abfließt. Trägt einen Zweck, etwa Bewirtschaftung oder Erhaltungsrücklage.
+_Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
+
+**Buchung**:
+Ein einzelner Zu- oder Abfluss auf einem Bankkonto, mit Datum, Betrag und Kostenart. Trägt ein Merkmal, ob sie in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
+_Vermeiden_: Transaktion, Posten, Beleg
+
+**Vorschuss**:
+Die laufende Zahlung eines Eigentümers an die Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Datum und Betrag erfasst.
+_Vermeiden_: Hausgeld, Wohngeld, Beitrag, Miete
+
+**Erhaltungsrücklage**:
+Der zweckgebundene Vermögensbestand der Gemeinschaft für künftige Erhaltungsmaßnahmen. Geführt auf einem eigenen Bankkonto, aber Teil der Gesamtdarstellung des Vermögens.
+_Vermeiden_: Instandhaltungsrücklage (Begriff vor der Reform 2020), Rückstellung, Sparbuch
+
+### Abrechnung
+
+**Kostenart**:
+Die inhaltliche Einordnung einer Ausgabe, etwa Versicherung oder Hausreinigung. Bestimmt den Umlageschlüssel und ob die Kosten auf Mieter umlagefähig sind.
+_Vermeiden_: Konto, Kategorie, Kostenstelle, Buchungskonto
+
+**Umlageschlüssel**:
+Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren.
+_Vermeiden_: Verteilerschlüssel, Verteilung, Quote
+
+**Wirtschaftsperiode**:
+Der Zeitraum, über den abgerechnet wird — das Kalenderjahr. Kann abgeschlossen und mit begründendem Kommentar wieder geöffnet werden.
+_Vermeiden_: Geschäftsjahr, Abrechnungsjahr, Periode
+
+**Wirtschaftsplan**:
+Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit.
+_Vermeiden_: Budget, Plan, Forecast
+
+**Jahresabrechnung**:
+Die Gegenüberstellung der tatsächlichen Einnahmen und Ausgaben einer Wirtschaftsperiode und deren Verteilung auf die Einheiten. Reine Ist-Rechnung nach Zufluss und Abfluss — keine periodengerechte Abgrenzung.
+_Vermeiden_: Abschluss, Bilanz, Endabrechnung
+
+**Abrechnungsspitze**:
+Die Differenz zwischen den auf eine Einheit verteilten Kosten und den in der Periode tatsächlich geleisteten Vorschüssen. Ergibt Nachzahlung oder Guthaben.
+_Vermeiden_: Saldo, Restbetrag, Differenz
+
+**Fassung**:
+Ein abgeschlossener, unveränderlicher Stand einer Jahresabrechnung, fortlaufend nummeriert. Ein erneuter Abschluss nach dem Öffnen erzeugt eine neue Fassung. Friert die Zahlen ein, nicht das Layout.
+_Vermeiden_: Version, Revision, Korrektur
