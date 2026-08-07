@@ -6,6 +6,7 @@ import type {
   Kostenartenuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import { sendeAnfrage, type Kostenartenantwort } from './api.ts'
+import { Dialog } from './Dialog.tsx'
 import { KostenartFormular } from './KostenartFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
@@ -39,7 +40,13 @@ export function KostenartenSeite() {
   async function speichern(id: number | null, eingabe: KostenartEingabe): Promise<void> {
     const pfad = id === null ? '/api/kostenarten' : `/api/kostenarten/${id}`
     const gelungen = await aendere(sendeAnfrage(pfad, id === null ? 'POST' : 'PUT', eingabe))
-    if (gelungen) setBearbeitung(null)
+    if (gelungen) schliessen()
+  }
+
+  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
+  function schliessen(): void {
+    setBearbeitung(null)
+    setHinweis('')
   }
 
   function loeschen(kostenart: Kostenart): void {
@@ -112,27 +119,32 @@ export function KostenartenSeite() {
         </table>
       </div>
 
-      {bearbeitung === null ? (
-        <div className="knopfreihe">
-          <button
-            type="button"
-            className="haupt"
-            onClick={() => setBearbeitung({ kostenart: null })}
-          >
-            Kostenart anlegen
-          </button>
-        </div>
-      ) : (
-        <KostenartFormular
-          key={bearbeitung.kostenart?.id ?? 'neu'}
-          kostenart={bearbeitung.kostenart}
-          betriebskostenkatalog={uebersicht.betriebskostenkatalog}
-          speichern={(eingabe) => speichern(bearbeitung.kostenart?.id ?? null, eingabe)}
-          abbrechen={() => setBearbeitung(null)}
-        />
+      <div className="knopfreihe">
+        <button type="button" className="haupt" onClick={() => setBearbeitung({ kostenart: null })}>
+          Kostenart anlegen
+        </button>
+      </div>
+
+      {bearbeitung !== null && (
+        <Dialog
+          titel={
+            bearbeitung.kostenart === null
+              ? 'Neue Kostenart'
+              : `Kostenart ändern: ${bearbeitung.kostenart.bezeichnung}`
+          }
+          hinweis={hinweis}
+          schliessen={schliessen}
+        >
+          <KostenartFormular
+            kostenart={bearbeitung.kostenart}
+            betriebskostenkatalog={uebersicht.betriebskostenkatalog}
+            speichern={(eingabe) => speichern(bearbeitung.kostenart?.id ?? null, eingabe)}
+            abbrechen={schliessen}
+          />
+        </Dialog>
       )}
 
-      {hinweis !== '' && <p role="status">{hinweis}</p>}
+      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
     </>
   )
 }

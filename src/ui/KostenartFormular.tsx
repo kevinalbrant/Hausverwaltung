@@ -52,11 +52,7 @@ export function KostenartFormular(eigenschaften: {
         void eigenschaften.speichern({ bezeichnung, umlagefaehig })
       }}
     >
-      <fieldset>
-        <legend>
-          {kostenart === null ? 'Neue Kostenart' : `Kostenart ändern: ${kostenart.bezeichnung}`}
-        </legend>
-
+      <fieldset className="blank">
         {kostenart === null && (
           <label>
             Aus dem Betriebskostenkatalog
@@ -91,7 +87,7 @@ export function KostenartFormular(eigenschaften: {
         </label>
       </fieldset>
 
-      <div className="knopfreihe">
+      <div className="knopfreihe abschluss">
         <button type="submit" className="haupt">
           Speichern
         </button>

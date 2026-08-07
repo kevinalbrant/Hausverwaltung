@@ -60,10 +60,7 @@ export function EinheitFormular(eigenschaften: {
 
   return (
     <form onSubmit={(ereignis) => void absenden(ereignis)}>
-      <fieldset>
-        <legend>
-          {einheit === null ? 'Neue Einheit' : `Einheit ändern: ${einheit.bezeichnung}`}
-        </legend>
+      <fieldset className="blank">
         <Feld beschriftung="Bezeichnung" wert={bezeichnung} aendern={setBezeichnung} />
         <Zahlenfeld
           beschriftung="Miteigentumsanteil"
@@ -96,7 +93,7 @@ export function EinheitFormular(eigenschaften: {
         )}
       </fieldset>
 
-      <div className="knopfreihe">
+      <div className="knopfreihe abschluss">
         <button type="submit" className="haupt" disabled={!vollstaendig}>
           Speichern
         </button>

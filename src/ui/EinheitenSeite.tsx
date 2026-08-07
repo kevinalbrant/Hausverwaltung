@@ -8,6 +8,7 @@ import type {
   Einheitenuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import { sendeAnfrage, type Uebersichtsantwort } from './api.ts'
+import { Dialog } from './Dialog.tsx'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -44,10 +45,16 @@ export function EinheitenSeite() {
     }
   }
 
+  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
+  function schliessen(): void {
+    setBearbeitung(null)
+    setHinweis('')
+  }
+
   async function einheitSpeichern(id: number | null, eingabe: EinheitEingabe): Promise<void> {
     const pfad = id === null ? '/api/einheiten' : `/api/einheiten/${id}`
     await aendere(sendeAnfrage<Uebersichtsantwort>(pfad, id === null ? 'POST' : 'PUT', eingabe))
-    setBearbeitung(null)
+    schliessen()
   }
 
   async function eigentuemerAnlegen(eingabe: EigentuemerEingabe): Promise<number> {
@@ -59,7 +66,7 @@ export function EinheitenSeite() {
 
   async function eigentuemerSpeichern(id: number, eingabe: EigentuemerEingabe): Promise<void> {
     await aendere(sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${id}`, 'PUT', eingabe))
-    setBearbeitung(null)
+    schliessen()
   }
 
   const kopf = (
@@ -146,37 +153,48 @@ export function EinheitenSeite() {
 
       <Anteilsabgleich uebersicht={uebersicht} />
 
-      {bearbeitung === null ? (
-        <div className="knopfreihe">
-          <button
-            type="button"
-            className="haupt"
-            onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}
-          >
-            Einheit anlegen
-          </button>
-        </div>
-      ) : bearbeitung.art === 'einheit' ? (
-        <EinheitFormular
-          key={bearbeitung.einheit?.id ?? 'neu'}
-          einheit={bearbeitung.einheit}
-          eigentuemer={uebersicht.eigentuemer}
-          eigentuemerAnlegen={eigentuemerAnlegen}
-          speichern={(eingabe) => einheitSpeichern(bearbeitung.einheit?.id ?? null, eingabe)}
-          abbrechen={() => setBearbeitung(null)}
-        />
-      ) : (
-        <EigentuemerFormular
-          key={bearbeitung.eigentuemer.id}
-          eigentuemer={bearbeitung.eigentuemer}
-          speichern={(eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
-          abbrechen={() => setBearbeitung(null)}
-        />
+      <div className="knopfreihe">
+        <button
+          type="button"
+          className="haupt"
+          onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}
+        >
+          Einheit anlegen
+        </button>
+      </div>
+
+      {bearbeitung !== null && (
+        <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
+          {bearbeitung.art === 'einheit' ? (
+            <EinheitFormular
+              einheit={bearbeitung.einheit}
+              eigentuemer={uebersicht.eigentuemer}
+              eigentuemerAnlegen={eigentuemerAnlegen}
+              speichern={(eingabe) => einheitSpeichern(bearbeitung.einheit?.id ?? null, eingabe)}
+              abbrechen={schliessen}
+            />
+          ) : (
+            <EigentuemerFormular
+              eigentuemer={bearbeitung.eigentuemer}
+              speichern={(eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
+              abbrechen={schliessen}
+            />
+          )}
+        </Dialog>
       )}
 
-      {hinweis !== '' && <p role="status">{hinweis}</p>}
+      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
     </>
   )
+}
+
+function fenstertitel(bearbeitung: Bearbeitung): string {
+  if (bearbeitung.art === 'eigentuemer') {
+    return `Eigentümer ändern: ${bearbeitung.eigentuemer.name}`
+  }
+  return bearbeitung.einheit === null
+    ? 'Neue Einheit'
+    : `Einheit ändern: ${bearbeitung.einheit.bezeichnung}`
 }
 
 /**

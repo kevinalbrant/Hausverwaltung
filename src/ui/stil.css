@@ -255,6 +255,50 @@ td.leer {
   font-weight: 500;
 }
 
+/* ---------- Fenster ---------- */
+
+dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  padding: 0;
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: var(--schrift);
+  box-shadow:
+    0 10px 15px -3px rgb(16 24 40 / 10%),
+    0 4px 6px -4px rgb(16 24 40 / 10%);
+}
+
+dialog::backdrop {
+  background: rgb(16 24 40 / 35%);
+}
+
+.dialogkopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--rand);
+}
+
+.dialogkopf h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.dialoginhalt {
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+/* Im Fenster trägt der Kopf den Titel — das Formular beginnt ohne Abstand. */
+.dialoginhalt form {
+  margin-top: 0;
+}
+
 /* ---------- Formulare ---------- */
 
 form {
@@ -275,6 +319,17 @@ fieldset {
 }
 
 /* Eigener Hintergrund, damit die Rahmenlinie nicht durch die Schrift läuft. */
+/*
+ * Ein Feldbund ohne eigenen Rahmen. Im Fenster trägt der Fensterkopf schon
+ * einen Rahmen und einen Titel; ein zweiter Kasten darin wäre nur Kasten.
+ */
+fieldset.blank {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
 legend {
   padding: 0 0.45rem;
   margin-left: -0.45rem;
@@ -401,6 +456,12 @@ button.haupt:disabled:hover {
   gap: 0.5rem;
   align-items: center;
   margin-top: 1.25rem;
+}
+
+/* Die abschließende Reihe eines Formulars im Fenster, abgesetzt von den Feldern. */
+.knopfreihe.abschluss {
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--rand);
 }
 
 /* ---------- Fokus: überall sichtbar, nie nur über Farbe ---------- */

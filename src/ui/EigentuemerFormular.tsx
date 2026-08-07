@@ -52,11 +52,10 @@ export function EigentuemerFormular(eigenschaften: {
         void eigenschaften.speichern(entwurf)
       }}
     >
-      <fieldset>
-        <legend>Eigentümer ändern</legend>
+      <fieldset className="blank">
         <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
       </fieldset>
-      <div className="knopfreihe">
+      <div className="knopfreihe abschluss">
         <button type="submit" className="haupt">
           Speichern
         </button>
