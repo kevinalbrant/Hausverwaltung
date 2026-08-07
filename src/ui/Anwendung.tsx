@@ -2,10 +2,12 @@ import { useState } from 'react'
 
 import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
+import { KostenartenSeite } from './KostenartenSeite.tsx'
 
 const seiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
+  kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
 } as const
 
 type Seite = keyof typeof seiten

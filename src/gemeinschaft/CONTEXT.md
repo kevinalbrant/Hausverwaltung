@@ -59,8 +59,16 @@ _Vermeiden_: Instandhaltungsrücklage (Begriff vor der Reform 2020), Rückstellu
 ### Abrechnung
 
 **Kostenart**:
-Die inhaltliche Einordnung einer Ausgabe, etwa Versicherung oder Hausreinigung. Bestimmt den Umlageschlüssel und ob die Kosten auf Mieter umlagefähig sind.
+Die inhaltliche Einordnung einer Ausgabe, etwa Versicherung oder Hausreinigung. Bestimmt den Umlageschlüssel und ob die Kosten auf Mieter umlagefähig sind. Trägt einen im System eindeutigen Namen — zwei gleich benannte Kostenarten wären in keiner Aufstellung auseinanderzuhalten. Löschbar nur, solange keine Buchung auf sie verweist; sonst wird sie umbenannt.
 _Vermeiden_: Konto, Kategorie, Kostenstelle, Buchungskonto
+
+**Umlagefähigkeit**:
+Das Merkmal einer Kostenart, ob ein vermietender Eigentümer diese Kosten an seinen Mieter weitergeben darf. Es entscheidet allein darüber, was in die Betriebskostenabrechnung eingeht. Gespeichert wird die Entscheidung der verwaltenden Person, nicht die des Gesetzes — der Betriebskostenkatalog belegt sie nur vor.
+_Vermeiden_: umlagefähige Kosten (meint sonst die Verteilung auf die Einheiten — das ist der Umlageschlüssel), Mieterumlage, Weiterberechnung
+
+**Betriebskostenkatalog**:
+Die Liste der Kostenarten, die das Programm zur Auswahl stellt, mit der Vorbelegung ihrer Umlagefähigkeit und der Fundstelle in der BetrKV, aus der diese folgt. Damit die verwaltende Person den Katalog nicht auswendig kennen muss. Ein Vorschlag, keine Auswahl: eine frei benannte Kostenart bleibt möglich, und die Vorbelegung ist überschreibbar.
+_Vermeiden_: Kostenartenstamm, Vorlage, Standardkostenarten
 
 **Umlageschlüssel**:
 Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren.

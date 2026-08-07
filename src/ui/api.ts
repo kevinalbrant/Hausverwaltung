@@ -1,8 +1,13 @@
-import type { Einheitenuebersicht } from '../gemeinschaft/anwendung.ts'
+import type { Einheitenuebersicht, Kostenartenuebersicht } from '../gemeinschaft/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
 export type Uebersichtsantwort = {
   readonly uebersicht: Einheitenuebersicht
+}
+
+/** Was jeder Aufruf rund um die Kostenarten zurückgibt: den vollständigen Stand. */
+export type Kostenartenantwort = {
+  readonly uebersicht: Kostenartenuebersicht
 }
 
 /**
@@ -11,7 +16,7 @@ export type Uebersichtsantwort = {
  */
 export async function sendeAnfrage<T>(
   pfad: string,
-  methode: 'GET' | 'POST' | 'PUT' = 'GET',
+  methode: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
   koerper?: unknown,
 ): Promise<T> {
   const antwort = await fetch(pfad, {

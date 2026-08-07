@@ -6,8 +6,11 @@ import type {
   EinheitEingabe,
   Einheitenuebersicht,
   GemeinschaftStammdaten,
+  KostenartEingabe,
+  Kostenartenuebersicht,
 } from './begriffe.ts'
 import * as einheiten from './einheiten.ts'
+import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
 
 export {
@@ -20,6 +23,10 @@ export {
   type EinheitEingabe,
   type Einheitenuebersicht,
   type GemeinschaftStammdaten,
+  type Katalogeintrag,
+  type Kostenart,
+  type KostenartEingabe,
+  type Kostenartenuebersicht,
 } from './begriffe.ts'
 
 /**
@@ -45,6 +52,22 @@ export type GemeinschaftAnwendung = {
   /** Die Einheiten samt Eigentümern und der Abgleich der Miteigentumsanteile. */
   einheitenuebersicht(): Einheitenuebersicht
 
+  /** Legt eine Kostenart an und gibt deren Kennung zurück. */
+  kostenartAnlegen(eingabe: KostenartEingabe): number
+  kostenartAendern(id: number, eingabe: KostenartEingabe): void
+  /**
+   * Löscht eine Kostenart. Verweist auch nur eine Buchung auf sie, ist das ein
+   * `Eingabefehler` — sonst verlöre eine bereits erfasste Ausgabe ihre
+   * Einordnung.
+   */
+  kostenartLoeschen(id: number): void
+  /**
+   * Die Kostenarten und der Betriebskostenkatalog, aus dem sich neue anlegen
+   * lassen. Der Katalog ist ein Vorschlag, keine Auswahl: eine frei benannte
+   * Kostenart bleibt möglich, und seine Vorbelegung ist überschreibbar.
+   */
+  kostenartenuebersicht(): Kostenartenuebersicht
+
   schliessen(): void
 }
 
@@ -65,6 +88,11 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     einheitAnlegen: (eingabe) => einheiten.einheitAnlegen(datenbank, eingabe),
     einheitAendern: (id, eingabe) => einheiten.einheitAendern(datenbank, id, eingabe),
     einheitenuebersicht: () => einheiten.uebersicht(datenbank),
+
+    kostenartAnlegen: (eingabe) => kostenarten.anlegen(datenbank, eingabe),
+    kostenartAendern: (id, eingabe) => kostenarten.aendern(datenbank, id, eingabe),
+    kostenartLoeschen: (id) => kostenarten.loeschen(datenbank, id),
+    kostenartenuebersicht: () => kostenarten.uebersicht(datenbank),
 
     schliessen: () => datenbank.close(),
   }

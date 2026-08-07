@@ -54,4 +54,19 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 3,
+    name: 'kostenarten',
+    sql: `
+      CREATE TABLE kostenart (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bezeichnung TEXT NOT NULL UNIQUE,
+        -- Ob ein vermietender Eigentümer diese Kosten an seinen Mieter
+        -- weitergeben darf. Der Betriebskostenkatalog belegt das Merkmal beim
+        -- Anlegen vor; gespeichert wird die Entscheidung der verwaltenden
+        -- Person, nicht der Katalogeintrag.
+        umlagefaehig INTEGER NOT NULL CHECK (umlagefaehig IN (0, 1))
+      );
+    `,
+  },
 ]

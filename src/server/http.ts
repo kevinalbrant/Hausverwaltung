@@ -8,6 +8,7 @@ import {
   type EinheitEingabe,
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
+  type KostenartEingabe,
 } from '../gemeinschaft/anwendung.ts'
 
 /**
@@ -70,6 +71,29 @@ async function beantworteApi(
   if (bereich === 'einheiten' && methode === 'PUT' && mitKennung) {
     anwendung.einheitAendern(Number(kennung), (await liesJson(anfrage)) as EinheitEingabe)
     sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'kostenarten' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, { uebersicht: anwendung.kostenartenuebersicht() })
+    return
+  }
+
+  if (bereich === 'kostenarten' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.kostenartAnlegen((await liesJson(anfrage)) as KostenartEingabe)
+    sendeJson(antwort, 200, { id, uebersicht: anwendung.kostenartenuebersicht() })
+    return
+  }
+
+  if (bereich === 'kostenarten' && methode === 'PUT' && mitKennung) {
+    anwendung.kostenartAendern(Number(kennung), (await liesJson(anfrage)) as KostenartEingabe)
+    sendeJson(antwort, 200, { uebersicht: anwendung.kostenartenuebersicht() })
+    return
+  }
+
+  if (bereich === 'kostenarten' && methode === 'DELETE' && mitKennung) {
+    anwendung.kostenartLoeschen(Number(kennung))
+    sendeJson(antwort, 200, { uebersicht: anwendung.kostenartenuebersicht() })
     return
   }
 
