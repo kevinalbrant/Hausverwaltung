@@ -13,9 +13,63 @@ main {
   padding: 2rem 1rem 4rem;
 }
 
+nav {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+nav button[aria-current='page'] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 form {
   display: grid;
   gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.zahl {
+  text-align: right;
+}
+
+.nebenbei {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.abweichung {
+  font-weight: 600;
+  border-left: 0.25rem solid currentColor;
+  padding-left: 0.75rem;
+}
+
+.knopfreihe {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.nur-fuer-vorleser {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 fieldset {
@@ -32,7 +86,8 @@ label {
   font-size: 0.9rem;
 }
 
-input {
+input,
+select {
   font: inherit;
   padding: 0.4rem 0.5rem;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);

@@ -2,7 +2,13 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
-import { Eingabefehler, type GemeinschaftAnwendung, type GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
+import {
+  Eingabefehler,
+  type EigentuemerEingabe,
+  type EinheitEingabe,
+  type GemeinschaftAnwendung,
+  type GemeinschaftStammdaten,
+} from '../gemeinschaft/anwendung.ts'
 
 /**
  * Die HTTP-Schicht ist ein dünner Adapter: sie nimmt entgegen, ruft die
@@ -34,15 +40,49 @@ async function beantworteApi(
   antwort: ServerResponse,
   pfad: string,
 ): Promise<void> {
-  if (pfad === '/api/gemeinschaft' && anfrage.method === 'GET') {
+  const methode = anfrage.method ?? 'GET'
+  const [bereich, kennung, rest] = pfad.replace('/api/', '').split('/')
+  const ohneKennung = kennung === undefined && rest === undefined
+  const mitKennung = kennung !== undefined && rest === undefined
+
+  if (bereich === 'gemeinschaft' && methode === 'GET' && ohneKennung) {
     sendeJson(antwort, 200, { stammdaten: anwendung.stammdaten() })
     return
   }
 
-  if (pfad === '/api/gemeinschaft' && anfrage.method === 'PUT') {
-    const stammdaten = (await liesJson(anfrage)) as GemeinschaftStammdaten
-    anwendung.stammdatenPflegen(stammdaten)
+  if (bereich === 'gemeinschaft' && methode === 'PUT' && ohneKennung) {
+    anwendung.stammdatenPflegen((await liesJson(anfrage)) as GemeinschaftStammdaten)
     sendeJson(antwort, 200, { stammdaten: anwendung.stammdaten() })
+    return
+  }
+
+  if (bereich === 'einheiten' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'einheiten' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.einheitAnlegen((await liesJson(anfrage)) as EinheitEingabe)
+    sendeJson(antwort, 200, { id, uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'einheiten' && methode === 'PUT' && mitKennung) {
+    anwendung.einheitAendern(Number(kennung), (await liesJson(anfrage)) as EinheitEingabe)
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'eigentuemer' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.eigentuemerAnlegen((await liesJson(anfrage)) as EigentuemerEingabe)
+    sendeJson(antwort, 200, { id, uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'eigentuemer' && methode === 'PUT' && mitKennung) {
+    const eingabe = (await liesJson(anfrage)) as EigentuemerEingabe
+    anwendung.eigentuemerAendern(Number(kennung), eingabe)
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
     return
   }
 

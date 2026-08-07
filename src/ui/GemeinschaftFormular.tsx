@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react'
 
 import type { GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
+import { sendeAnfrage } from './api.ts'
+import { Feld, Zahlenfeld } from './Feld.tsx'
 
 const leer: GemeinschaftStammdaten = {
   name: '',
   anschrift: { strasse: '', plz: '', ort: '' },
   bankverbindung: { kreditinstitut: '', iban: '', bic: '' },
+  miteigentumsanteileGesamt: 1000,
 }
 
 export function GemeinschaftFormular() {
   const [stammdaten, setStammdaten] = useState<GemeinschaftStammdaten>(leer)
+  const [gesamt, setGesamt] = useState<number | null>(leer.miteigentumsanteileGesamt)
   const [geladen, setGeladen] = useState(false)
   const [hinweis, setHinweis] = useState('')
 
   useEffect(() => {
-    void fetch('/api/gemeinschaft')
-      .then((antwort) => antwort.json() as Promise<{ stammdaten: GemeinschaftStammdaten | null }>)
+    void sendeAnfrage<{ stammdaten: GemeinschaftStammdaten | null }>('/api/gemeinschaft')
       .then((koerper) => {
-        if (koerper.stammdaten !== null) setStammdaten(koerper.stammdaten)
+        if (koerper.stammdaten === null) return
+        setStammdaten(koerper.stammdaten)
+        setGesamt(koerper.stammdaten.miteigentumsanteileGesamt)
       })
       .catch(() => setHinweis('Die Stammdaten konnten nicht geladen werden.'))
       .finally(() => setGeladen(true))
@@ -26,15 +31,15 @@ export function GemeinschaftFormular() {
   async function speichern(ereignis: React.FormEvent) {
     ereignis.preventDefault()
     setHinweis('')
+    if (gesamt === null) return
     try {
-      const antwort = await fetch('/api/gemeinschaft', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(stammdaten),
+      await sendeAnfrage('/api/gemeinschaft', 'PUT', {
+        ...stammdaten,
+        miteigentumsanteileGesamt: gesamt,
       })
-      setHinweis(antwort.ok ? 'Gespeichert.' : 'Speichern fehlgeschlagen.')
-    } catch {
-      setHinweis('Speichern fehlgeschlagen.')
+      setHinweis('Gespeichert.')
+    } catch (fehler) {
+      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
     }
   }
 
@@ -53,10 +58,10 @@ export function GemeinschaftFormular() {
       }),
   })
 
-  if (!geladen) return <main>Wird geladen …</main>
+  if (!geladen) return <p>Wird geladen …</p>
 
   return (
-    <main>
+    <>
       <h1>Gemeinschaft</h1>
       <form onSubmit={speichern}>
         <Feld
@@ -79,25 +84,20 @@ export function GemeinschaftFormular() {
           <Feld beschriftung="BIC" {...bankverbindung('bic')} />
         </fieldset>
 
-        <button type="submit">Speichern</button>
+        <fieldset>
+          <legend>Miteigentumsanteile</legend>
+          <Zahlenfeld
+            beschriftung="Gesamtwert, zu dem sich die Anteile ergänzen sollen"
+            wert={gesamt}
+            aendern={setGesamt}
+          />
+        </fieldset>
+
+        <button type="submit" disabled={gesamt === null}>
+          Speichern
+        </button>
         {hinweis !== '' && <p role="status">{hinweis}</p>}
       </form>
-    </main>
-  )
-}
-
-function Feld(eigenschaften: {
-  beschriftung: string
-  wert: string
-  aendern: (wert: string) => void
-}) {
-  return (
-    <label>
-      {eigenschaften.beschriftung}
-      <input
-        value={eigenschaften.wert}
-        onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
-      />
-    </label>
+    </>
   )
 }

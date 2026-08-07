@@ -28,4 +28,30 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'einheiten-und-eigentuemer',
+    sql: `
+      -- 1000 ist der übliche Gesamtwert der Miteigentumsanteile und deshalb die
+      -- Vorbelegung. Er ist Vergleichsmaßstab, keine Regel: eine abweichende
+      -- Summe wird ausgewiesen, nicht verhindert.
+      ALTER TABLE gemeinschaft ADD COLUMN miteigentumsanteile_gesamt INTEGER NOT NULL DEFAULT 1000;
+
+      CREATE TABLE eigentuemer (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        strasse TEXT NOT NULL,
+        plz TEXT NOT NULL,
+        ort TEXT NOT NULL
+      );
+
+      CREATE TABLE einheit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bezeichnung TEXT NOT NULL,
+        miteigentumsanteil INTEGER NOT NULL,
+        wohnflaeche_quadratdezimeter INTEGER NOT NULL,
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id)
+      );
+    `,
+  },
 ]

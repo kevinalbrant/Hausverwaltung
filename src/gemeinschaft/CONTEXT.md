@@ -23,8 +23,12 @@ Die Angaben, unter denen die Gemeinschaft Geld empfängt: Kreditinstitut, IBAN u
 _Vermeiden_: Konto, Bankdaten, Zahlungsdaten
 
 **Miteigentumsanteil**:
-Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Voreingestellter Maßstab jeder Verteilung.
+Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Voreingestellter Maßstab jeder Verteilung. Ganzzahlig, gemessen am **Gesamtwert der Miteigentumsanteile** — einem Stammdatum der Gemeinschaft, üblicherweise 1000. Weicht die Summe der Einheiten davon ab, weist das System das aus, ohne die Eingabe zu verhindern.
 _Vermeiden_: MEA (nur als Spaltenkopf), Quote, Anteil
+
+**Wohnfläche**:
+Die Fläche einer Einheit, geführt als Umlageschlüssel neben dem Miteigentumsanteil. Ganzzahlig in Quadratdezimetern gespeichert (72,45 m² sind 7245) — aus demselben Grund, aus dem Geldbeträge in Cent geführt werden: als Gewicht einer Verteilung darf sie nicht runden.
+_Vermeiden_: Fläche, Quadratmeterzahl, Größe
 
 **Eigentümer**:
 Eine Person, der eine Einheit gehört. Adressat von Wirtschaftsplan und Jahresabrechnung.

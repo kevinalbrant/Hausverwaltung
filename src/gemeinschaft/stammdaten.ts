@@ -1,0 +1,80 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+import { pruefeForm, type GemeinschaftStammdaten } from './begriffe.ts'
+
+/** Legt die Stammdaten der einen Gemeinschaft an oder ändert sie. */
+export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammdaten): void {
+  pruefeForm('Stammdaten der Gemeinschaft', [
+    ['name', stammdaten?.name, 'text'],
+    ['anschrift.strasse', stammdaten?.anschrift?.strasse, 'text'],
+    ['anschrift.plz', stammdaten?.anschrift?.plz, 'text'],
+    ['anschrift.ort', stammdaten?.anschrift?.ort, 'text'],
+    ['bankverbindung.kreditinstitut', stammdaten?.bankverbindung?.kreditinstitut, 'text'],
+    ['bankverbindung.iban', stammdaten?.bankverbindung?.iban, 'text'],
+    ['bankverbindung.bic', stammdaten?.bankverbindung?.bic, 'text'],
+    ['miteigentumsanteileGesamt', stammdaten?.miteigentumsanteileGesamt, 'ganzzahlAbNull'],
+  ])
+
+  datenbank
+    .prepare(
+      `INSERT INTO gemeinschaft (id, name, strasse, plz, ort, kreditinstitut, iban, bic, miteigentumsanteile_gesamt)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET
+         name = excluded.name,
+         strasse = excluded.strasse,
+         plz = excluded.plz,
+         ort = excluded.ort,
+         kreditinstitut = excluded.kreditinstitut,
+         iban = excluded.iban,
+         bic = excluded.bic,
+         miteigentumsanteile_gesamt = excluded.miteigentumsanteile_gesamt`,
+    )
+    .run(
+      stammdaten.name,
+      stammdaten.anschrift.strasse,
+      stammdaten.anschrift.plz,
+      stammdaten.anschrift.ort,
+      stammdaten.bankverbindung.kreditinstitut,
+      stammdaten.bankverbindung.iban,
+      stammdaten.bankverbindung.bic,
+      stammdaten.miteigentumsanteileGesamt,
+    )
+}
+
+/** Die Stammdaten der Gemeinschaft, oder `null`, solange nichts erfasst ist. */
+export function lesen(datenbank: DatabaseSync): GemeinschaftStammdaten | null {
+  const zeile = datenbank
+    .prepare(
+      `SELECT name, strasse, plz, ort, kreditinstitut, iban, bic, miteigentumsanteile_gesamt
+       FROM gemeinschaft WHERE id = 1`,
+    )
+    .get()
+  if (zeile === undefined) return null
+
+  return {
+    name: String(zeile['name']),
+    anschrift: {
+      strasse: String(zeile['strasse']),
+      plz: String(zeile['plz']),
+      ort: String(zeile['ort']),
+    },
+    bankverbindung: {
+      kreditinstitut: String(zeile['kreditinstitut']),
+      iban: String(zeile['iban']),
+      bic: String(zeile['bic']),
+    },
+    miteigentumsanteileGesamt: Number(zeile['miteigentumsanteile_gesamt']),
+  }
+}
+
+/**
+ * Der hinterlegte Gesamtwert der Miteigentumsanteile, oder `null`, solange
+ * keine Stammdaten erfasst sind — dann gibt es nichts, wogegen sich die Summe
+ * der Einheiten prüfen ließe.
+ */
+export function miteigentumsanteileGesamt(datenbank: DatabaseSync): number | null {
+  const zeile = datenbank
+    .prepare('SELECT miteigentumsanteile_gesamt FROM gemeinschaft WHERE id = 1')
+    .get()
+  return zeile === undefined ? null : Number(zeile['miteigentumsanteile_gesamt'])
+}

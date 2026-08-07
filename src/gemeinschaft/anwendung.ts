@@ -1,30 +1,26 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import type {
+  EigentuemerEingabe,
+  EinheitEingabe,
+  Einheitenuebersicht,
+  GemeinschaftStammdaten,
+} from './begriffe.ts'
+import * as einheiten from './einheiten.ts'
+import * as stammdaten from './stammdaten.ts'
 
-/**
- * Eine Eingabe erfüllt nicht die Form, die die Anwendung erwartet. Die Prüfung
- * gehört hierher und nicht in die HTTP-Schicht, die nichts entscheidet.
- */
-export class Eingabefehler extends Error {}
-
-export type Anschrift = {
-  readonly strasse: string
-  readonly plz: string
-  readonly ort: string
-}
-
-export type Bankverbindung = {
-  readonly kreditinstitut: string
-  readonly iban: string
-  readonly bic: string
-}
-
-export type GemeinschaftStammdaten = {
-  readonly name: string
-  readonly anschrift: Anschrift
-  readonly bankverbindung: Bankverbindung
-}
+export {
+  Eingabefehler,
+  type Anschrift,
+  type Bankverbindung,
+  type Eigentuemer,
+  type EigentuemerEingabe,
+  type Einheit,
+  type EinheitEingabe,
+  type Einheitenuebersicht,
+  type GemeinschaftStammdaten,
+} from './begriffe.ts'
 
 /**
  * Die Anwendungsschnittstelle des Kontexts Gemeinschaft (Seam A).
@@ -38,6 +34,17 @@ export type GemeinschaftAnwendung = {
   stammdatenPflegen(stammdaten: GemeinschaftStammdaten): void
   /** Die Stammdaten der Gemeinschaft, oder `null`, solange nichts erfasst ist. */
   stammdaten(): GemeinschaftStammdaten | null
+
+  /** Legt einen Eigentümer an und gibt dessen Kennung zurück. */
+  eigentuemerAnlegen(eingabe: EigentuemerEingabe): number
+  eigentuemerAendern(id: number, eingabe: EigentuemerEingabe): void
+
+  /** Legt eine Einheit an und gibt deren Kennung zurück. */
+  einheitAnlegen(eingabe: EinheitEingabe): number
+  einheitAendern(id: number, eingabe: EinheitEingabe): void
+  /** Die Einheiten samt Eigentümern und der Abgleich der Miteigentumsanteile. */
+  einheitenuebersicht(): Einheitenuebersicht
+
   schliessen(): void
 }
 
@@ -49,79 +56,16 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
   const datenbank: DatabaseSync = oeffneDatenbank(datenbankpfad)
 
   return {
-    stammdatenPflegen(stammdaten) {
-      pruefeStammdaten(stammdaten)
-      datenbank
-        .prepare(
-          `INSERT INTO gemeinschaft (id, name, strasse, plz, ort, kreditinstitut, iban, bic)
-           VALUES (1, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (id) DO UPDATE SET
-             name = excluded.name,
-             strasse = excluded.strasse,
-             plz = excluded.plz,
-             ort = excluded.ort,
-             kreditinstitut = excluded.kreditinstitut,
-             iban = excluded.iban,
-             bic = excluded.bic`,
-        )
-        .run(
-          stammdaten.name,
-          stammdaten.anschrift.strasse,
-          stammdaten.anschrift.plz,
-          stammdaten.anschrift.ort,
-          stammdaten.bankverbindung.kreditinstitut,
-          stammdaten.bankverbindung.iban,
-          stammdaten.bankverbindung.bic,
-        )
-    },
+    stammdatenPflegen: (eingabe) => stammdaten.pflegen(datenbank, eingabe),
+    stammdaten: () => stammdaten.lesen(datenbank),
 
-    stammdaten() {
-      const zeile = datenbank
-        .prepare(
-          'SELECT name, strasse, plz, ort, kreditinstitut, iban, bic FROM gemeinschaft WHERE id = 1',
-        )
-        .get()
-      if (zeile === undefined) return null
+    eigentuemerAnlegen: (eingabe) => einheiten.eigentuemerAnlegen(datenbank, eingabe),
+    eigentuemerAendern: (id, eingabe) => einheiten.eigentuemerAendern(datenbank, id, eingabe),
 
-      return {
-        name: String(zeile['name']),
-        anschrift: {
-          strasse: String(zeile['strasse']),
-          plz: String(zeile['plz']),
-          ort: String(zeile['ort']),
-        },
-        bankverbindung: {
-          kreditinstitut: String(zeile['kreditinstitut']),
-          iban: String(zeile['iban']),
-          bic: String(zeile['bic']),
-        },
-      }
-    },
+    einheitAnlegen: (eingabe) => einheiten.einheitAnlegen(datenbank, eingabe),
+    einheitAendern: (id, eingabe) => einheiten.einheitAendern(datenbank, id, eingabe),
+    einheitenuebersicht: () => einheiten.uebersicht(datenbank),
 
-    schliessen() {
-      datenbank.close()
-    },
-  }
-}
-
-/**
- * Prüft nur die Form, nicht den Inhalt: welche Angaben fachlich zwingend sind,
- * entscheidet die verwaltende Person beim Ausfüllen — ein leeres Feld ist
- * erlaubt, ein fehlendes Feld ist ein Fehler des Aufrufers.
- */
-function pruefeStammdaten(stammdaten: GemeinschaftStammdaten): void {
-  const felder: ReadonlyArray<[string, unknown]> = [
-    ['name', stammdaten?.name],
-    ['anschrift.strasse', stammdaten?.anschrift?.strasse],
-    ['anschrift.plz', stammdaten?.anschrift?.plz],
-    ['anschrift.ort', stammdaten?.anschrift?.ort],
-    ['bankverbindung.kreditinstitut', stammdaten?.bankverbindung?.kreditinstitut],
-    ['bankverbindung.iban', stammdaten?.bankverbindung?.iban],
-    ['bankverbindung.bic', stammdaten?.bankverbindung?.bic],
-  ]
-
-  const fehlend = felder.filter(([, wert]) => typeof wert !== 'string').map(([feld]) => feld)
-  if (fehlend.length > 0) {
-    throw new Eingabefehler(`Stammdaten unvollständig: ${fehlend.join(', ')}`)
+    schliessen: () => datenbank.close(),
   }
 }

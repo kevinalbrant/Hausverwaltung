@@ -30,13 +30,13 @@ TypeScript-Quellen, und SQLite kommt aus `node:sqlite`. Nur die Oberfläche wird
 
 | Pfad             | Rolle                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------- |
-| `src/gemeinschaft/` | Kontext Gemeinschaft. `anwendung.ts` ist die Anwendungsschnittstelle — Seam A.   |
+| `src/gemeinschaft/` | Kontext Gemeinschaft. `anwendung.ts` ist die Anwendungsschnittstelle — Seam A; `begriffe.ts` die Typen der Fachsprache, daneben je Thema ein Modul. |
 | `src/vermietung/`   | Kontext Vermietung (noch ohne Code) — Seam B.                                   |
 | `src/datenbank/`    | SQLite-Zugang und versionierte Migrationen.                                     |
 | `src/server/`       | Dünner HTTP-Adapter ohne fachliche Entscheidungen; startet die Anwendung.        |
 | `src/ui/`           | Oberfläche (React), gebaut von Vite nach `dist/`.                               |
 | `test/`             | Tests, die ausschließlich über die Anwendungsschnittstellen sprechen.            |
-| `test/hilfen/`      | Frische Datenbank je Test und der Stammdaten-Baustein `beispielStammdaten`.      |
+| `test/hilfen/`      | Frische Datenbank je Test und die Aufbau-Bausteine `beispielStammdaten`, `beispielEigentuemer`, `legeAchtEinheitenAn()`. |
 
 Fachliche Begriffe und Kontextgrenzen: `CONTEXT-MAP.md` und die `CONTEXT.md` je Kontext.
 Schema-Änderungen sind immer eine **zusätzliche** Migration in `src/datenbank/migrationen.ts`;

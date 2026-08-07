@@ -1,0 +1,85 @@
+import { useState } from 'react'
+
+export function Feld(eigenschaften: {
+  beschriftung: string
+  wert: string
+  aendern: (wert: string) => void
+}) {
+  return (
+    <label>
+      {eigenschaften.beschriftung}
+      <input
+        value={eigenschaften.wert}
+        onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
+      />
+    </label>
+  )
+}
+
+/**
+ * Ein Feld für eine ganzzahlig geführte Größe, die mit Nachkommastellen
+ * angezeigt wird — die Wohnfläche steht als 7245 Quadratdezimeter im System und
+ * als „72,45" im Feld.
+ *
+ * Was sich nicht als solche Zahl lesen lässt, meldet das Feld als `null` — und
+ * meldet es sofort, statt still den zuletzt brauchbaren Wert weiterzureichen.
+ * Der stumme Tippfehler ist genau das, wogegen dieses Programm gebaut ist.
+ *
+ * Der Text ist eigener Zustand, damit eine halb getippte Zahl stehen bleibt.
+ * Wer den Wert von außen austauscht, gibt dem Feld ein neues `key`.
+ */
+export function Zahlenfeld(eigenschaften: {
+  beschriftung: string
+  wert: number | null
+  aendern: (wert: number | null) => void
+  nachkommastellen?: number
+}) {
+  const nachkommastellen = eigenschaften.nachkommastellen ?? 0
+  const [text, setText] = useState(() => alsText(eigenschaften.wert, nachkommastellen))
+  const lesbar = alsGanzzahl(text, nachkommastellen) !== null
+
+  return (
+    <label>
+      {eigenschaften.beschriftung}
+      <input
+        inputMode="decimal"
+        value={text}
+        aria-invalid={lesbar ? undefined : true}
+        onChange={(ereignis) => {
+          setText(ereignis.target.value)
+          eigenschaften.aendern(alsGanzzahl(ereignis.target.value, nachkommastellen))
+        }}
+      />
+      {!lesbar && (
+        <span className="abweichung" role="status">
+          {nachkommastellen === 0
+            ? 'Bitte eine ganze Zahl ab 0 eintragen.'
+            : `Bitte eine Zahl ab 0 mit höchstens ${nachkommastellen} Nachkommastellen eintragen.`}
+        </span>
+      )}
+    </label>
+  )
+}
+
+function alsText(wert: number | null, nachkommastellen: number): string {
+  if (wert === null) return ''
+  if (nachkommastellen === 0) return String(wert)
+  return (wert / 10 ** nachkommastellen).toFixed(nachkommastellen).replace('.', ',')
+}
+
+/**
+ * Rechnet die Anzeige in die gespeicherte Ganzzahl um. Mehr Nachkommastellen
+ * als vorgesehen sind kein Rundungsfall, sondern ein Vertipper: „12,5"
+ * Miteigentumsanteile sind keine 13, sondern eine Angabe, die niemand so
+ * gemeint hat.
+ */
+function alsGanzzahl(text: string, nachkommastellen: number): number | null {
+  const bereinigt = text.replace(',', '.').trim()
+  const zahl = Number(bereinigt)
+  if (bereinigt === '' || Number.isNaN(zahl) || zahl < 0) return null
+
+  const nachkomma = bereinigt.split('.')[1] ?? ''
+  if (nachkomma.length > nachkommastellen) return null
+
+  return Math.round(zahl * 10 ** nachkommastellen)
+}
