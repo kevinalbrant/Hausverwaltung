@@ -6,8 +6,8 @@ import { erzeugeServer } from './http.ts'
 
 const projektwurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-const datenbankpfad = process.env['HAUSVERWALTUNG_DATENBANK'] ?? join(projektwurzel, 'hausverwaltung.sqlite')
-const port = Number(process.env['PORT'] ?? 4173)
+const datenbankpfad = join(projektwurzel, 'hausverwaltung.sqlite')
+const port = 4173
 
 const anwendung = gemeinschaftAnwendung(datenbankpfad)
 const server = erzeugeServer(anwendung, join(projektwurzel, 'dist'))

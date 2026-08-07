@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
-import type { GemeinschaftAnwendung, GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
+import { Eingabefehler, type GemeinschaftAnwendung, type GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
 
 /**
  * Die HTTP-Schicht ist ein dünner Adapter: sie nimmt entgegen, ruft die
@@ -18,7 +18,8 @@ export function erzeugeServer(
 
     if (pfad.startsWith('/api/')) {
       beantworteApi(anwendung, anfrage, antwort, pfad).catch((fehler: unknown) => {
-        sendeJson(antwort, 500, { fehler: String(fehler) })
+        const status = fehler instanceof Eingabefehler || fehler instanceof SyntaxError ? 400 : 500
+        sendeJson(antwort, status, { fehler: fehler instanceof Error ? fehler.message : String(fehler) })
       })
       return
     }

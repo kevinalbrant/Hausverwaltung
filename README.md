@@ -14,8 +14,7 @@ npm start
 Danach `http://127.0.0.1:4173` im Browser öffnen.
 
 Die Daten liegen in `hausverwaltung.sqlite` im Projektverzeichnis. **Sicherung ist das Kopieren
-dieser einen Datei.** Ein anderer Pfad lässt sich über `HAUSVERWALTUNG_DATENBANK` setzen, ein
-anderer Port über `PORT`.
+dieser einen Datei.**
 
 ## Entwicklung
 
@@ -37,6 +36,7 @@ TypeScript-Quellen, und SQLite kommt aus `node:sqlite`. Nur die Oberfläche wird
 | `src/server/`       | Dünner HTTP-Adapter ohne fachliche Entscheidungen; startet die Anwendung.        |
 | `src/ui/`           | Oberfläche (React), gebaut von Vite nach `dist/`.                               |
 | `test/`             | Tests, die ausschließlich über die Anwendungsschnittstellen sprechen.            |
+| `test/hilfen/`      | Frische Datenbank je Test und der Stammdaten-Baustein `beispielStammdaten`.      |
 
 Fachliche Begriffe und Kontextgrenzen: `CONTEXT-MAP.md` und die `CONTEXT.md` je Kontext.
 Schema-Änderungen sind immer eine **zusätzliche** Migration in `src/datenbank/migrationen.ts`;

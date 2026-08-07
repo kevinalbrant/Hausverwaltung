@@ -14,6 +14,14 @@ _Vermeiden_: WEG (nur in Fließtext), Objekt, Haus, Mandant
 Eine abgeschlossene Wohnung im Sondereigentum genau eines Eigentümers. Kleinste Bezugsgröße jeder Verteilung.
 _Vermeiden_: Wohnung, Objekt, Immobilie, Apartment
 
+**Anschrift**:
+Die postalische Adresse eines Beteiligten — der Gemeinschaft oder eines Eigentümers. Erscheint als Absender oder Empfänger auf jedem erzeugten Dokument.
+_Vermeiden_: Adresse (mehrdeutig — meint sonst die Lage des Hauses), Kontaktdaten
+
+**Bankverbindung**:
+Die Angaben, unter denen die Gemeinschaft Geld empfängt: Kreditinstitut, IBAN und BIC. Ein Stammdatum der Gemeinschaft und Teil des Briefkopfs — nicht zu verwechseln mit dem **Bankkonto**, auf dem Buchungen liegen.
+_Vermeiden_: Konto, Bankdaten, Zahlungsdaten
+
 **Miteigentumsanteil**:
 Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Voreingestellter Maßstab jeder Verteilung.
 _Vermeiden_: MEA (nur als Spaltenkopf), Quote, Anteil

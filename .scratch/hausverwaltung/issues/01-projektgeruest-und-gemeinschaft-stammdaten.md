@@ -8,7 +8,7 @@ Siehe ADR-0004 (lokale Anwendung, SQLite, kein Hosting) und `CONTEXT-MAP.md`.
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Die Anwendung startet mit einem Befehl und ist im Browser bedienbar
 - [x] Es gibt genau eine Gemeinschaft; Name, Adresse und Bankverbindung sind erfass- und änderbar

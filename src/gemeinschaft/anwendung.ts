@@ -2,6 +2,12 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
 
+/**
+ * Eine Eingabe erfüllt nicht die Form, die die Anwendung erwartet. Die Prüfung
+ * gehört hierher und nicht in die HTTP-Schicht, die nichts entscheidet.
+ */
+export class Eingabefehler extends Error {}
+
 export type Anschrift = {
   readonly strasse: string
   readonly plz: string
@@ -44,6 +50,7 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
 
   return {
     stammdatenPflegen(stammdaten) {
+      pruefeStammdaten(stammdaten)
       datenbank
         .prepare(
           `INSERT INTO gemeinschaft (id, name, strasse, plz, ort, kreditinstitut, iban, bic)
@@ -94,5 +101,27 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     schliessen() {
       datenbank.close()
     },
+  }
+}
+
+/**
+ * Prüft nur die Form, nicht den Inhalt: welche Angaben fachlich zwingend sind,
+ * entscheidet die verwaltende Person beim Ausfüllen — ein leeres Feld ist
+ * erlaubt, ein fehlendes Feld ist ein Fehler des Aufrufers.
+ */
+function pruefeStammdaten(stammdaten: GemeinschaftStammdaten): void {
+  const felder: ReadonlyArray<[string, unknown]> = [
+    ['name', stammdaten?.name],
+    ['anschrift.strasse', stammdaten?.anschrift?.strasse],
+    ['anschrift.plz', stammdaten?.anschrift?.plz],
+    ['anschrift.ort', stammdaten?.anschrift?.ort],
+    ['bankverbindung.kreditinstitut', stammdaten?.bankverbindung?.kreditinstitut],
+    ['bankverbindung.iban', stammdaten?.bankverbindung?.iban],
+    ['bankverbindung.bic', stammdaten?.bankverbindung?.bic],
+  ]
+
+  const fehlend = felder.filter(([, wert]) => typeof wert !== 'string').map(([feld]) => feld)
+  if (fehlend.length > 0) {
+    throw new Eingabefehler(`Stammdaten unvollständig: ${fehlend.join(', ')}`)
   }
 }
