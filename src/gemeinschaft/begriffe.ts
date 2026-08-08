@@ -123,7 +123,104 @@ export type Kostenartenuebersicht = {
   readonly betriebskostenkatalog: readonly Katalogeintrag[]
 }
 
-type Feldart = 'text' | 'ganzzahlAbNull'
+/**
+ * Wofür ein Bankkonto geführt wird. Ein Aufzählungswert und kein freier Text,
+ * weil daran die Vorbelegung der Umlagerelevanz hängt.
+ */
+export type Bankkontozweck = 'bewirtschaftung' | 'erhaltungsruecklage'
+
+export type BankkontoEingabe = {
+  readonly bezeichnung: string
+  readonly zweck: Bankkontozweck
+}
+
+export type Bankkonto = BankkontoEingabe & {
+  readonly id: number
+  /**
+   * Der Stand in Cent — die Summe aller Buchungen dieses Kontos. Er wird
+   * gerechnet und nicht geführt: ein fortgeschriebener Stand könnte von den
+   * Buchungen abweichen, aus denen er entsteht.
+   */
+  readonly standCent: number
+}
+
+export type BuchungEingabe = {
+  /** Der Tag des Zu- oder Abflusses als `JJJJ-MM-TT`. */
+  readonly datum: string
+  /** Ganzzahlig in Cent, Zufluss positiv und Abfluss negativ. */
+  readonly betragCent: number
+  readonly bankkontoId: number
+  readonly kostenartId: number
+  /** Wofür — in den Worten der verwaltenden Person. */
+  readonly text: string
+  /**
+   * Ob die Buchung in die Verteilung auf die Einheiten eingeht.
+   *
+   * Fehlt die Angabe, heißt das beim Erfassen „nimm die Vorbelegung des
+   * Kontozwecks" und beim Ändern „lass den gespeicherten Wert stehen". Nie
+   * heißt es `false`: eine aus der Rücklage bezahlte Dachsanierung, die
+   * ausnahmsweise doch umzulegen ist, bleibt es auch nach einer Korrektur.
+   */
+  readonly umlagerelevant?: boolean
+}
+
+export type Buchung = {
+  readonly id: number
+  readonly datum: string
+  readonly betragCent: number
+  readonly bankkonto: Bankkonto
+  readonly kostenart: Kostenart
+  readonly text: string
+  readonly umlagerelevant: boolean
+}
+
+/**
+ * Wonach die Buchungen eingegrenzt werden. Jede Angabe ist auslassbar; was
+ * fehlt, grenzt nicht ein.
+ */
+export type Buchungsfilter = {
+  /** Frühester Tag, einschließlich. */
+  readonly von?: string
+  /** Spätester Tag, einschließlich. */
+  readonly bis?: string
+  readonly kostenartId?: number
+  readonly bankkontoId?: number
+}
+
+export type Buchungsuebersicht = {
+  /** Die Buchungen des Filters, nach Datum und darin nach Erfassung geordnet. */
+  readonly buchungen: readonly Buchung[]
+  /**
+   * Alle Bankkonten mit ihrem Stand — vom Filter unberührt, denn der Stand
+   * gehört dem Konto und nicht der Anzeige. Sie gehören in dieselbe Auskunft
+   * wie die Buchungen: wer filtern oder erfassen will, braucht die Auswahl.
+   */
+  readonly bankkonten: readonly Bankkonto[]
+  /** Alle Kostenarten, aus demselben Grund. */
+  readonly kostenarten: readonly Kostenart[]
+  /**
+   * Summe der aufgeführten Buchungen in Cent. Was der Filter zeigt, zählt er
+   * auch — sonst müsste die Anzeige nachrechnen, um zu sagen, was auf eine
+   * Kostenart entfallen ist.
+   */
+  readonly summeCent: number
+}
+
+/**
+ * Was eine Buchung auf einem Konto dieses Zwecks im Regelfall ist: was die
+ * Gemeinschaft bewirtschaftet, wird verteilt; was aus der Erhaltungsrücklage
+ * fließt, ist bereits aufgebracht und ginge sonst ein zweites Mal auf die
+ * Eigentümer.
+ *
+ * Die Regel steht hier und nicht im Modul der Bankkonten, weil auch das
+ * Formular sie braucht, um das Häkchen vorzubelegen — und eine zweite Fassung
+ * in der Oberfläche wäre genau die Abweichung, die niemandem auffiele.
+ */
+export function vorbelegungUmlagerelevanz(zweck: Bankkontozweck): boolean {
+  return zweck === 'bewirtschaftung'
+}
+
+type Feldart = 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
 
 /**
  * Prüft nur die Form, nicht den Inhalt: welche Angaben fachlich zwingend sind,
@@ -143,7 +240,36 @@ export function pruefeForm(
   }
 }
 
+/**
+ * Prüft eine Angabe, die auch fehlen darf: Fehlen ist eine Aussage — „nimm die
+ * Vorbelegung" oder „lass den gespeicherten Wert stehen" —, aber alles andere
+ * als ja oder nein ist es nicht. Ohne diese Prüfung würde ein `"nein"` aus
+ * einer fremden Quelle stillschweigend zu einem Ja.
+ */
+export function pruefeJaNeinFallsAngegeben(
+  was: string,
+  feld: string,
+  wert: boolean | undefined,
+): void {
+  if (wert === undefined) return
+  pruefeForm(was, [[feld, wert, 'jaNein']])
+}
+
 function istForm(wert: unknown, art: Feldart): boolean {
   if (art === 'text') return typeof wert === 'string'
+  if (art === 'jaNein') return typeof wert === 'boolean'
+  if (art === 'datum') return istDatum(wert)
+  if (art === 'ganzzahl') return typeof wert === 'number' && Number.isInteger(wert)
   return typeof wert === 'number' && Number.isInteger(wert) && wert >= 0
+}
+
+/**
+ * Ein Tag in der Form `JJJJ-MM-TT`, der es auch gibt. Der Umweg über den
+ * zurückgerechneten Text weist den 30. Februar ab, den `Date` sonst
+ * stillschweigend zum 2. März machte.
+ */
+function istDatum(wert: unknown): boolean {
+  if (typeof wert !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(wert)) return false
+  const tag = new Date(`${wert}T00:00:00Z`)
+  return !Number.isNaN(tag.getTime()) && tag.toISOString().startsWith(wert)
 }

@@ -1,4 +1,8 @@
-import type { Einheitenuebersicht, Kostenartenuebersicht } from '../gemeinschaft/anwendung.ts'
+import type {
+  Buchungsuebersicht,
+  Einheitenuebersicht,
+  Kostenartenuebersicht,
+} from '../gemeinschaft/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
 export type Uebersichtsantwort = {
@@ -8,6 +12,11 @@ export type Uebersichtsantwort = {
 /** Was jeder Aufruf rund um die Kostenarten zurückgibt: den vollständigen Stand. */
 export type Kostenartenantwort = {
   readonly uebersicht: Kostenartenuebersicht
+}
+
+/** Was jeder Aufruf rund um die Buchungen zurückgibt: den vollständigen Stand. */
+export type Buchungsantwort = {
+  readonly uebersicht: Buchungsuebersicht
 }
 
 /**

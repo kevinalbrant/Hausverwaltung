@@ -48,6 +48,10 @@ _Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
 Ein einzelner Zu- oder Abfluss auf einem Bankkonto, mit Datum, Betrag und Kostenart. Trägt ein Merkmal, ob sie in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
 _Vermeiden_: Transaktion, Posten, Beleg
 
+**Umlagerelevanz**:
+Das Merkmal einer **Buchung**, ob sie in die Verteilung auf die Einheiten eingeht. Nicht zu verwechseln mit der **Umlagefähigkeit**, die an der Kostenart hängt und über die Weitergabe an Mieter entscheidet: die Umlagerelevanz sagt, ob die Gemeinschaft diesen Betrag überhaupt verteilt. Der Zweck des Bankkontos belegt sie beim Erfassen vor; gespeichert wird sie an der Buchung und ist dort frei überschreibbar. Ein späterer Wechsel des Kontozwecks ändert erfasste Buchungen nicht.
+_Vermeiden_: umlagefähig (das ist das Merkmal der Kostenart), verteilungsrelevant, Umlagekennzeichen
+
 **Vorschuss**:
 Die laufende Zahlung eines Eigentümers an die Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Datum und Betrag erfasst.
 _Vermeiden_: Hausgeld, Wohngeld, Beitrag, Miete

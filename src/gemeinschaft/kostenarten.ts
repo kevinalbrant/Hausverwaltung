@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   Eingabefehler,
   pruefeForm,
+  pruefeJaNeinFallsAngegeben,
   type Kostenart,
   type KostenartEingabe,
   type Kostenartenuebersicht,
@@ -108,7 +109,8 @@ export function uebersicht(datenbank: DatabaseSync): Kostenartenuebersicht {
   return { kostenarten: liste(datenbank), betriebskostenkatalog }
 }
 
-function liste(datenbank: DatabaseSync): readonly Kostenart[] {
+/** Die Kostenarten in stabiler Reihenfolge — auch die Buchungen brauchen sie. */
+export function liste(datenbank: DatabaseSync): readonly Kostenart[] {
   return datenbank
     .prepare('SELECT id, bezeichnung, umlagefaehig FROM kostenart ORDER BY id')
     .all()
@@ -125,4 +127,5 @@ function pruefeKennung(id: number): void {
 
 function pruefeKostenart(eingabe: KostenartEingabe): void {
   pruefeForm('Kostenart', [['bezeichnung', eingabe?.bezeichnung, 'text']])
+  pruefeJaNeinFallsAngegeben('Kostenart', 'umlagefaehig', eingabe?.umlagefaehig)
 }

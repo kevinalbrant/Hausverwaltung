@@ -1,7 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import * as bankkonten from './bankkonten.ts'
 import type {
+  BankkontoEingabe,
+  BuchungEingabe,
+  Buchungsfilter,
+  Buchungsuebersicht,
   EigentuemerEingabe,
   EinheitEingabe,
   Einheitenuebersicht,
@@ -9,6 +14,7 @@ import type {
   KostenartEingabe,
   Kostenartenuebersicht,
 } from './begriffe.ts'
+import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
@@ -16,7 +22,14 @@ import * as stammdaten from './stammdaten.ts'
 export {
   Eingabefehler,
   type Anschrift,
+  type Bankkonto,
+  type BankkontoEingabe,
+  type Bankkontozweck,
   type Bankverbindung,
+  type Buchung,
+  type BuchungEingabe,
+  type Buchungsfilter,
+  type Buchungsuebersicht,
   type Eigentuemer,
   type EigentuemerEingabe,
   type Einheit,
@@ -68,6 +81,27 @@ export type GemeinschaftAnwendung = {
    */
   kostenartenuebersicht(): Kostenartenuebersicht
 
+  /** Legt ein Bankkonto der Gemeinschaft an und gibt dessen Kennung zurück. */
+  bankkontoAnlegen(eingabe: BankkontoEingabe): number
+  /**
+   * Ändert Bezeichnung und Zweck eines Bankkontos. Der neue Zweck belegt
+   * künftige Buchungen vor; bereits erfasste bleiben unverändert.
+   */
+  bankkontoAendern(id: number, eingabe: BankkontoEingabe): void
+
+  /**
+   * Erfasst eine Buchung und gibt deren Kennung zurück. Fehlt die Angabe zur
+   * Umlagerelevanz, belegt der Zweck des Bankkontos sie vor.
+   */
+  buchungErfassen(eingabe: BuchungEingabe): number
+  buchungAendern(id: number, eingabe: BuchungEingabe): void
+  buchungLoeschen(id: number): void
+  /**
+   * Die Buchungen des Filters, dazu die Bankkonten mit ihrem Stand, die
+   * Kostenarten und die Summe des Ausschnitts. Ohne Filter: alle.
+   */
+  buchungsuebersicht(filter?: Buchungsfilter): Buchungsuebersicht
+
   schliessen(): void
 }
 
@@ -93,6 +127,14 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     kostenartAendern: (id, eingabe) => kostenarten.aendern(datenbank, id, eingabe),
     kostenartLoeschen: (id) => kostenarten.loeschen(datenbank, id),
     kostenartenuebersicht: () => kostenarten.uebersicht(datenbank),
+
+    bankkontoAnlegen: (eingabe) => bankkonten.anlegen(datenbank, eingabe),
+    bankkontoAendern: (id, eingabe) => bankkonten.aendern(datenbank, id, eingabe),
+
+    buchungErfassen: (eingabe) => buchungen.erfassen(datenbank, eingabe),
+    buchungAendern: (id, eingabe) => buchungen.aendern(datenbank, id, eingabe),
+    buchungLoeschen: (id) => buchungen.loeschen(datenbank, id),
+    buchungsuebersicht: (filter) => buchungen.uebersicht(datenbank, filter),
 
     schliessen: () => datenbank.close(),
   }

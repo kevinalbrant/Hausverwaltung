@@ -69,4 +69,39 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 4,
+    name: 'bankkonten-und-buchungen',
+    sql: `
+      CREATE TABLE bankkonto (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bezeichnung TEXT NOT NULL,
+        -- Der Zweck belegt die Umlagerelevanz einer neuen Buchung vor. Er ist
+        -- ein Aufzählungswert, damit diese Vorbelegung eine Regel hat und nicht
+        -- an einer Schreibweise hängt.
+        zweck TEXT NOT NULL CHECK (zweck IN ('bewirtschaftung', 'erhaltungsruecklage'))
+      );
+
+      CREATE TABLE buchung (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        -- Der Tag des Zu- oder Abflusses als JJJJ-MM-TT. In dieser Form ordnet
+        -- SQLite Text wie Datum, und ein Zeitraum ist ein Vergleich zweier
+        -- Zeichenketten.
+        datum TEXT NOT NULL,
+        -- Ganzzahlig in Cent, Zufluss positiv und Abfluss negativ. Der
+        -- Kontostand ist damit eine Summe und keine Fallunterscheidung.
+        betrag_cent INTEGER NOT NULL,
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id),
+        buchungstext TEXT NOT NULL,
+        -- Ob die Buchung in die Verteilung auf die Einheiten eingeht. Am
+        -- Datensatz gespeichert und nicht aus dem Kontozweck abgeleitet: die
+        -- Vorbelegung wirkt beim Erfassen, ein späterer Wechsel des Zwecks
+        -- ändert eine erfasste Buchung nicht.
+        umlagerelevant INTEGER NOT NULL CHECK (umlagerelevant IN (0, 1))
+      );
+
+      CREATE INDEX buchung_datum ON buchung (datum);
+    `,
+  },
 ]

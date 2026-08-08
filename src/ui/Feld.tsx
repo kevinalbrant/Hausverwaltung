@@ -12,11 +12,17 @@ export function Feld(eigenschaften: {
   wert: string
   aendern: (wert: string) => void
   breite?: Breite
+  /**
+   * `datum` gibt dem Browser sein Datumsfeld — es liefert `JJJJ-MM-TT` und
+   * damit genau die Form, in der die Anwendung einen Tag entgegennimmt.
+   */
+  art?: 'text' | 'datum'
 }) {
   return (
     <label className={eigenschaften.breite}>
       {eigenschaften.beschriftung}
       <input
+        type={eigenschaften.art === 'datum' ? 'date' : undefined}
         value={eigenschaften.wert}
         onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
       />

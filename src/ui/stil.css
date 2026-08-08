@@ -114,8 +114,13 @@ nav button[aria-current='page'] {
   font-weight: 600;
 }
 
+/*
+ * Breit genug für die Buchungstabelle, deren sieben Spalten sonst unter der
+ * Kante der Karte verschwänden. Formularfelder begrenzen sich selbst und
+ * werden davon nicht länger.
+ */
 main {
-  max-width: 52rem;
+  max-width: 64rem;
   padding: 2.5rem 2.5rem 5rem;
 }
 
@@ -145,7 +150,12 @@ h1 {
   border: 1px solid var(--rand);
   border-radius: var(--radius);
   box-shadow: var(--erhebung);
-  overflow: hidden;
+  /*
+   * Rundet die Ecken der Tabelle darin ab und schiebt sie im schmalen Fenster
+   * zur Seite, statt die letzte Spalte abzuschneiden — ein verborgener Knopf
+   * ist schlimmer als ein Schiebebalken.
+   */
+  overflow-x: auto;
 }
 
 .karte + .karte,
@@ -203,9 +213,42 @@ td:last-child {
   text-align: right;
 }
 
+/*
+ * Die Summe steht unter der Spalte, die sie zusammenzählt, und trägt eine
+ * kräftigere Linie: sie gehört zur Tabelle, ist aber keine weitere Zeile.
+ */
+tfoot td {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--rand-kraeftig);
+  font-weight: 600;
+}
+
 .nebenbei {
   font-size: 0.8rem;
   color: var(--schrift-leise);
+}
+
+/* ---------- Filterreihe über einer Liste ---------- */
+
+/*
+ * Der Filter liegt in einer eigenen Karte über der Tabelle — er engt ein, was
+ * darunter steht, und soll deshalb daneben sichtbar bleiben und nicht in einem
+ * Fenster verschwinden.
+ */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.9rem;
+  padding: 1rem 1.25rem;
+}
+
+.filter label {
+  max-width: 12rem;
+}
+
+.filter button {
+  margin-left: auto;
 }
 
 /* `td.leer` und nicht `.leer`: sonst gewinnt die Rechtsbündigkeit der Knopfspalte. */

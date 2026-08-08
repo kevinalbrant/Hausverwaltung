@@ -4,6 +4,9 @@ import { extname, join, normalize } from 'node:path'
 
 import {
   Eingabefehler,
+  type BankkontoEingabe,
+  type BuchungEingabe,
+  type Buchungsfilter,
   type EigentuemerEingabe,
   type EinheitEingabe,
   type GemeinschaftAnwendung,
@@ -21,10 +24,11 @@ export function erzeugeServer(
   oberflaechenverzeichnis: string,
 ): Server {
   return createServer((anfrage, antwort) => {
-    const pfad = new URL(anfrage.url ?? '/', 'http://localhost').pathname
+    const adresse = new URL(anfrage.url ?? '/', 'http://localhost')
+    const pfad = adresse.pathname
 
     if (pfad.startsWith('/api/')) {
-      beantworteApi(anwendung, anfrage, antwort, pfad).catch((fehler: unknown) => {
+      beantworteApi(anwendung, anfrage, antwort, adresse).catch((fehler: unknown) => {
         const status = fehler instanceof Eingabefehler || fehler instanceof SyntaxError ? 400 : 500
         sendeJson(antwort, status, { fehler: fehler instanceof Error ? fehler.message : String(fehler) })
       })
@@ -39,10 +43,10 @@ async function beantworteApi(
   anwendung: GemeinschaftAnwendung,
   anfrage: IncomingMessage,
   antwort: ServerResponse,
-  pfad: string,
+  adresse: URL,
 ): Promise<void> {
   const methode = anfrage.method ?? 'GET'
-  const [bereich, kennung, rest] = pfad.replace('/api/', '').split('/')
+  const [bereich, kennung, rest] = adresse.pathname.replace('/api/', '').split('/')
   const ohneKennung = kennung === undefined && rest === undefined
   const mitKennung = kennung !== undefined && rest === undefined
 
@@ -110,7 +114,70 @@ async function beantworteApi(
     return
   }
 
+  // Jeder Aufruf rund um die Buchungen gibt den Stand zurück, den der
+  // mitgeschickte Filter zeigt — sonst spränge die Anzeige nach dem Speichern
+  // auf alle Buchungen zurück.
+  const buchungsstand = () => ({ uebersicht: anwendung.buchungsuebersicht(filter(adresse)) })
+
+  if (bereich === 'buchungen' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  if (bereich === 'buchungen' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.buchungErfassen((await liesJson(anfrage)) as BuchungEingabe)
+    sendeJson(antwort, 200, { id, ...buchungsstand() })
+    return
+  }
+
+  if (bereich === 'buchungen' && methode === 'PUT' && mitKennung) {
+    anwendung.buchungAendern(Number(kennung), (await liesJson(anfrage)) as BuchungEingabe)
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  if (bereich === 'buchungen' && methode === 'DELETE' && mitKennung) {
+    anwendung.buchungLoeschen(Number(kennung))
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  if (bereich === 'bankkonten' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.bankkontoAnlegen((await liesJson(anfrage)) as BankkontoEingabe)
+    sendeJson(antwort, 200, { id, ...buchungsstand() })
+    return
+  }
+
+  if (bereich === 'bankkonten' && methode === 'PUT' && mitKennung) {
+    anwendung.bankkontoAendern(Number(kennung), (await liesJson(anfrage)) as BankkontoEingabe)
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
   sendeJson(antwort, 404, { fehler: 'Unbekannter Endpunkt' })
+}
+
+/**
+ * Übersetzt die Abfrageparameter in einen Buchungsfilter. Eine leere Angabe ist
+ * keine Angabe — was der Filter nicht sagt, grenzt nicht ein. Ob die Werte
+ * brauchbar sind, entscheidet die Anwendung.
+ */
+function filter(adresse: URL): Buchungsfilter {
+  const text = (name: string): string | undefined => {
+    const wert = adresse.searchParams.get(name)
+    return wert === null || wert === '' ? undefined : wert
+  }
+  const zahl = (name: string): number | undefined => {
+    const wert = text(name)
+    return wert === undefined ? undefined : Number(wert)
+  }
+
+  return {
+    von: text('von'),
+    bis: text('bis'),
+    kostenartId: zahl('kostenartId'),
+    bankkontoId: zahl('bankkontoId'),
+  }
 }
 
 async function liesJson(anfrage: IncomingMessage): Promise<unknown> {

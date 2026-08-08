@@ -5,6 +5,7 @@ import { after } from 'node:test'
 
 import {
   gemeinschaftAnwendung,
+  type BankkontoEingabe,
   type EigentuemerEingabe,
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
@@ -24,6 +25,15 @@ export const beispielStammdaten: GemeinschaftStammdaten = {
     bic: 'SPKHDE2HXXX',
   },
   miteigentumsanteileGesamt: 1000,
+}
+
+/**
+ * Das laufende Konto der Gemeinschaft — das Bankkonto für Tests, die eines
+ * brauchen, aber keinen bestimmten Zweck prüfen.
+ */
+export const beispielBankkonto: BankkontoEingabe = {
+  bezeichnung: 'Girokonto Bewirtschaftung',
+  zweck: 'bewirtschaftung',
 }
 
 /** Ein Eigentümer für Tests, die einen brauchen, aber keinen bestimmten prüfen. */

@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { oeffneDatenbank } from '../../src/datenbank/datenbank.ts'
-import { migrationen, type Migration } from '../../src/datenbank/migrationen.ts'
 import { Eingabefehler, gemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
-import { frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
+import { beispielBankkonto, frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
 
 test('eine Kostenart ist anlegbar und erscheint in der Liste', () => {
   const anwendung = frischeAnwendung()
@@ -81,6 +79,19 @@ test('das Merkmal ist gegen den Katalog überschreibbar und nichts blockiert die
   )
 })
 
+test('ein Merkmal, das weder ja noch nein ist, wird abgewiesen', () => {
+  const anwendung = frischeAnwendung()
+
+  // Fehlen darf die Angabe — das heißt „nimm die Vorbelegung des Katalogs".
+  // Etwas anderes als ja oder nein darf sie nicht sein.
+  assert.throws(
+    () =>
+      anwendung.kostenartAnlegen({ bezeichnung: 'Gartenpflege', umlagefaehig: 'ja' as never }),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.deepEqual(anwendung.kostenartenuebersicht().kostenarten, [])
+})
+
 test('eine unbenutzte Kostenart ist löschbar', () => {
   const anwendung = frischeAnwendung()
   const id = anwendung.kostenartAnlegen({ bezeichnung: 'Versehentlich angelegt' })
@@ -90,42 +101,23 @@ test('eine unbenutzte Kostenart ist löschbar', () => {
   assert.deepEqual(anwendung.kostenartenuebersicht().kostenarten, [])
 })
 
-/**
- * Eine Buchung, wie Ticket 04 sie mitbringt — hier auf das reduziert, worauf es
- * ankommt: ein Verweis auf die Kostenart. Sobald es Buchungen wirklich gibt,
- * tritt der fachliche Auftrag „erfasse eine Buchung" an diese Stelle und die
- * Attrappe entfällt.
- */
-const buchungAttrappe: Migration = {
-  version: Math.max(...migrationen.map((migration) => migration.version)) + 1,
-  name: 'test-buchung-verweist-auf-kostenart',
-  sql: `
-    CREATE TABLE buchung (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      kostenart_id INTEGER NOT NULL REFERENCES kostenart (id)
-    );
-  `,
-}
-
 test('eine Kostenart, auf die bereits eine Buchung verweist, ist nicht löschbar', () => {
-  const datei = frischeDatenbankdatei()
-  const anwendung = gemeinschaftAnwendung(datei)
+  const anwendung = frischeAnwendung()
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
 
-  try {
-    const id = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
+  anwendung.buchungErfassen({
+    datum: '2026-05-02',
+    betragCent: -34000,
+    bankkontoId: anwendung.bankkontoAnlegen(beispielBankkonto),
+    kostenartId: kostenart,
+    text: 'Frühjahrsschnitt',
+  })
 
-    const daneben = oeffneDatenbank(datei, [...migrationen, buchungAttrappe])
-    daneben.prepare('INSERT INTO buchung (kostenart_id) VALUES (?)').run(id)
-    daneben.close()
-
-    assert.throws(
-      () => anwendung.kostenartLoeschen(id),
-      (fehler: unknown) => fehler instanceof Eingabefehler,
-    )
-    assert.equal(anwendung.kostenartenuebersicht().kostenarten.length, 1)
-  } finally {
-    anwendung.schliessen()
-  }
+  assert.throws(
+    () => anwendung.kostenartLoeschen(kostenart),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.equal(anwendung.kostenartenuebersicht().kostenarten.length, 1)
 })
 
 test('zwei Kostenarten gleichen Namens werden abgewiesen — auch beim Umbenennen', () => {

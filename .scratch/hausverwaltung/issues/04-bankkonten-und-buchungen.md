@@ -8,12 +8,12 @@ Alle Beträge sind Ganzzahlen in Cent; Gleitkommazahlen kommen weder in der Spei
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] Bankkonten sind mit Bezeichnung und Zweck anleg- und auflistbar; mehrere Konten sind möglich
-- [ ] Buchungen sind mit Datum, Betrag, Bankkonto, Kostenart und Text erfass-, änder- und löschbar
-- [ ] Das Umlage-Merkmal einer neuen Buchung ist aus dem Zweck des gewählten Bankkontos vorbelegt
-- [ ] Das Umlage-Merkmal ist je Buchung überschreibbar und bleibt beim späteren Ändern des Kontozwecks unverändert
-- [ ] Buchungen sind nach Zeitraum, Kostenart und Bankkonto filterbar
-- [ ] Beträge werden durchgängig als Ganzzahlen in Cent gespeichert und verarbeitet
-- [ ] Der Kontostand je Bankkonto ergibt sich aus den Buchungen und ist abfragbar
+- [x] Bankkonten sind mit Bezeichnung und Zweck anleg- und auflistbar; mehrere Konten sind möglich
+- [x] Buchungen sind mit Datum, Betrag, Bankkonto, Kostenart und Text erfass-, änder- und löschbar
+- [x] Das Umlage-Merkmal einer neuen Buchung ist aus dem Zweck des gewählten Bankkontos vorbelegt
+- [x] Das Umlage-Merkmal ist je Buchung überschreibbar und bleibt beim späteren Ändern des Kontozwecks unverändert
+- [x] Buchungen sind nach Zeitraum, Kostenart und Bankkonto filterbar
+- [x] Beträge werden durchgängig als Ganzzahlen in Cent gespeichert und verarbeitet
+- [x] Der Kontostand je Bankkonto ergibt sich aus den Buchungen und ist abfragbar
