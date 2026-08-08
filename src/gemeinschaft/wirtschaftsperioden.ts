@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { Eingabefehler, pruefeForm, type Personenzahl } from './begriffe.ts'
+import { Eingabefehler, pruefeForm } from './begriffe.ts'
 
 /**
  * Legt eine Wirtschaftsperiode an. Sie ist ein Kalenderjahr und heißt deshalb
@@ -50,51 +50,6 @@ export function istAngelegt(datenbank: DatabaseSync, jahr: number): boolean {
   return (
     datenbank.prepare('SELECT jahr FROM wirtschaftsperiode WHERE jahr = ?').get(jahr) !== undefined
   )
-}
-
-/**
- * Ersetzt die Personenzahlen einer Periode vollständig. Sie stehen an der
- * Periode und nicht an der Einheit: wer 2026 zu zweit wohnt, wohnt 2027
- * vielleicht zu dritt, und eine abgerechnete Periode darf davon nichts merken.
- *
- * Was hier nicht steht, ist danach nicht erfasst — die Angabe ist eine Liste
- * und keine Folge von Einzeländerungen, weil sie im Formular auch als Liste
- * gepflegt wird.
- */
-export function personenzahlenFestlegen(
-  datenbank: DatabaseSync,
-  jahr: number,
-  personenzahlen: readonly Personenzahl[],
-): void {
-  pruefeAngelegt(datenbank, jahr)
-
-  if (!Array.isArray(personenzahlen)) {
-    throw new Eingabefehler('Personenzahlen: erwartet wird eine Liste je Einheit.')
-  }
-  for (const eintrag of personenzahlen) {
-    pruefeForm('Personenzahl', [
-      ['einheitId', eintrag?.einheitId, 'ganzzahlAbNull'],
-      ['anzahl', eintrag?.anzahl, 'ganzzahlAbNull'],
-    ])
-  }
-
-  // Die Periode ist hier bereits geprüft; ein Verweis ins Leere kann deshalb
-  // nur noch die Einheit meinen.
-  schreibeInEinemZug(datenbank, 'Eine Personenzahl nennt eine Einheit, die es nicht gibt.', () => {
-    datenbank.prepare('DELETE FROM personenzahl WHERE jahr = ?').run(jahr)
-    for (const eintrag of personenzahlen) {
-      datenbank
-        .prepare('INSERT INTO personenzahl (jahr, einheit_id, anzahl) VALUES (?, ?, ?)')
-        .run(jahr, eintrag.einheitId, eintrag.anzahl)
-    }
-  })
-}
-
-export function personenzahlen(datenbank: DatabaseSync, jahr: number): readonly Personenzahl[] {
-  return datenbank
-    .prepare('SELECT einheit_id, anzahl FROM personenzahl WHERE jahr = ? ORDER BY einheit_id')
-    .all(jahr)
-    .map((zeile) => ({ einheitId: Number(zeile['einheit_id']), anzahl: Number(zeile['anzahl']) }))
 }
 
 /**

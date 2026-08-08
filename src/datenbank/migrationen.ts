@@ -210,4 +210,49 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX umbuchung_datum ON umbuchung (datum);
     `,
   },
+  {
+    version: 8,
+    name: 'fassungen',
+    sql: `
+      -- Ein abgeschlossener Stand einer Jahresabrechnung, je Periode
+      -- fortlaufend nummeriert.
+      --
+      -- Gespeichert wird das berechnete Ergebnis und nicht nur der Zeitpunkt:
+      -- ein Nachdruck rechnet nicht neu, sondern liest hier (ADR-0005). Als
+      -- ein JSON-Feld und nicht als nachgebildetes Tabellenwerk — die Zahlen
+      -- werden nach dem Abschluss nur noch am Stück gelesen, nie durchsucht
+      -- und nie geändert, und ein zweites Schema neben dem lebenden wäre der
+      -- Ort, an dem beide auseinanderliefen.
+      --
+      -- Was hier nicht mitgeht, sind die Angaben, die sagen, welche Fassung
+      -- gerade gelesen wird, und die Liste der angelegten Perioden: das eine
+      -- steht in dieser Tabelle, das andere wächst mit jedem neuen Jahr und
+      -- ist keine Zahl der Abrechnung.
+      CREATE TABLE fassung (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        nummer INTEGER NOT NULL CHECK (nummer >= 1),
+        abgeschlossen_am TEXT NOT NULL,
+        zahlen TEXT NOT NULL,
+        PRIMARY KEY (jahr, nummer)
+      );
+
+      -- Das begründete Öffnen einer Fassung. Eine Zeile hier heißt: diese
+      -- Fassung gilt nicht mehr.
+      --
+      -- Dass eine Periode abgeschlossen ist, wird daraus abgeleitet und nicht
+      -- als eigenes Merkmal geführt — es ist die jüngste Fassung ohne Öffnung.
+      -- Ein zweites Mal gespeichert könnte der Zustand von den Fassungen
+      -- abweichen, aus denen er folgt.
+      CREATE TABLE oeffnung (
+        jahr INTEGER NOT NULL,
+        nummer INTEGER NOT NULL,
+        geoeffnet_am TEXT NOT NULL,
+        -- Pflichtangabe: der Grund einer Korrektur ist das, was die
+        -- Fassungshistorie später lesbar macht.
+        kommentar TEXT NOT NULL CHECK (kommentar <> ''),
+        PRIMARY KEY (jahr, nummer),
+        FOREIGN KEY (jahr, nummer) REFERENCES fassung (jahr, nummer)
+      );
+    `,
+  },
 ]

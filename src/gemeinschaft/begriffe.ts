@@ -491,6 +491,31 @@ export type Vermoegensuebersicht = {
   readonly summeCent: number
 }
 
+/**
+ * Was eine Fassung überholt hat: das begründete Öffnen der Periode.
+ *
+ * Der Kommentar ist Pflicht. Er ist der einzige Grund, aus dem diese Angabe
+ * überhaupt geführt wird — dass eine Periode einmal offen war, sagt für sich
+ * genommen niemandem, warum.
+ */
+export type Oeffnung = {
+  /** Wann geöffnet wurde, als Zeitpunkt nach ISO 8601. */
+  readonly am: string
+  readonly kommentar: string
+}
+
+/** Eine Fassung in der Historie ihrer Periode. */
+export type Fassungseintrag = {
+  readonly nummer: number
+  /** Wann abgeschlossen wurde, als Zeitpunkt nach ISO 8601. */
+  readonly abgeschlossenAm: string
+  /**
+   * Wodurch diese Fassung überholt wurde, oder `null`, solange sie gilt. Höchstens
+   * eine Fassung je Periode steht auf `null` — es ist immer die jüngste.
+   */
+  readonly geoeffnet: Oeffnung | null
+}
+
 export type Jahresabrechnung = {
   /** Die abgerechnete Periode, oder `null`, solange keine angelegt ist. */
   readonly jahr: number | null
@@ -519,7 +544,35 @@ export type Jahresabrechnung = {
   readonly nichtZugeordneteVorschuesseCent: number
   /** `null`, solange keine Periode angelegt ist — dann gibt es keinen Stichtag. */
   readonly vermoegen: Vermoegensuebersicht | null
+  /**
+   * Die Fassung, aus der diese Zahlen stammen, oder `null`, wenn sie soeben
+   * gerechnet wurden. Wer sie liest, weiß damit, ob er einen festgeschriebenen
+   * Stand vor sich hat oder einen vorläufigen — und welchen der Empfänger eines
+   * Dokuments in der Hand hält.
+   */
+  readonly fassung: number | null
+  /**
+   * Ob die Periode abgeschlossen ist. Nicht dasselbe wie ein gesetztes
+   * `fassung`: eine wieder geöffnete Periode hat Fassungen, ist aber offen, und
+   * eine ältere Fassung lässt sich auch dann abrufen.
+   */
+  readonly abgeschlossen: boolean
+  /** Die Fassungen der Periode, jüngste zuerst, samt Kommentar zu jedem Öffnen. */
+  readonly fassungen: readonly Fassungseintrag[]
 }
+
+/**
+ * Was eine Fassung einfriert: die Zahlen der Jahresabrechnung.
+ *
+ * Nicht mit eingefroren wird, was keine Zahl der Abrechnung ist — die Liste der
+ * angelegten Perioden wächst mit jedem neuen Jahr, und welche Fassung gerade
+ * gelesen wird, ist eine Aussage über den Abruf und nicht über die Periode. Das
+ * Layout bleibt ohnehin außen vor (ADR-0005).
+ */
+export type Abrechnungszahlen = Omit<
+  Jahresabrechnung,
+  'jahre' | 'fassung' | 'abgeschlossen' | 'fassungen'
+>
 
 /**
  * Was eine Buchung auf einem Konto dieses Zwecks im Regelfall ist: was die

@@ -245,10 +245,28 @@ async function beantworteApi(
     return
   }
 
-  // Die Jahresabrechnung wird nur gelesen: sie steht nirgends, sondern wird
-  // bei jedem Aufruf aus dem gerechnet, was erfasst ist.
+  // Die Jahresabrechnung gibt jeder Aufruf vollständig zurück — sie trägt die
+  // Fassung, aus der ihre Zahlen stammen, und die Historie der Periode; nach
+  // einem Abschluss ist das genau der Stand, den die Anzeige braucht.
+  const abrechnungsstand = () => ({
+    abrechnung: anwendung.jahresabrechnung(zahl(adresse, 'jahr'), zahl(adresse, 'fassung')),
+  })
+
   if (bereich === 'jahresabrechnung' && methode === 'GET' && ohneKennung) {
-    sendeJson(antwort, 200, { abrechnung: anwendung.jahresabrechnung(zahl(adresse, 'jahr')) })
+    sendeJson(antwort, 200, abrechnungsstand())
+    return
+  }
+
+  if (bereich === 'abschluss' && methode === 'POST' && ohneKennung) {
+    const fassung = anwendung.wirtschaftsperiodeAbschliessen(jahrangabe(adresse))
+    sendeJson(antwort, 200, { fassung, ...abrechnungsstand() })
+    return
+  }
+
+  if (bereich === 'oeffnung' && methode === 'POST' && ohneKennung) {
+    const { kommentar } = (await liesJson(anfrage)) as { kommentar: string }
+    anwendung.wirtschaftsperiodeOeffnen(jahrangabe(adresse), kommentar)
+    sendeJson(antwort, 200, abrechnungsstand())
     return
   }
 

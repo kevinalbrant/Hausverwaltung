@@ -10,6 +10,7 @@ import {
   type Vorschusszeile,
 } from './begriffe.ts'
 import { eigentuemerliste } from './einheiten.ts'
+import { pruefeOffenAm } from './fassungen.ts'
 import {
   grenzen,
   istAngelegt,
@@ -27,6 +28,7 @@ import {
  */
 export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): number {
   pruefeVorschuss(datenbank, eingabe)
+  pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
 
   const ergebnis = datenbank
     .prepare('INSERT INTO vorschuss (datum, betrag_cent, eigentuemer_id) VALUES (?, ?, ?)')
@@ -44,19 +46,29 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussE
   pruefeKennung(id)
   pruefeVorschuss(datenbank, eingabe)
 
-  const ergebnis = datenbank
+  // Beide Tage, wie bei einer Buchung: der bisherige und der künftige.
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Vorschuss')
+  pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
+
+  datenbank
     .prepare('UPDATE vorschuss SET datum = ?, betrag_cent = ?, eigentuemer_id = ? WHERE id = ?')
     .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, id)
-
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannter Vorschuss: ${id}`)
 }
 
 /** Löscht einen Vorschuss. Ein Tippfehler soll kein Ereignis sein. */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Vorschuss')
 
-  const ergebnis = datenbank.prepare('DELETE FROM vorschuss WHERE id = ?').run(id)
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannter Vorschuss: ${id}`)
+  datenbank.prepare('DELETE FROM vorschuss WHERE id = ?').run(id)
+}
+
+/** Der Tag, an dem der Vorschuss bisher steht — und damit seine Periode. */
+function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
+  const zeile = datenbank.prepare('SELECT datum FROM vorschuss WHERE id = ?').get(id)
+  if (zeile === undefined) throw new Eingabefehler(`Unbekannter Vorschuss: ${id}`)
+
+  return String(zeile['datum'])
 }
 
 /**

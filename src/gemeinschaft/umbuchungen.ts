@@ -10,10 +10,12 @@ import {
   type Umbuchung,
   type UmbuchungEingabe,
 } from './begriffe.ts'
+import { pruefeOffenAm } from './fassungen.ts'
 import { grenzen } from './wirtschaftsperioden.ts'
 
 export function erfassen(datenbank: DatabaseSync, eingabe: UmbuchungEingabe): number {
   pruefeUmbuchung(datenbank, eingabe)
+  pruefeOffenAm(datenbank, eingabe.datum, 'Umbuchung')
 
   const ergebnis = datenbank
     .prepare(
@@ -35,7 +37,11 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: UmbuchungE
   pruefeKennung(id)
   pruefeUmbuchung(datenbank, eingabe)
 
-  const ergebnis = datenbank
+  // Beide Tage, wie bei einer Buchung: der bisherige und der künftige.
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Umbuchung')
+  pruefeOffenAm(datenbank, eingabe.datum, 'Umbuchung')
+
+  datenbank
     .prepare(
       `UPDATE umbuchung
        SET datum = ?, betrag_cent = ?, von_bankkonto_id = ?, nach_bankkonto_id = ?, buchungstext = ?
@@ -49,8 +55,14 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: UmbuchungE
       eingabe.text,
       id,
     )
+}
 
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannte Umbuchung: ${id}`)
+/** Der Tag, an dem die Umbuchung bisher steht — und damit ihre Periode. */
+function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
+  const zeile = datenbank.prepare('SELECT datum FROM umbuchung WHERE id = ?').get(id)
+  if (zeile === undefined) throw new Eingabefehler(`Unbekannte Umbuchung: ${id}`)
+
+  return String(zeile['datum'])
 }
 
 /**
@@ -59,9 +71,9 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: UmbuchungE
  */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Umbuchung')
 
-  const ergebnis = datenbank.prepare('DELETE FROM umbuchung WHERE id = ?').run(id)
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannte Umbuchung: ${id}`)
+  datenbank.prepare('DELETE FROM umbuchung WHERE id = ?').run(id)
 }
 
 /**

@@ -23,6 +23,7 @@ import type {
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
+import * as fassungen from './fassungen.ts'
 import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
@@ -34,6 +35,7 @@ import * as wirtschaftsperioden from './wirtschaftsperioden.ts'
 
 export {
   Eingabefehler,
+  type Abrechnungszahlen,
   type Anschrift,
   type Bankkonto,
   type BankkontoEingabe,
@@ -50,6 +52,7 @@ export {
   type Einheitenuebersicht,
   type Einzelabrechnung,
   type Einzelanteil,
+  type Fassungseintrag,
   type GemeinschaftStammdaten,
   type Gesamtposten,
   type Jahresabrechnung,
@@ -58,6 +61,7 @@ export {
   type KostenartEingabe,
   type Kostenartenuebersicht,
   type Einheitsgewicht,
+  type Oeffnung,
   type Personenzahl,
   type Posten,
   type Schluesseltyp,
@@ -187,10 +191,36 @@ export type GemeinschaftAnwendung = {
 
   /**
    * Die Jahresabrechnung einer Periode: Gesamtaufstellung, Einzelabrechnung je
-   * Einheit und Vermögensübersicht. Bei jedem Aufruf neu gerechnet. Ohne Jahr
-   * die jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
+   * Einheit und Vermögensübersicht.
+   *
+   * Solange die Periode offen ist, bei jedem Aufruf neu gerechnet; ist sie
+   * abgeschlossen, gelesen — dann liefert sie die Zahlen der geltenden Fassung,
+   * auch wenn sich Stammdaten inzwischen geändert haben. `fassung` fragt gezielt
+   * nach einer älteren; eine unbekannte ist ein `Eingabefehler`.
+   *
+   * Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
    */
-  jahresabrechnung(jahr?: number): Jahresabrechnung
+  jahresabrechnung(jahr?: number, fassung?: number): Jahresabrechnung
+
+  /**
+   * Schließt eine Wirtschaftsperiode ab und gibt die Nummer der erzeugten
+   * Fassung zurück — fortlaufend je Periode, beginnend bei 1.
+   *
+   * Danach sind Buchungen, Umbuchungen, Vorschüsse, Umlageschlüssel und
+   * Personenzahlen dieser Periode nicht mehr veränderbar, und die Abrechnung
+   * wird nicht mehr gerechnet, sondern gelesen. Eine bereits abgeschlossene
+   * Periode erneut abzuschließen ist ein `Eingabefehler`.
+   */
+  wirtschaftsperiodeAbschliessen(jahr: number): number
+  /**
+   * Öffnet eine abgeschlossene Wirtschaftsperiode wieder. Der Kommentar ist
+   * Pflicht und bleibt in der Fassungshistorie lesbar; er ist die Antwort auf
+   * die Frage, warum es von dieser Periode zwei Stände gibt.
+   *
+   * Die bisherige Fassung wird nicht überschrieben — der erneute Abschluss
+   * erzeugt die nächste (ADR-0005).
+   */
+  wirtschaftsperiodeOeffnen(jahr: number, kommentar: string): void
 
   schliessen(): void
 }
@@ -234,7 +264,7 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
     personenzahlenFestlegen: (jahr, eingabe) =>
-      wirtschaftsperioden.personenzahlenFestlegen(datenbank, jahr, eingabe),
+      umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
     verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
 
     vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),
@@ -242,7 +272,9 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
-    jahresabrechnung: (jahr) => jahresabrechnung.abrechnung(datenbank, jahr),
+    jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+    wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
+    wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 
     schliessen: () => datenbank.close(),
   }

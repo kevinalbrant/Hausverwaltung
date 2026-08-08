@@ -15,6 +15,7 @@ import {
   type Bankkontozweck,
   type Kostenart,
 } from './begriffe.ts'
+import { pruefeOffenAm } from './fassungen.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { liste as umbuchungsliste } from './umbuchungen.ts'
 
@@ -22,6 +23,7 @@ export function erfassen(datenbank: DatabaseSync, eingabe: BuchungEingabe): numb
   // Der Zweck des Kontos belegt vor, was die verwaltende Person nicht selbst
   // sagt. Gespeichert wird das Ergebnis, nicht die Ableitung.
   const vorbelegt = vorbelegungUmlagerelevanz(pruefeBuchung(datenbank, eingabe))
+  pruefeOffenAm(datenbank, eingabe.datum, 'Buchung')
 
   const ergebnis = datenbank
     .prepare(
@@ -44,10 +46,16 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BuchungEin
   pruefeKennung(id)
   pruefeBuchung(datenbank, eingabe)
 
+  // Beide Tage: der, an dem die Buchung steht, und der, an den sie soll. Sonst
+  // ließe sie sich aus einer abgeschlossenen Periode heraus- oder in sie
+  // hineindatieren.
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Buchung')
+  pruefeOffenAm(datenbank, eingabe.datum, 'Buchung')
+
   // Bleibt die Angabe aus, bleibt der gespeicherte Wert stehen. Der Kontozweck
   // belegt nur beim Erfassen vor — eine Korrektur am Text dürfte eine
   // überschriebene Umlagerelevanz sonst stillschweigend zurücknehmen.
-  const ergebnis = datenbank
+  datenbank
     .prepare(
       `UPDATE buchung
        SET datum = ?, betrag_cent = ?, bankkonto_id = ?, kostenart_id = ?, buchungstext = ?,
@@ -63,8 +71,18 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BuchungEin
       gesetzt(eingabe),
       id,
     )
+}
 
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannte Buchung: ${id}`)
+/**
+ * Der Tag, an dem die Buchung bisher steht — und damit ihre Wirtschaftsperiode.
+ * Eine unbekannte Kennung fällt hier auf und nicht erst daran, dass ein
+ * Schreibvorgang keine Zeile getroffen hat.
+ */
+function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
+  const zeile = datenbank.prepare('SELECT datum FROM buchung WHERE id = ?').get(id)
+  if (zeile === undefined) throw new Eingabefehler(`Unbekannte Buchung: ${id}`)
+
+  return String(zeile['datum'])
 }
 
 /** Die Angabe der verwaltenden Person als Spaltenwert, oder `null`, wo sie fehlt. */
@@ -79,9 +97,9 @@ function gesetzt(eingabe: BuchungEingabe): number | null {
  */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
+  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Buchung')
 
-  const ergebnis = datenbank.prepare('DELETE FROM buchung WHERE id = ?').run(id)
-  if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannte Buchung: ${id}`)
+  datenbank.prepare('DELETE FROM buchung WHERE id = ?').run(id)
 }
 
 /**

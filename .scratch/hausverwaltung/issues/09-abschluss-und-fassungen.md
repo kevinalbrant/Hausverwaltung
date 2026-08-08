@@ -8,12 +8,12 @@ Siehe ADR-0005. Die Fassung friert die **Zahlen** ein, nicht das Layout.
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Eine Wirtschaftsperiode ist abschließbar; der Abschluss speichert das berechnete Ergebnis vollständig
-- [ ] Der Abschluss vergibt eine fortlaufende Fassungsnummer, beginnend bei 1
-- [ ] Buchungen, Vorschüsse und Umlageschlüssel einer abgeschlossenen Periode sind nicht mehr veränderbar
-- [ ] Eine abgeschlossene Periode ist mit einem Pflichtkommentar wieder öffenbar
-- [ ] Der erneute Abschluss erzeugt die nächste Fassungsnummer; die vorherige Fassung bleibt vollständig lesbar
-- [ ] Die Fassungshistorie einer Periode ist einsehbar, samt der Kommentare zu jedem Öffnen
-- [ ] Das Abrufen einer Fassung liefert die damals gespeicherten Zahlen, auch wenn sich Stammdaten inzwischen geändert haben
+- [x] Eine Wirtschaftsperiode ist abschließbar; der Abschluss speichert das berechnete Ergebnis vollständig
+- [x] Der Abschluss vergibt eine fortlaufende Fassungsnummer, beginnend bei 1
+- [x] Buchungen, Vorschüsse und Umlageschlüssel einer abgeschlossenen Periode sind nicht mehr veränderbar
+- [x] Eine abgeschlossene Periode ist mit einem Pflichtkommentar wieder öffenbar
+- [x] Der erneute Abschluss erzeugt die nächste Fassungsnummer; die vorherige Fassung bleibt vollständig lesbar
+- [x] Die Fassungshistorie einer Periode ist einsehbar, samt der Kommentare zu jedem Öffnen
+- [x] Das Abrufen einer Fassung liefert die damals gespeicherten Zahlen, auch wenn sich Stammdaten inzwischen geändert haben

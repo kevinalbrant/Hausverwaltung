@@ -1,24 +1,107 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
-import type {
-  Einheit,
-  Einzelabrechnung,
-  Gesamtposten,
-  Jahresabrechnung,
-  Vermoegensuebersicht,
-  Verteilungsposten,
-  Verteilungsuebersicht,
-  Vorschusszeile,
+import {
+  Eingabefehler,
+  type Abrechnungszahlen,
+  type Einheit,
+  type Einzelabrechnung,
+  type Gesamtposten,
+  type Jahresabrechnung,
+  type Vermoegensuebersicht,
+  type Verteilungsposten,
+  type Verteilungsuebersicht,
+  type Vorschusszeile,
 } from './begriffe.ts'
+import {
+  geltendeFassung,
+  historie,
+  pruefeOffen,
+  speichern,
+  zahlen as gespeicherteZahlen,
+} from './fassungen.ts'
 import { verteile } from './verteilung.ts'
 import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
-import { grenzen } from './wirtschaftsperioden.ts'
+import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
  * Die Jahresabrechnung einer Wirtschaftsperiode: Gesamtaufstellung,
  * Einzelabrechnung je Einheit und Vermögensübersicht.
+ *
+ * Solange die Periode offen ist, wird bei jedem Aufruf neu gerechnet — es gibt
+ * dann noch keinen Stand, sondern nur, was bisher erfasst ist. Ist sie
+ * abgeschlossen, wird nicht mehr gerechnet, sondern die geltende Fassung
+ * gelesen: darin liegt ihre Zusicherung (ADR-0005). `fassung` fragt gezielt nach
+ * einer älteren; eine unbekannte ist ein `Eingabefehler`.
+ *
+ * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere
+ * Abrechnung, die die Oberfläche anzeigen kann, statt eine Fehlermeldung zu
+ * brauchen. Ein unbekanntes Jahr ist ein `Eingabefehler`.
+ */
+export function abrechnung(
+  datenbank: DatabaseSync,
+  jahr?: number,
+  fassung?: number,
+): Jahresabrechnung {
+  const jahre = periodenliste(datenbank)
+  const gezeigt = jahr ?? jahre[0] ?? null
+
+  if (gezeigt === null) {
+    return { ...leereZahlen, jahre, fassung: null, abgeschlossen: false, fassungen: [] }
+  }
+  pruefeAngelegt(datenbank, gezeigt)
+
+  const geltend = geltendeFassung(datenbank, gezeigt)
+  const gelesen = fassung ?? geltend
+
+  return {
+    ...(gelesen === null ? berechne(datenbank, gezeigt) : liesFassung(datenbank, gezeigt, gelesen)),
+    jahre,
+    fassung: gelesen,
+    abgeschlossen: geltend !== null,
+    fassungen: historie(datenbank, gezeigt),
+  }
+}
+
+/**
+ * Schließt die Periode ab und gibt die Nummer der erzeugten Fassung zurück.
+ *
+ * Der Abschluss rechnet ein letztes Mal und schreibt das Ergebnis fort. Von da
+ * an liest jeder Aufruf diese Zahlen, und die Erfassung der Periode ist
+ * gesperrt — beides zusammen ist es, was eine Fassung zu einem Stand macht.
+ */
+export function abschliessen(datenbank: DatabaseSync, jahr: number): number {
+  pruefeAngelegt(datenbank, jahr)
+  pruefeOffen(datenbank, jahr, 'Abschluss')
+
+  return speichern(datenbank, jahr, berechne(datenbank, jahr))
+}
+
+/** Die Zahlen der Fassung — oder die Auskunft, dass es sie nicht gibt. */
+function liesFassung(datenbank: DatabaseSync, jahr: number, nummer: number): Abrechnungszahlen {
+  const gespeichert = gespeicherteZahlen(datenbank, jahr, nummer)
+  if (gespeichert === null) {
+    throw new Eingabefehler(`Die Wirtschaftsperiode ${jahr} hat keine Fassung ${nummer}.`)
+  }
+
+  return gespeichert
+}
+
+/** Solange keine Periode angelegt ist, gibt es nichts abzurechnen. */
+const leereZahlen: Abrechnungszahlen = {
+  jahr: null,
+  gesamtaufstellung: [],
+  kostenCent: 0,
+  verteiltCent: 0,
+  einzelabrechnungen: [],
+  vorschuesseCent: 0,
+  nichtZugeordneteVorschuesseCent: 0,
+  vermoegen: null,
+}
+
+/**
+ * Rechnet die Abrechnung aus dem, was erfasst ist.
  *
  * Sie rechnet nichts selbst aus, was anderswo schon gerechnet wird — die
  * Verteilung kommt aus `verteilungsuebersicht`, die Zahlungen aus
@@ -30,30 +113,10 @@ import { grenzen } from './wirtschaftsperioden.ts'
  * Neu ist hier allein die Gegenüberstellung: die Zusammenfassung der Anteile je
  * Einheit, die Aufteilung des Vorschusses eines Eigentümers auf dessen
  * Einheiten und die daraus folgende Abrechnungsspitze.
- *
- * Sie wird bei jedem Aufruf neu gerechnet und nirgends gespeichert; sie
- * einzufrieren ist Sache der Fassung (Ticket 09).
- *
- * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere
- * Abrechnung, die die Oberfläche anzeigen kann, statt eine Fehlermeldung zu
- * brauchen. Ein unbekanntes Jahr ist ein `Eingabefehler`.
  */
-export function abrechnung(datenbank: DatabaseSync, jahr?: number): Jahresabrechnung {
+function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
   const verteilung = verteilungsuebersicht(datenbank, jahr)
-
-  if (verteilung.jahr === null) {
-    return {
-      jahr: null,
-      jahre: verteilung.jahre,
-      gesamtaufstellung: [],
-      kostenCent: 0,
-      verteiltCent: 0,
-      einzelabrechnungen: [],
-      vorschuesseCent: 0,
-      nichtZugeordneteVorschuesseCent: 0,
-      vermoegen: null,
-    }
-  }
+  if (verteilung.jahr === null) return leereZahlen
 
   const vorschuesse = vorschussuebersicht(datenbank, verteilung.jahr)
   const kosten = kostenJeEinheit(verteilung)
@@ -65,7 +128,6 @@ export function abrechnung(datenbank: DatabaseSync, jahr?: number): Jahresabrech
 
   return {
     jahr: verteilung.jahr,
-    jahre: verteilung.jahre,
     gesamtaufstellung: verteilung.posten.map(zuGesamtposten),
     kostenCent: verteilung.summeCent,
     verteiltCent: summe(einzelabrechnungen.map((eintrag) => eintrag.kostenCent)),

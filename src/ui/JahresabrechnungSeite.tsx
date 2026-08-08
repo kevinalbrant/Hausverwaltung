@@ -5,32 +5,59 @@ import type {
   Jahresabrechnung,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
-import { alsEuro, alsTag, postenschluessel, schluesselwort, summe } from './anzeige.ts'
+import { alsEuro, alsTag, alsZeitpunkt, postenschluessel, schluesselwort, summe } from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
+import { Dialog } from './Dialog.tsx'
+import { OeffnungFormular } from './OeffnungFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 /**
  * Die Jahresabrechnung einer Wirtschaftsperiode.
  *
- * Die einzige Seite, die nur liest: sie zeigt, was aus allem folgt, was
- * anderswo erfasst wurde. Wer hier eine Zahl für falsch hält, ändert sie nicht
- * hier, sondern dort, wo sie herkommt — deshalb gibt es kein Formular und
- * keinen Knopf, sondern nur die Auswahl der Periode.
+ * Die Seite, die die Zahlen nur zeigt: wer hier eine für falsch hält, ändert
+ * sie nicht hier, sondern dort, wo sie herkommt. Gehandelt wird nur an einer
+ * Stelle — dem Abschluss, der aus den gezeigten Zahlen einen Stand macht, und
+ * dem begründeten Öffnen, das ihn wieder aufhebt.
  */
 export function JahresabrechnungSeite() {
   const [abrechnung, setAbrechnung] = useState<Jahresabrechnung | null>(null)
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
+  // Leer heißt „die geltende Fassung", und ohne eine: die neu gerechneten Zahlen.
+  const [fassung, setFassung] = useState('')
+  const [oeffnung, setOeffnung] = useState(false)
   const [hinweis, setHinweis] = useState('')
 
-  const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
+  const abfrage = [
+    ...(jahr === '' ? [] : [`jahr=${jahr}`]),
+    ...(fassung === '' ? [] : [`fassung=${fassung}`]),
+  ]
+  const angehaengt = abfrage.length === 0 ? '' : `?${abfrage.join('&')}`
 
   useEffect(() => {
-    void sendeAnfrage<Jahresabrechnungsantwort>(`/api/jahresabrechnung${abfrage}`)
+    void sendeAnfrage<Jahresabrechnungsantwort>(`/api/jahresabrechnung${angehaengt}`)
       .then((antwort) => setAbrechnung(antwort.abrechnung))
       .catch(() => setHinweis('Die Jahresabrechnung konnte nicht berechnet werden.'))
-  }, [abfrage])
+  }, [angehaengt])
+
+  /**
+   * Abschluss und Öffnen geben die Abrechnung vollständig zurück; die Anzeige
+   * folgt ihr. Danach steht immer der geltende Stand da und nicht die Fassung,
+   * die davor gewählt war — sie wäre nach dem Vorgang eine andere.
+   */
+  async function sendeUndUebernimm(pfad: string, koerper?: unknown): Promise<boolean> {
+    setHinweis('')
+    try {
+      const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(pfad, 'POST', koerper)
+      setFassung('')
+      setAbrechnung(antwort.abrechnung)
+      return true
+    } catch (fehler) {
+      setHinweis(fehler instanceof Error ? fehler.message : 'Der Vorgang ist fehlgeschlagen.')
+      return false
+    }
+  }
 
   const kopf = (
     <Seitenkopf
@@ -48,32 +75,202 @@ export function JahresabrechnungSeite() {
     )
   }
 
+  const gezeigtesJahr = abrechnung.jahr
+
   return (
     <>
       {kopf}
 
       <Periodenauswahl
-        jahr={abrechnung.jahr}
+        jahr={gezeigtesJahr}
         jahre={abrechnung.jahre}
         gewaehlt={jahr}
-        waehlen={setJahr}
+        waehlen={(gewaehlt) => {
+          // Eine Fassungsnummer gehört ihrer Periode: in einer anderen meint sie
+          // einen anderen Stand oder gar keinen.
+          setFassung('')
+          setJahr(gewaehlt)
+        }}
       />
 
-      {abrechnung.jahr === null ? (
+      {gezeigtesJahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Abgerechnet wird über ein Kalenderjahr — legen Sie
           im Bereich Verteilung zuerst eines an.
         </p>
       ) : (
         <>
+          <Fassungsstand
+            abrechnung={abrechnung}
+            jahr={gezeigtesJahr}
+            waehleFassung={setFassung}
+            abschliessen={() => void sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`)}
+            oeffnen={() => {
+              setHinweis('')
+              setOeffnung(true)
+            }}
+          />
           <Gesamtaufstellung abrechnung={abrechnung} />
           <Einzelabrechnungen abrechnung={abrechnung} />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
         </>
       )}
 
-      {hinweis !== '' && <p role="status">{hinweis}</p>}
+      {oeffnung && gezeigtesJahr !== null && abrechnung.fassung !== null && (
+        <Dialog
+          titel={`Wirtschaftsperiode ${gezeigtesJahr} öffnen`}
+          hinweis={hinweis}
+          schliessen={() => {
+            setOeffnung(false)
+            setHinweis('')
+          }}
+        >
+          <OeffnungFormular
+            jahr={gezeigtesJahr}
+            fassung={abrechnung.fassung}
+            oeffnen={async (kommentar) => {
+              if (await sendeUndUebernimm(`/api/oeffnung?jahr=${gezeigtesJahr}`, { kommentar })) {
+                setOeffnung(false)
+              }
+            }}
+            abbrechen={() => {
+              setOeffnung(false)
+              setHinweis('')
+            }}
+          />
+        </Dialog>
+      )}
+
+      {!oeffnung && hinweis !== '' && (
+        <p className="abweichung" role="status">
+          {hinweis}
+        </p>
+      )}
     </>
+  )
+}
+
+/**
+ * Der Stand der Periode: offen oder abgeschlossen, und mit welcher Fassung.
+ *
+ * Er steht über der Abrechnung und nicht unter ihr, weil er sagt, wie die
+ * Zahlen darunter zu lesen sind — vorläufig oder festgeschrieben. Wer eine
+ * ältere Fassung wählt, sieht das ausdrücklich vermerkt: zwei Stände
+ * nebeneinanderzulegen ist der Zweck der Nummerierung, aber nur, solange
+ * erkennbar bleibt, welcher gerade vor einem liegt.
+ */
+function Fassungsstand(eigenschaften: {
+  abrechnung: Jahresabrechnung
+  jahr: number
+  waehleFassung: (nummer: string) => void
+  abschliessen: () => void
+  oeffnen: () => void
+}) {
+  const { abgeschlossen, fassung, fassungen } = eigenschaften.abrechnung
+  const geltend = fassungen.find((eintrag) => eintrag.geoeffnet === null) ?? null
+  // Eine gezeigte Fassung, die nicht die geltende ist — auch dann, wenn es gar
+  // keine geltende gibt, weil die Periode gerade offen ist.
+  const veraltet = fassung !== null && fassung !== geltend?.nummer
+
+  return (
+    <div className="karte">
+      <table>
+        <caption>Abschluss und Fassungen {eigenschaften.jahr}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Fassung</th>
+            <th scope="col">Abgeschlossen</th>
+            <th scope="col">Wieder geöffnet</th>
+            <th scope="col" className="zahl">
+              Anzeige
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {fassungen.map((eintrag) => (
+            <tr key={eintrag.nummer}>
+              <td>
+                Fassung {eintrag.nummer}
+                {eintrag.nummer === fassung && <span className="nebenbei">wird gerade gezeigt</span>}
+              </td>
+              <td>{alsZeitpunkt(eintrag.abgeschlossenAm)}</td>
+              <td>
+                {eintrag.geoeffnet === null ? (
+                  '—'
+                ) : (
+                  <>
+                    {alsZeitpunkt(eintrag.geoeffnet.am)}
+                    <span className="nebenbei">{eintrag.geoeffnet.kommentar}</span>
+                  </>
+                )}
+              </td>
+              <td className="zahl">
+                <button
+                  type="button"
+                  className="leise"
+                  disabled={eintrag.nummer === fassung}
+                  onClick={() => eigenschaften.waehleFassung(String(eintrag.nummer))}
+                >
+                  Anzeigen
+                </button>
+              </td>
+            </tr>
+          ))}
+          {fassungen.length === 0 && (
+            <tr>
+              <td colSpan={4} className="leer">
+                Noch nicht abgeschlossen — die Zahlen unten sind soeben gerechnet und ändern sich mit
+                jeder Erfassung.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      {veraltet && (
+        <p className="abweichung" role="status">
+          Gezeigt wird Fassung {fassung}.{' '}
+          {geltend === null
+            ? 'Sie gilt nicht mehr — die Periode ist derzeit geöffnet.'
+            : `Sie wurde durch Fassung ${geltend.nummer} ersetzt und gilt nicht mehr.`}
+        </p>
+      )}
+
+      {veraltet ? (
+        // Kein Abschluss und kein Öffnen, solange ein alter Stand vor einem
+        // liegt: beides bezöge sich auf Zahlen, die hier gerade nicht stehen.
+        <div className="knopfreihe">
+          <button type="button" onClick={() => eigenschaften.waehleFassung('')}>
+            Geltenden Stand zeigen
+          </button>
+        </div>
+      ) : abgeschlossen ? (
+        <>
+          <p className="nebenbei">
+            Die Periode ist abgeschlossen: Buchungen, Vorschüsse und Umlageschlüssel sind nicht mehr
+            veränderbar, und die Abrechnung wird nicht mehr gerechnet, sondern gelesen.
+          </p>
+          <div className="knopfreihe">
+            <button type="button" onClick={eigenschaften.oeffnen}>
+              Periode öffnen …
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="nebenbei">
+            Der Abschluss schreibt die gezeigten Zahlen als Fassung {(fassungen[0]?.nummer ?? 0) + 1}{' '}
+            fest und sperrt die Erfassung dieser Periode. Rückgängig gemacht wird das nur durch das
+            Öffnen mit einem Kommentar.
+          </p>
+          <div className="knopfreihe">
+            <button type="button" className="haupt" onClick={eigenschaften.abschliessen}>
+              Wirtschaftsperiode abschließen
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 

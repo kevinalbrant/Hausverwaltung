@@ -133,3 +133,11 @@ _Vermeiden_: Saldo, Restbetrag, Differenz
 **Fassung**:
 Ein abgeschlossener, unveränderlicher Stand einer Jahresabrechnung, fortlaufend nummeriert. Ein erneuter Abschluss nach dem Öffnen erzeugt eine neue Fassung. Friert die Zahlen ein, nicht das Layout.
 _Vermeiden_: Version, Revision, Korrektur
+
+**Öffnung**:
+Das begründete Aufheben einer Fassung: der Vorgang, mit dem eine abgeschlossene Wirtschaftsperiode wieder änderbar wird. Trägt einen Pflichtkommentar — er ist der einzige Grund, aus dem der Vorgang überhaupt festgehalten wird, denn dass eine Periode einmal offen war, sagt für sich genommen niemandem, warum. Die geöffnete Fassung bleibt lesbar; überschrieben wird nichts.
+_Vermeiden_: Wiedereröffnung, Stornierung, Rücknahme
+
+**Fassungshistorie**:
+Die Fassungen einer Wirtschaftsperiode in ihrer Folge, jede mit dem Zeitpunkt ihres Abschlusses und dem Kommentar ihrer Öffnung. Die Auskunft darüber, welches der im Umlauf befindlichen Dokumente gilt und warum es ein weiteres gibt.
+_Vermeiden_: Änderungsprotokoll, Verlauf, Log

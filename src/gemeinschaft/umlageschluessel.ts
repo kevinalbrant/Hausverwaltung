@@ -4,10 +4,23 @@ import {
   Eingabefehler,
   pruefeForm,
   schluesseltypen,
+  type Personenzahl,
   type Schluesseltyp,
   type UmlageschluesselEingabe,
 } from './begriffe.ts'
+import { pruefeOffen } from './fassungen.ts'
 import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
+
+/**
+ * Wonach die Kosten einer Periode auf die Einheiten verteilt werden: der
+ * Schlüssel je Kostenart und die Gewichte, die er braucht.
+ *
+ * Die Personenzahlen stehen deshalb hier und nicht bei der Wirtschaftsperiode:
+ * sie sind kein Merkmal des Jahres, sondern das Gewicht eines Schlüssels — des
+ * einen, der sich nicht aus den Stammdaten der Einheit rechnen lässt. Sie
+ * werden mit dem Abschluss aus demselben Grund unveränderlich wie der Schlüssel
+ * selbst.
+ */
 
 /**
  * Legt fest, wonach die Kosten einer Kostenart in einer Periode verteilt
@@ -24,6 +37,10 @@ export function festlegen(
   eingabe: UmlageschluesselEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
+  // Eine Schlüsseländerung wirkt nie rückwirkend auf eine abgeschlossene
+  // Periode (ADR-0005) — die Fassung hielte sonst einen Stand fest, den ihre
+  // Periode nicht mehr hätte.
+  pruefeOffen(datenbank, jahr, 'Umlageschlüssel')
   pruefeForm('Umlageschlüssel', [['kostenartId', kostenartId, 'ganzzahlAbNull']])
 
   if (!schluesseltypen.includes(eingabe?.typ)) {
@@ -75,6 +92,52 @@ export function festlegen(
         .run(jahr, kostenartId, anteil.einheitId, anteil.gewicht)
     }
   })
+}
+
+/**
+ * Ersetzt die Personenzahlen einer Periode vollständig. Sie stehen an der
+ * Periode und nicht an der Einheit: wer 2026 zu zweit wohnt, wohnt 2027
+ * vielleicht zu dritt, und eine abgerechnete Periode darf davon nichts merken.
+ *
+ * Was hier nicht steht, ist danach nicht erfasst — die Angabe ist eine Liste
+ * und keine Folge von Einzeländerungen, weil sie im Formular auch als Liste
+ * gepflegt wird.
+ */
+export function personenzahlenFestlegen(
+  datenbank: DatabaseSync,
+  jahr: number,
+  personenzahlen: readonly Personenzahl[],
+): void {
+  pruefeAngelegt(datenbank, jahr)
+  pruefeOffen(datenbank, jahr, 'Personenzahlen')
+
+  if (!Array.isArray(personenzahlen)) {
+    throw new Eingabefehler('Personenzahlen: erwartet wird eine Liste je Einheit.')
+  }
+  for (const eintrag of personenzahlen) {
+    pruefeForm('Personenzahl', [
+      ['einheitId', eintrag?.einheitId, 'ganzzahlAbNull'],
+      ['anzahl', eintrag?.anzahl, 'ganzzahlAbNull'],
+    ])
+  }
+
+  // Die Periode ist hier bereits geprüft; ein Verweis ins Leere kann deshalb
+  // nur noch die Einheit meinen.
+  schreibeInEinemZug(datenbank, 'Eine Personenzahl nennt eine Einheit, die es nicht gibt.', () => {
+    datenbank.prepare('DELETE FROM personenzahl WHERE jahr = ?').run(jahr)
+    for (const eintrag of personenzahlen) {
+      datenbank
+        .prepare('INSERT INTO personenzahl (jahr, einheit_id, anzahl) VALUES (?, ?, ?)')
+        .run(jahr, eintrag.einheitId, eintrag.anzahl)
+    }
+  })
+}
+
+export function personenzahlen(datenbank: DatabaseSync, jahr: number): readonly Personenzahl[] {
+  return datenbank
+    .prepare('SELECT einheit_id, anzahl FROM personenzahl WHERE jahr = ? ORDER BY einheit_id')
+    .all(jahr)
+    .map((zeile) => ({ einheitId: Number(zeile['einheit_id']), anzahl: Number(zeile['anzahl']) }))
 }
 
 /**

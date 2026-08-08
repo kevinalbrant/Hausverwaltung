@@ -13,14 +13,9 @@ import {
 import { uebersicht as einheitenuebersicht } from './einheiten.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { zufuehrungCent } from './umbuchungen.ts'
-import { gespeicherteAnteile, gespeicherteSchluessel } from './umlageschluessel.ts'
+import { gespeicherteAnteile, gespeicherteSchluessel, personenzahlen } from './umlageschluessel.ts'
 import { verteile } from './verteilung.ts'
-import {
-  grenzen,
-  liste as periodenliste,
-  personenzahlen,
-  pruefeAngelegt,
-} from './wirtschaftsperioden.ts'
+import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
  * Die Verteilung einer Periode: je Kostenart, was auf sie gebucht wurde, nach

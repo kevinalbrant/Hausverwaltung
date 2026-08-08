@@ -30,6 +30,18 @@ export function alsTag(datum: string): string {
   return `${tag}.${monat}.${jahr}`
 }
 
+const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+
+/**
+ * Ein Zeitpunkt nach ISO 8601 in der Schreibweise und der Zeitzone des
+ * Rechners. Anders als ein Buchungsdatum ist er ein Ereignis in der Zeit und
+ * kein Tag im Kalender: wann abgeschlossen wurde, ist die Auskunft, die eine
+ * Fassung von der nächsten unterscheidet.
+ */
+export function alsZeitpunkt(iso: string): string {
+  return zeitpunkt.format(new Date(iso))
+}
+
 /**
  * Der heutige Tag als `JJJJ-MM-TT` — die Vorbelegung jedes Datumsfeldes.
  *
