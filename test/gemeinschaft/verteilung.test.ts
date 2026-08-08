@@ -41,7 +41,7 @@ function anteile(
 function posten(anwendung: GemeinschaftAnwendung, jahr: number, kostenartId: number) {
   const gefunden = anwendung
     .verteilung(jahr)
-    .posten.find((kandidat) => kandidat.kostenart.id === kostenartId)
+    .posten.find((kandidat) => kandidat.kostenart?.id === kostenartId)
   assert.ok(gefunden !== undefined, `Kostenart ${kostenartId} fehlt in der Verteilung`)
   return gefunden
 }
@@ -324,7 +324,7 @@ test('die Verteilung weist je Kostenart und Einheit Gewicht und Betrag aus', () 
     einheiten,
   )
   assert.deepEqual(
-    verteilung.posten.map((eintrag) => [eintrag.kostenart.bezeichnung, eintrag.betragCent]),
+    verteilung.posten.map((eintrag) => [eintrag.bezeichnung, eintrag.betragCent]),
     [
       ['Hausreinigung', -800000],
       ['Wasserversorgung', -160000],

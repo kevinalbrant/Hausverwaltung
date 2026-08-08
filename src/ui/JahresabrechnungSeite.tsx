@@ -5,7 +5,7 @@ import type {
   Jahresabrechnung,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
-import { alsEuro, alsTag, schluesselwort, summe } from './anzeige.ts'
+import { alsEuro, alsTag, postenschluessel, schluesselwort, summe } from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -100,7 +100,7 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
         <caption>Gesamtaufstellung {jahr}</caption>
         <thead>
           <tr>
-            <th scope="col">Kostenart</th>
+            <th scope="col">Posten</th>
             <th scope="col">Umlageschlüssel</th>
             <th scope="col" className="zahl">
               Betrag
@@ -109,8 +109,16 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
         </thead>
         <tbody>
           {gesamtaufstellung.map((posten) => (
-            <tr key={posten.kostenart.id}>
-              <td>{posten.kostenart.bezeichnung}</td>
+            <tr key={postenschluessel(posten)}>
+              <td>
+                {posten.bezeichnung}
+                {posten.kostenart === null && (
+                  <span className="nebenbei">
+                    Umgebucht auf das Rücklagenkonto — kein Aufwand der Gemeinschaft, aber von den
+                    Eigentümern aufzubringen.
+                  </span>
+                )}
+              </td>
               <td>
                 {schluesselwort[posten.schluessel]}
                 {!posten.verteilbar && posten.betragCent !== 0 && (
@@ -234,8 +242,8 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
             <tr>
               <th scope="col">Einheit</th>
               {gesamtaufstellung.map((posten) => (
-                <th key={posten.kostenart.id} scope="col" className="zahl">
-                  {posten.kostenart.bezeichnung}
+                <th key={postenschluessel(posten)} scope="col" className="zahl">
+                  {posten.bezeichnung}
                 </th>
               ))}
               <th scope="col" className="zahl">
@@ -248,7 +256,7 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
               <tr key={eintrag.einheit.id}>
                 <td>{eintrag.einheit.bezeichnung}</td>
                 {eintrag.anteile.map((anteil) => (
-                  <td key={anteil.kostenart.id} className="zahl">
+                  <td key={postenschluessel(anteil)} className="zahl">
                     {alsEuro(anteil.betragCent)}
                   </td>
                 ))}
@@ -260,7 +268,7 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
             <tr>
               <td>Summe</td>
               {gesamtaufstellung.map((posten, stelle) => (
-                <td key={posten.kostenart.id} className="zahl">
+                <td key={postenschluessel(posten)} className="zahl">
                   {alsEuro(
                     summe(
                       einzelabrechnungen.map((eintrag) => eintrag.anteile[stelle]?.betragCent ?? 0),
@@ -277,9 +285,16 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
   )
 }
 
-/** Was auf den Konten der Gemeinschaft lag, als die Periode endete. */
+/**
+ * Was auf den Konten der Gemeinschaft lag, als die Periode endete.
+ *
+ * Die Erhaltungsrücklage steht in der Fußzeile ein zweites Mal — nicht als
+ * Abzug, sondern als Angabe darüber, welcher Teil des Vermögens gebunden ist.
+ * Beide Zahlen zusammen sind die Auskunft: was die Gemeinschaft hat, und was
+ * davon für die Erhaltung schon versprochen ist.
+ */
 function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
-  const { stichtag, bankkonten, summeCent } = eigenschaften.vermoegen
+  const { stichtag, bankkonten, erhaltungsruecklageCent, summeCent } = eigenschaften.vermoegen
 
   return (
     <div className="karte">
@@ -319,6 +334,12 @@ function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
               <td>Vermögen der Gemeinschaft</td>
               <td className="zahl">{alsEuro(summeCent)}</td>
             </tr>
+            {erhaltungsruecklageCent !== null && (
+              <tr>
+                <td>davon Erhaltungsrücklage</td>
+                <td className="zahl">{alsEuro(erhaltungsruecklageCent)}</td>
+              </tr>
+            )}
           </tfoot>
         )}
       </table>

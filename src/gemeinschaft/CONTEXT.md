@@ -48,6 +48,10 @@ _Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
 Ein einzelner Zu- oder Abfluss auf einem Bankkonto, mit Datum, Betrag und Kostenart. Trägt ein Merkmal, ob sie in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
 _Vermeiden_: Transaktion, Posten, Beleg
 
+**Umbuchung**:
+Eine Verschiebung zwischen zwei Bankkonten der Gemeinschaft — ein Vorgang, der einen Ab- und einen Zufluss erzeugt. Trägt weder Kostenart noch Umlagerelevanz: es entsteht kein Aufwand, das Geld liegt danach nur woanders. Geht deshalb nie in die Kostenverteilung ein. Die Zuführung zur Erhaltungsrücklage ist die häufigste — und wird als eigener Posten trotzdem verteilt (siehe **Zuführung zur Erhaltungsrücklage**).
+_Vermeiden_: Übertrag, interne Buchung, Transfer
+
 **Umlagerelevanz**:
 Das Merkmal einer **Buchung**, ob sie in die Verteilung auf die Einheiten eingeht. Nicht zu verwechseln mit der **Umlagefähigkeit**, die an der Kostenart hängt und über die Weitergabe an Mieter entscheidet: die Umlagerelevanz sagt, ob die Gemeinschaft diesen Betrag überhaupt verteilt. Der Zweck des Bankkontos belegt sie beim Erfassen vor; gespeichert wird sie an der Buchung und ist dort frei überschreibbar. Ein späterer Wechsel des Kontozwecks ändert erfasste Buchungen nicht.
 _Vermeiden_: umlagefähig (das ist das Merkmal der Kostenart), verteilungsrelevant, Umlagekennzeichen
@@ -59,6 +63,14 @@ _Vermeiden_: Hausgeld, Wohngeld, Beitrag, Miete
 **Erhaltungsrücklage**:
 Der zweckgebundene Vermögensbestand der Gemeinschaft für künftige Erhaltungsmaßnahmen. Geführt auf einem eigenen Bankkonto, aber Teil der Gesamtdarstellung des Vermögens.
 _Vermeiden_: Instandhaltungsrücklage (Begriff vor der Reform 2020), Rückstellung, Sparbuch
+
+**Zuführung zur Erhaltungsrücklage**:
+Was eine Wirtschaftsperiode netto in die Rücklage gebracht hat: die Umbuchungen auf die Rücklagenkonten, abzüglich der Umbuchungen von ihnen fort. Der eine Posten der Abrechnung ohne Kostenart — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen, und deshalb auf die Einheiten verteilt. Nach Miteigentumsanteil und nicht nach einem wählbaren Schlüssel: der Umlageschlüssel wird je Kostenart festgelegt, und dieser Posten hat keine. Sichtbar, sobald ein Rücklagenkonto geführt wird — auch mit null, denn eine ausgefallene Zuführung ist eine Nachricht.
+_Vermeiden_: Rücklagenzuführung, Ansparung, Einzahlung
+
+**Entnahme aus der Erhaltungsrücklage**:
+Eine gewöhnliche **Buchung** auf einem Rücklagenkonto, mit Kostenart und ohne Umlagerelevanz. Sie erscheint in der Gesamtaufstellung mit dem Betrag null, weil die Eigentümer sie über die Zuführungen früherer Jahre bereits bezahlt haben; sichtbar wird sie in der Vermögensübersicht, wo die Rücklage entsprechend sinkt. Kein eigener Begriff im Modell, sondern der Regelfall dessen, was der Kontozweck vorbelegt.
+_Vermeiden_: Auflösung, Verbrauch, Abbuchung
 
 ### Abrechnung
 
@@ -99,15 +111,19 @@ Die Gegenüberstellung der tatsächlichen Einnahmen und Ausgaben einer Wirtschaf
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:
-Der Teil der Jahresabrechnung, der die umlagerelevanten Kosten der Periode je Kostenart mit ihrem Umlageschlüssel zeigt, dazu deren Gesamtsumme. Was aus der Erhaltungsrücklage bezahlt wurde, steht nicht darin — es ist bereits aufgebracht und erscheint allein in der Vermögensübersicht.
+Der Teil der Jahresabrechnung, der die umlagerelevanten Kosten der Periode je Kostenart mit ihrem Umlageschlüssel zeigt, dazu die **Zuführung zur Erhaltungsrücklage** und die Gesamtsumme. Was aus der Erhaltungsrücklage bezahlt wurde, steht mit dem Betrag null darin — es ist bereits aufgebracht und wirkt allein in der Vermögensübersicht.
 _Vermeiden_: Gesamtabrechnung, Kostenaufstellung, Gesamtkosten
+
+**Posten**:
+Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zuführung zur Erhaltungsrücklage**, die keine ist. Jeder Posten hat einen Umlageschlüssel, einen Betrag und je Einheit einen Anteil.
+_Vermeiden_: Position, Zeile, Kostenblock
 
 **Einzelabrechnung**:
 Der Teil der Jahresabrechnung, der einer Einheit gehört: ihre Anteile an jeder Kostenart, die für sie geleisteten Vorschüsse und die daraus folgende Abrechnungsspitze. Je Einheit eine — und nicht je Eigentümer, auch wenn ihm mehrere gehören.
 _Vermeiden_: Einzelaufstellung, Abrechnung des Eigentümers, Teilabrechnung
 
 **Vermögensübersicht**:
-Der Teil der Jahresabrechnung, der die Stände aller Bankkonten der Gemeinschaft zum letzten Tag der Periode zeigt — das Bewirtschaftungskonto wie das der Erhaltungsrücklage. Ein Stichtagswert, nicht der heutige Stand: eine Abrechnung für ein vergangenes Jahr darf nicht zeigen, was inzwischen geschehen ist.
+Der Teil der Jahresabrechnung, der die Stände aller Bankkonten der Gemeinschaft zum letzten Tag der Periode zeigt — das Bewirtschaftungskonto wie das der Erhaltungsrücklage. Deren Stand wird zusätzlich gesondert ausgewiesen und ist zugleich Teil des Gesamtvermögens: er ist zweckgebunden, aber er gehört der Gemeinschaft. Ein Stichtagswert, nicht der heutige Stand: eine Abrechnung für ein vergangenes Jahr darf nicht zeigen, was inzwischen geschehen ist.
 _Vermeiden_: Vermögensstatus, Kontostände, Bilanz
 
 **Abrechnungsspitze**:

@@ -35,31 +35,73 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BankkontoE
 }
 
 /**
- * Alle Bankkonten mit ihrem Stand — der Stand als Summe der Buchungen und
+ * Alle Bankkonten mit ihrem Stand — der Stand als Summe der Bewegungen und
  * nicht als fortgeschriebene Zahl, die von ihnen abweichen könnte.
+ *
+ * Bewegungen sind die Buchungen des Kontos und die Umbuchungen, die es
+ * berühren: eine Verschiebung auf ein anderes eigenes Konto ist keine Buchung,
+ * aber das Geld liegt danach woanders, und ein Stand, der das verschwiege,
+ * stimmte mit keinem Kontoauszug überein.
  *
  * Mit `stichtag` der Stand an jenem Tag einschließlich: die Jahresabrechnung
  * einer vergangenen Periode zeigt, was am 31. Dezember da war, und nicht, was
- * heute da ist. Ohne Stichtag zählen alle Buchungen — der heutige Stand.
+ * heute da ist. Ohne Stichtag zählt alles — der heutige Stand.
  */
 export function liste(datenbank: DatabaseSync, stichtag?: string): readonly Bankkonto[] {
+  const bis = stichtag ?? null
+
   return datenbank
     .prepare(
       `SELECT bankkonto.id, bankkonto.bezeichnung, bankkonto.zweck,
-              COALESCE(SUM(buchung.betrag_cent), 0) AS stand_cent
+              COALESCE((SELECT SUM(betrag_cent) FROM buchung
+                        WHERE bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
+            + COALESCE((SELECT SUM(betrag_cent) FROM umbuchung
+                        WHERE nach_bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
+            - COALESCE((SELECT SUM(betrag_cent) FROM umbuchung
+                        WHERE von_bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
+              AS stand_cent
        FROM bankkonto
-       LEFT JOIN buchung ON buchung.bankkonto_id = bankkonto.id
-                        AND (? IS NULL OR buchung.datum <= ?)
-       GROUP BY bankkonto.id
        ORDER BY bankkonto.id`,
     )
-    .all(stichtag ?? null, stichtag ?? null)
+    .all(bis, bis, bis, bis, bis, bis)
     .map((zeile) => ({
       id: Number(zeile['id']),
       bezeichnung: String(zeile['bezeichnung']),
       zweck: zeile['zweck'] as Bankkontozweck,
       standCent: Number(zeile['stand_cent']),
     }))
+}
+
+/**
+ * Ob eine Erhaltungsrücklage geführt wird, und wenn ja, worauf sie steht: die
+ * Summe der Konten dieses Zwecks, oder `null`, wenn es keines gibt.
+ *
+ * Die Unterscheidung gehört hierher und nicht in die Anzeige: ob eine
+ * Gemeinschaft eine Rücklage führt, ist eine fachliche Auskunft, und sie soll
+ * nicht an zwei Stellen verschieden beantwortet werden. Gezählt wird aus einer
+ * bereits gelesenen Liste — zwei Abfragen könnten zwei Stände sehen.
+ */
+export function erhaltungsruecklageCent(konten: readonly Bankkonto[]): number | null {
+  const eigene = konten.filter(dientDerErhaltungsruecklage)
+  if (eigene.length === 0) return null
+  return eigene.reduce((bisher, konto) => bisher + konto.standCent, 0)
+}
+
+/**
+ * Dieselbe Frage für den, der die Konten nicht ohnehin schon gelesen hat: davon
+ * hängt ab, ob die Aufstellung einer Periode den Posten der Zuführung zeigt.
+ * Wer keine Rücklage führt, soll auch keine leere Zeile dafür sehen.
+ */
+export function fuehrtErhaltungsruecklage(datenbank: DatabaseSync): boolean {
+  return (
+    datenbank
+      .prepare(`SELECT id FROM bankkonto WHERE zweck = 'erhaltungsruecklage' LIMIT 1`)
+      .get() !== undefined
+  )
+}
+
+function dientDerErhaltungsruecklage(konto: Bankkonto): boolean {
+  return konto.zweck === 'erhaltungsruecklage'
 }
 
 /**

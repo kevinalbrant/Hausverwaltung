@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { liste as bankkontenliste } from './bankkonten.ts'
+import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
 import type {
   Einheit,
   Einzelabrechnung,
@@ -80,6 +80,7 @@ export function abrechnung(datenbank: DatabaseSync, jahr?: number): Jahresabrech
 function zuGesamtposten(posten: Verteilungsposten): Gesamtposten {
   return {
     kostenart: posten.kostenart,
+    bezeichnung: posten.bezeichnung,
     schluessel: posten.schluessel,
     betragCent: posten.betragCent,
     verteilbar: posten.verteilbar,
@@ -94,6 +95,7 @@ function zuEinzelabrechnung(
 ): Einzelabrechnung {
   const anteile = verteilung.posten.map((posten) => ({
     kostenart: posten.kostenart,
+    bezeichnung: posten.bezeichnung,
     betragCent: posten.anteile[stelle]?.betragCent ?? 0,
   }))
   const kostenCent = summe(anteile.map((anteil) => anteil.betragCent))
@@ -174,6 +176,10 @@ function vorschuesseJeEinheit(
  * Was auf den Konten liegt, gerechnet auf den letzten Tag der Periode. Alle
  * Konten, auch das der Erhaltungsrücklage: es ist zweckgebunden, aber Vermögen
  * der Gemeinschaft und gehört in deren Gesamtdarstellung.
+ *
+ * Deren Stand steht zusätzlich gesondert da. Beides ist wahr und beides wird
+ * gefragt: wie viel die Gemeinschaft hat, und wie viel davon für die Erhaltung
+ * gebunden ist.
  */
 function vermoegen(datenbank: DatabaseSync, jahr: number): Vermoegensuebersicht {
   const stichtag = grenzen(jahr)[1]
@@ -182,6 +188,7 @@ function vermoegen(datenbank: DatabaseSync, jahr: number): Vermoegensuebersicht 
   return {
     stichtag,
     bankkonten,
+    erhaltungsruecklageCent: erhaltungsruecklageCent(bankkonten),
     summeCent: summe(bankkonten.map((konto) => konto.standCent)),
   }
 }

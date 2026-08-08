@@ -175,6 +175,44 @@ export type Buchung = {
 }
 
 /**
+ * Eine Verschiebung zwischen zwei eigenen Bankkonten — ein Vorgang und nicht
+ * zwei Buchungen. Ab- und Zufluss sind dieselbe Bewegung; getrennt erfasst
+ * könnten sie getrennt falsch werden, und das Vermögen der Gemeinschaft sähe
+ * größer oder kleiner aus, als es ist.
+ *
+ * Sie trägt weder Kostenart noch Umlage-Merkmal: bei einer Umbuchung entsteht
+ * kein Aufwand, das Geld liegt danach nur woanders. Damit kann sie gar nicht
+ * erst in die Verteilung auf die Einheiten geraten — die Zusicherung steht im
+ * Modell und hängt nicht an einer Bedingung in einer Abfrage.
+ *
+ * Was die Zuführung zur Erhaltungsrücklage davon unberührt trotzdem zu einem
+ * Posten der Abrechnung macht, steht bei `zufuehrungErhaltungsruecklage`.
+ */
+export type UmbuchungEingabe = {
+  /** Der Tag der Verschiebung als `JJJJ-MM-TT`. */
+  readonly datum: string
+  /**
+   * Ganzzahlig in Cent und größer als null. Die Richtung sagen die beiden
+   * Konten; ein Vorzeichen wäre eine zweite Art, dasselbe zu sagen, und zwei
+   * Arten widersprechen sich irgendwann.
+   */
+  readonly betragCent: number
+  readonly vonBankkontoId: number
+  readonly nachBankkontoId: number
+  /** Wofür — in den Worten der verwaltenden Person. */
+  readonly text: string
+}
+
+export type Umbuchung = {
+  readonly id: number
+  readonly datum: string
+  readonly betragCent: number
+  readonly von: Bankkonto
+  readonly nach: Bankkonto
+  readonly text: string
+}
+
+/**
  * Wonach die Buchungen eingegrenzt werden. Jede Angabe ist auslassbar; was
  * fehlt, grenzt nicht ein.
  */
@@ -199,9 +237,20 @@ export type Buchungsuebersicht = {
   /** Alle Kostenarten, aus demselben Grund. */
   readonly kostenarten: readonly Kostenart[]
   /**
+   * Die Umbuchungen des Filters, nach Datum und darin nach Erfassung geordnet.
+   * Sie stehen neben den Buchungen und nicht unter ihnen: wer die Konten
+   * durchsieht, will jede Bewegung sehen, aber eine Umbuchung ist keine
+   * Buchung — sie hat keine Kostenart und geht in keine Verteilung ein.
+   */
+  readonly umbuchungen: readonly Umbuchung[]
+  /**
    * Summe der aufgeführten Buchungen in Cent. Was der Filter zeigt, zählt er
    * auch — sonst müsste die Anzeige nachrechnen, um zu sagen, was auf eine
    * Kostenart entfallen ist.
+   *
+   * Ohne die Umbuchungen: sie verschieben Geld, statt es zu bringen oder zu
+   * kosten, und mitgezählt machten sie diese Summe zu einer Zahl, die nichts
+   * mehr bedeutet.
    */
   readonly summeCent: number
 }
@@ -262,20 +311,51 @@ export type Verteilungsanteil = {
 }
 
 /**
- * Eine Kostenart in der Aufstellung einer Periode: was auf sie gebucht wurde
- * und wonach es verteilt wird — ohne die Aufschlüsselung auf die Einheiten.
+ * Was in einer Aufstellung eine Zeile trägt.
+ *
+ * Fast immer ist das eine Kostenart. Die Zuführung zur Erhaltungsrücklage ist
+ * die Ausnahme: sie ist keine Ausgabe der Gemeinschaft, sondern eine
+ * Verschiebung ihres eigenen Geldes — und trotzdem ein Posten, den die
+ * Eigentümer tragen. Sie hat deshalb keine Kostenart, sondern nur einen Namen.
+ */
+export type Posten = {
+  /** Die Kostenart, oder `null` bei der Zuführung zur Erhaltungsrücklage. */
+  readonly kostenart: Kostenart | null
+  /** Wie der Posten in der Aufstellung heißt. */
+  readonly bezeichnung: string
+}
+
+/**
+ * Wie die Zuführung zur Erhaltungsrücklage in jeder Aufstellung heißt.
+ *
+ * Sie ist der eine Posten ohne Kostenart. Die Umbuchung, aus der sie entsteht,
+ * geht wie jede andere nicht in die Verteilung ein — verteilt wird nicht die
+ * Bewegung, sondern was sie den Eigentümern abverlangt: die Rücklage aufzufüllen
+ * ist das Geld, das sie in diesem Jahr für künftige Erhaltung aufbringen. Ohne
+ * diesen Posten stünde die Zuführung nirgends, und die Entnahme später
+ * erschiene als Kosten, die niemand je bezahlt hat.
+ *
+ * Verteilt wird sie nach Miteigentumsanteil und nicht nach einem wählbaren
+ * Schlüssel: sie hängt an keiner Kostenart, und der Umlageschlüssel wird je
+ * Kostenart und Periode festgelegt.
+ */
+export const zufuehrungErhaltungsruecklage = 'Zuführung zur Erhaltungsrücklage'
+
+/**
+ * Ein Posten in der Aufstellung einer Periode: was auf ihn entfällt und wonach
+ * es verteilt wird — ohne die Aufschlüsselung auf die Einheiten.
  *
  * Die Gesamtaufstellung der Jahresabrechnung besteht aus diesen Posten; wer
  * zusätzlich wissen will, was auf jede Einheit entfällt, liest einen
  * `Verteilungsposten`.
  */
-export type Gesamtposten = {
-  readonly kostenart: Kostenart
+export type Gesamtposten = Posten & {
   readonly schluessel: Schluesseltyp
   /**
-   * Was verteilt wird: die Summe der umlagerelevanten Buchungen des Jahres auf
-   * diese Kostenart. Vorzeichenbehaftet wie die Buchungen selbst — Kosten sind
-   * negativ.
+   * Was verteilt wird: bei einer Kostenart die Summe der umlagerelevanten
+   * Buchungen des Jahres auf sie, bei der Zuführung zur Erhaltungsrücklage das,
+   * was die Periode netto in die Rücklage gebracht hat. Vorzeichenbehaftet wie
+   * die Buchungen selbst — Kosten sind negativ.
    */
   readonly betragCent: number
   /**
@@ -301,7 +381,11 @@ export type Verteilungsuebersicht = {
   readonly einheiten: readonly Einheit[]
   /** Die erfassten Personenzahlen der Periode; eine fehlende Einheit steht auf null. */
   readonly personenzahlen: readonly Personenzahl[]
-  /** Jede Kostenart als ein Posten — auch die, auf die nichts gebucht ist. */
+  /**
+   * Jede Kostenart als ein Posten — auch die, auf die nichts gebucht ist —,
+   * und danach die Zuführung zur Erhaltungsrücklage, sobald ein Rücklagenkonto
+   * geführt wird.
+   */
   readonly posten: readonly Verteilungsposten[]
   readonly summeCent: number
 }
@@ -353,9 +437,8 @@ export type Vorschussuebersicht = {
   readonly summeCent: number
 }
 
-/** Was an einer Kostenart auf eine Einheit entfällt. */
-export type Einzelanteil = {
-  readonly kostenart: Kostenart
+/** Was an einem Posten der Gesamtaufstellung auf eine Einheit entfällt. */
+export type Einzelanteil = Posten & {
   readonly betragCent: number
 }
 
@@ -393,6 +476,18 @@ export type Vermoegensuebersicht = {
    */
   readonly stichtag: string
   readonly bankkonten: readonly Bankkonto[]
+  /**
+   * Der Stand der Erhaltungsrücklage: die Summe der Konten, die diesem Zweck
+   * dienen. Gesondert ausgewiesen, weil er zweckgebunden ist — und trotzdem
+   * Teil von `summeCent`, weil er Vermögen der Gemeinschaft ist. Beides
+   * zugleich zu sagen ist der Zweck dieses Feldes; als eigene Summe daneben
+   * läse sich die Rücklage als etwas, das der Gemeinschaft nicht gehört.
+   *
+   * `null`, solange keine Rücklage geführt wird — dann gibt es sie nicht, und
+   * eine Null stünde für einen leeren Topf, den es gar nicht gibt.
+   */
+  readonly erhaltungsruecklageCent: number | null
+  /** Das Vermögen der Gemeinschaft insgesamt — die Erhaltungsrücklage eingeschlossen. */
   readonly summeCent: number
 }
 
@@ -438,6 +533,21 @@ export type Jahresabrechnung = {
  */
 export function vorbelegungUmlagerelevanz(zweck: Bankkontozweck): boolean {
   return zweck === 'bewirtschaftung'
+}
+
+/**
+ * Der Eintrag, auf den ein Datensatz verweist.
+ *
+ * Kein `Eingabefehler`: die Fremdschlüssel der Datenbank schließen diesen Fall
+ * aus. Trifft er trotzdem ein, ist der Bestand beschädigt, und das soll laut
+ * abbrechen, statt als leere Zelle in einer Aufstellung zu enden.
+ */
+export function verwiesen<T>(eintraege: ReadonlyMap<number, T>, id: number, was: string): T {
+  const eintrag = eintraege.get(id)
+  if (eintrag === undefined) {
+    throw new Error(`${was} ${id} fehlt, obwohl ein Datensatz darauf verweist`)
+  }
+  return eintrag
 }
 
 type Feldart = 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'

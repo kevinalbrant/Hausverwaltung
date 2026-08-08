@@ -13,6 +13,7 @@ import {
   type GemeinschaftStammdaten,
   type KostenartEingabe,
   type Personenzahl,
+  type UmbuchungEingabe,
   type UmlageschluesselEingabe,
   type VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
@@ -141,6 +142,26 @@ async function beantworteApi(
 
   if (bereich === 'buchungen' && methode === 'DELETE' && mitKennung) {
     anwendung.buchungLoeschen(Number(kennung))
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  // Eine Umbuchung gehört zum Bild der Buchungen und gibt deshalb denselben
+  // Stand zurück: sie ändert die Kontostände, die dort oben stehen.
+  if (bereich === 'umbuchungen' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.umbuchungErfassen((await liesJson(anfrage)) as UmbuchungEingabe)
+    sendeJson(antwort, 200, { id, ...buchungsstand() })
+    return
+  }
+
+  if (bereich === 'umbuchungen' && methode === 'PUT' && mitKennung) {
+    anwendung.umbuchungAendern(Number(kennung), (await liesJson(anfrage)) as UmbuchungEingabe)
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  if (bereich === 'umbuchungen' && methode === 'DELETE' && mitKennung) {
+    anwendung.umbuchungLoeschen(Number(kennung))
     sendeJson(antwort, 200, buchungsstand())
     return
   }

@@ -15,6 +15,7 @@ import type {
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
+  UmbuchungEingabe,
   UmlageschluesselEingabe,
   Verteilungsuebersicht,
   VorschussEingabe,
@@ -25,6 +26,7 @@ import * as einheiten from './einheiten.ts'
 import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
+import * as umbuchungen from './umbuchungen.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
 import * as verteilungsuebersicht from './verteilungsuebersicht.ts'
 import * as vorschuesse from './vorschuesse.ts'
@@ -57,8 +59,12 @@ export {
   type Kostenartenuebersicht,
   type Einheitsgewicht,
   type Personenzahl,
+  type Posten,
   type Schluesseltyp,
+  type Umbuchung,
+  type UmbuchungEingabe,
   type UmlageschluesselEingabe,
+  zufuehrungErhaltungsruecklage,
   type Vermoegensuebersicht,
   type Verteilungsanteil,
   type Verteilungsposten,
@@ -125,9 +131,23 @@ export type GemeinschaftAnwendung = {
   buchungLoeschen(id: number): void
   /**
    * Die Buchungen des Filters, dazu die Bankkonten mit ihrem Stand, die
-   * Kostenarten und die Summe des Ausschnitts. Ohne Filter: alle.
+   * Kostenarten, die Umbuchungen desselben Ausschnitts und die Summe der
+   * Buchungen. Ohne Filter: alle.
    */
   buchungsuebersicht(filter?: Buchungsfilter): Buchungsuebersicht
+
+  /**
+   * Erfasst eine Verschiebung zwischen zwei eigenen Bankkonten als einen
+   * Vorgang und gibt deren Kennung zurück. Sie erzeugt einen Ab- und einen
+   * Zufluss, trägt aber keine Kostenart und geht in keine Verteilung ein.
+   *
+   * Was auf ein Rücklagenkonto verschoben wird, erscheint in der Abrechnung
+   * derselben Periode als Posten `Zuführung zur Erhaltungsrücklage` — verteilt
+   * wird dabei nicht die Bewegung, sondern was sie den Eigentümern abverlangt.
+   */
+  umbuchungErfassen(eingabe: UmbuchungEingabe): number
+  umbuchungAendern(id: number, eingabe: UmbuchungEingabe): void
+  umbuchungLoeschen(id: number): void
 
   /**
    * Legt eine Wirtschaftsperiode an — ein Kalenderjahr, das sie zugleich
@@ -205,6 +225,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     buchungAendern: (id, eingabe) => buchungen.aendern(datenbank, id, eingabe),
     buchungLoeschen: (id) => buchungen.loeschen(datenbank, id),
     buchungsuebersicht: (filter) => buchungen.uebersicht(datenbank, filter),
+
+    umbuchungErfassen: (eingabe) => umbuchungen.erfassen(datenbank, eingabe),
+    umbuchungAendern: (id, eingabe) => umbuchungen.aendern(datenbank, id, eingabe),
+    umbuchungLoeschen: (id) => umbuchungen.loeschen(datenbank, id),
 
     wirtschaftsperiodeAnlegen: (jahr) => wirtschaftsperioden.anlegen(datenbank, jahr),
     umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>

@@ -129,7 +129,7 @@ test('die Gesamtaufstellung zeigt je Kostenart Betrag und Umlageschlüssel', () 
   assert.equal(abrechnung.jahr, 2026)
   assert.deepEqual(
     abrechnung.gesamtaufstellung.map((posten) => ({
-      bezeichnung: posten.kostenart.bezeichnung,
+      bezeichnung: posten.bezeichnung,
       schluessel: posten.schluessel,
       betragCent: posten.betragCent,
     })),
@@ -139,6 +139,14 @@ test('die Gesamtaufstellung zeigt je Kostenart Betrag und Umlageschlüssel', () 
       // Aus der Rücklage bezahlt: die Kostenart steht da, der Betrag geht
       // nicht in die Verteilung ein.
       { bezeichnung: 'Dachsanierung', schluessel: 'miteigentumsanteil', betragCent: 0 },
+      // Solange ein Rücklagenkonto geführt wird, steht die Zuführung als
+      // eigener Posten da — hier auf null, weil in diesem Jahr keine
+      // umgebucht wurde. Eine ausgefallene Zuführung ist eine Nachricht.
+      {
+        bezeichnung: 'Zuführung zur Erhaltungsrücklage',
+        schluessel: 'miteigentumsanteil',
+        betragCent: 0,
+      },
     ],
   )
   assert.equal(abrechnung.kostenCent, -150000)
@@ -158,13 +166,14 @@ test('je Einheit gibt es eine Einzelabrechnung mit den Anteilen je Kostenart', (
   )
   assert.deepEqual(
     fuer(abrechnung.einzelabrechnungen, dritte).anteile.map((anteil) => ({
-      bezeichnung: anteil.kostenart.bezeichnung,
+      bezeichnung: anteil.bezeichnung,
       betragCent: anteil.betragCent,
     })),
     [
       { bezeichnung: 'Versicherung', betragCent: -50000 },
       { bezeichnung: 'Hausreinigung', betragCent: -25000 },
       { bezeichnung: 'Dachsanierung', betragCent: 0 },
+      { bezeichnung: 'Zuführung zur Erhaltungsrücklage', betragCent: 0 },
     ],
   )
   assert.equal(fuer(abrechnung.einzelabrechnungen, erste).kostenCent, -32500)
@@ -291,7 +300,7 @@ test('Buchungen außerhalb des Periodenzeitraums gehen nicht in die Verteilung e
   // Rate des Jahres — verteilt wird allein die des Jahres.
   const versicherung = anwendung
     .jahresabrechnung(2026)
-    .gesamtaufstellung.find((posten) => posten.kostenart.id === teile.versicherung)
+    .gesamtaufstellung.find((posten) => posten.kostenart?.id === teile.versicherung)
   assert.equal(versicherung?.betragCent, -100000)
 })
 

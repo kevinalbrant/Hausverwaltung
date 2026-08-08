@@ -1,15 +1,18 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import {
   schluesselVorbelegung,
+  zufuehrungErhaltungsruecklage,
   type Einheit,
-  type Kostenart,
+  type Posten,
   type Schluesseltyp,
   type Verteilungsposten,
   type Verteilungsuebersicht,
 } from './begriffe.ts'
 import { uebersicht as einheitenuebersicht } from './einheiten.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
+import { zufuehrungCent } from './umbuchungen.ts'
 import { gespeicherteAnteile, gespeicherteSchluessel } from './umlageschluessel.ts'
 import { verteile } from './verteilung.ts'
 import {
@@ -48,15 +51,18 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
     erfasstePersonenzahlen.map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
   )
 
-  const posten = kostenartenliste(datenbank).map((kostenart) =>
-    zuPosten(
-      kostenart,
-      schluessel.get(kostenart.id) ?? schluesselVorbelegung,
-      betraege.get(kostenart.id) ?? 0,
-      einheiten,
-      gewichtsquellen(nachEinheit, anteile.get(kostenart.id)),
+  const posten = [
+    ...kostenartenliste(datenbank).map((kostenart) =>
+      zuPosten(
+        { kostenart, bezeichnung: kostenart.bezeichnung },
+        schluessel.get(kostenart.id) ?? schluesselVorbelegung,
+        betraege.get(kostenart.id) ?? 0,
+        einheiten,
+        gewichtsquellen(nachEinheit, anteile.get(kostenart.id)),
+      ),
     ),
-  )
+    ...zufuehrungsposten(datenbank, gezeigt, einheiten, nachEinheit),
+  ]
 
   return {
     jahr: gezeigt,
@@ -86,8 +92,47 @@ function gewichtsquellen(
   }
 }
 
+/**
+ * Die Zuführung zur Erhaltungsrücklage als Posten der Periode — als Liste,
+ * weil es sie nur gibt, solange eine Rücklage geführt wird.
+ *
+ * Sie steht hier und nicht in der Jahresabrechnung, damit sie durch dieselbe
+ * Verteilung geht wie jede Kostenart: dieselbe Restcent-Zuteilung, dieselbe
+ * Zusicherung, dass die Summe der Anteile den Betrag trifft. Eine zweite
+ * Rechnung neben dieser wäre genau die, die irgendwann abwiche.
+ *
+ * Zugeführtes Geld ist für die Eigentümer ein Aufwand und trägt deshalb das
+ * Vorzeichen der Kosten.
+ */
+function zufuehrungsposten(
+  datenbank: DatabaseSync,
+  jahr: number,
+  einheiten: readonly Einheit[],
+  personenzahlen: ReadonlyMap<number, number>,
+): readonly Verteilungsposten[] {
+  if (!fuehrtErhaltungsruecklage(datenbank)) return []
+
+  // Die Null bekommt kein Vorzeichen: ein Jahr ohne Zuführung stünde sonst als
+  // „-0,00 €" da — die eine Zahl, über die niemand hinwegliest.
+  const zugefuehrt = zufuehrungCent(datenbank, jahr)
+
+  return [
+    zuPosten(
+      { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
+      // Fest und nicht wählbar: der Umlageschlüssel wird je Kostenart und
+      // Periode festgelegt, und dieser Posten hat keine Kostenart.
+      'miteigentumsanteil',
+      zugefuehrt === 0 ? 0 : -zugefuehrt,
+      einheiten,
+      // Feste Anteile gibt es hier nicht; die übrigen Quellen stehen bereit,
+      // weil `zuPosten` sich seine nach dem Schlüssel aussucht.
+      gewichtsquellen(personenzahlen, undefined),
+    ),
+  ]
+}
+
 function zuPosten(
-  kostenart: Kostenart,
+  posten: Posten,
   schluessel: Schluesseltyp,
   betragCent: number,
   einheiten: readonly Einheit[],
@@ -97,7 +142,7 @@ function zuPosten(
   const verteilt = verteile(betragCent, gewichte)
 
   return {
-    kostenart,
+    ...posten,
     schluessel,
     betragCent,
     anteile: einheiten.map((einheit, stelle) => ({

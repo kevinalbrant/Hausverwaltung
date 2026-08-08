@@ -10,7 +10,7 @@ import type {
 // deshalb aus den Begriffen, die an nichts hängen und sich mitbauen lassen,
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
 import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
-import { alsEuro, schluesselwort, summe } from './anzeige.ts'
+import { alsEuro, postenschluessel, schluesselwort, summe } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { GewichteFormular } from './GewichteFormular.tsx'
@@ -67,11 +67,15 @@ export function VerteilungSeite() {
     }
   }
 
-  function schluesselWaehlen(posten: Verteilungsposten, typ: Schluesseltyp): void {
+  /**
+   * Der Umlageschlüssel wird je Kostenart und Periode festgelegt. Ein Posten
+   * ohne Kostenart — die Zuführung zur Erhaltungsrücklage — hat deshalb keinen
+   * zu wählenden Schlüssel und kommt hier nicht an: die Tabelle bietet ihm
+   * gar keine Auswahl an.
+   */
+  function schluesselWaehlen(kostenartId: number, typ: Schluesseltyp): void {
     void aendere(
-      sendeAnfrage(`/api/verteilung/${posten.kostenart.id}${jahrAbfrage(uebersicht)}`, 'PUT', {
-        typ,
-      }),
+      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', { typ }),
     )
   }
 
@@ -79,6 +83,8 @@ export function VerteilungSeite() {
     posten: Verteilungsposten,
     gewichte: ReadonlyMap<number, number>,
   ): Promise<void> {
+    if (posten.kostenart === null) return
+
     const gelungen = await aendere(
       sendeAnfrage(`/api/verteilung/${posten.kostenart.id}${jahrAbfrage(uebersicht)}`, 'PUT', {
         typ: 'festeAnteile',
@@ -202,7 +208,7 @@ export function VerteilungSeite() {
  */
 function Umlageschluessel(eigenschaften: {
   uebersicht: Verteilungsuebersicht
-  waehlen: (posten: Verteilungsposten, typ: Schluesseltyp) => void
+  waehlen: (kostenartId: number, typ: Schluesseltyp) => void
   anteileAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
@@ -212,7 +218,7 @@ function Umlageschluessel(eigenschaften: {
       <table>
         <thead>
           <tr>
-            <th scope="col">Kostenart</th>
+            <th scope="col">Posten</th>
             <th scope="col">Umlageschlüssel</th>
             <th scope="col" className="zahl">
               Betrag {uebersicht.jahr}
@@ -223,23 +229,39 @@ function Umlageschluessel(eigenschaften: {
           </tr>
         </thead>
         <tbody>
-          {uebersicht.posten.map((posten) => (
-            <tr key={posten.kostenart.id}>
-              <td>{posten.kostenart.bezeichnung}</td>
+          {uebersicht.posten.map((posten) => {
+            const { kostenart } = posten
+
+            return (
+            <tr key={postenschluessel(posten)}>
+              <td>{posten.bezeichnung}</td>
               <td>
-                <select
-                  aria-label={`Umlageschlüssel für ${posten.kostenart.bezeichnung}`}
-                  value={posten.schluessel}
-                  onChange={(ereignis) =>
-                    eigenschaften.waehlen(posten, ereignis.target.value as Schluesseltyp)
-                  }
-                >
-                  {schluesseltypen.map((typ) => (
-                    <option key={typ} value={typ}>
-                      {schluesselwort[typ]}
-                    </option>
-                  ))}
-                </select>
+                {kostenart === null ? (
+                  // Ohne Kostenart kein wählbarer Schlüssel: der Umlageschlüssel
+                  // wird je Kostenart und Periode festgelegt. Der Schlüssel steht
+                  // trotzdem da — sonst bliebe unklar, wonach dieser Posten
+                  // verteilt wurde.
+                  <>
+                    {schluesselwort[posten.schluessel]}
+                    <span className="nebenbei">
+                      Aus den Umbuchungen auf das Rücklagenkonto — nicht änderbar.
+                    </span>
+                  </>
+                ) : (
+                  <select
+                    aria-label={`Umlageschlüssel für ${posten.bezeichnung}`}
+                    value={posten.schluessel}
+                    onChange={(ereignis) =>
+                      eigenschaften.waehlen(kostenart.id, ereignis.target.value as Schluesseltyp)
+                    }
+                  >
+                    {schluesseltypen.map((typ) => (
+                      <option key={typ} value={typ}>
+                        {schluesselwort[typ]}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {!posten.verteilbar && (
                   <span className="nebenbei">
                     {posten.schluessel === 'personenzahl'
@@ -261,7 +283,8 @@ function Umlageschluessel(eigenschaften: {
                 )}
               </td>
             </tr>
-          ))}
+            )
+          })}
           {uebersicht.posten.length === 0 && (
             <tr>
               <td colSpan={4} className="leer">
@@ -299,9 +322,15 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
 
   if (einheiten.length === 0 || posten.length === 0) return null
 
+  // Die Zelle trägt den Schlüssel ihres Postens und nicht ihre Stelle: die
+  // Spalten kommen und gehen mit den Kostenarten, und ein Zählindex hefte den
+  // Betrag der einen an die Spalte der anderen.
   const jeEinheit = einheiten.map((einheit, stelle) => ({
     einheit,
-    betraege: posten.map((eintrag) => eintrag.anteile[stelle]?.betragCent ?? 0),
+    zellen: posten.map((eintrag) => ({
+      schluessel: postenschluessel(eintrag),
+      betragCent: eintrag.anteile[stelle]?.betragCent ?? 0,
+    })),
   }))
 
   return (
@@ -311,8 +340,8 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
           <tr>
             <th scope="col">Einheit</th>
             {posten.map((eintrag) => (
-              <th key={eintrag.kostenart.id} scope="col" className="zahl">
-                {eintrag.kostenart.bezeichnung}
+              <th key={postenschluessel(eintrag)} scope="col" className="zahl">
+                {eintrag.bezeichnung}
               </th>
             ))}
             <th scope="col" className="zahl">
@@ -321,15 +350,17 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
           </tr>
         </thead>
         <tbody>
-          {jeEinheit.map(({ einheit, betraege }) => (
+          {jeEinheit.map(({ einheit, zellen }) => (
             <tr key={einheit.id}>
               <td>{einheit.bezeichnung}</td>
-              {betraege.map((betrag, stelle) => (
-                <td key={posten[stelle]?.kostenart.id} className="zahl">
-                  {alsEuro(betrag)}
+              {zellen.map((zelle) => (
+                <td key={zelle.schluessel} className="zahl">
+                  {alsEuro(zelle.betragCent)}
                 </td>
               ))}
-              <td className="zahl">{alsEuro(summe(betraege))}</td>
+              <td className="zahl">
+                {alsEuro(summe(zellen.map((zelle) => zelle.betragCent)))}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -337,12 +368,14 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
           <tr>
             <td>Summe</td>
             {posten.map((eintrag) => (
-              <td key={eintrag.kostenart.id} className="zahl">
+              <td key={postenschluessel(eintrag)} className="zahl">
                 {alsEuro(summe(eintrag.anteile.map((anteil) => anteil.betragCent)))}
               </td>
             ))}
             <td className="zahl">
-              {alsEuro(summe(jeEinheit.map(({ betraege }) => summe(betraege))))}
+              {alsEuro(
+                summe(jeEinheit.map(({ zellen }) => summe(zellen.map((zelle) => zelle.betragCent)))),
+              )}
             </td>
           </tr>
         </tfoot>
@@ -401,7 +434,7 @@ function Personenzahlen(eigenschaften: {
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
-  return `Feste Anteile: ${bearbeitung.posten.kostenart.bezeichnung}`
+  return `Feste Anteile: ${bearbeitung.posten.bezeichnung}`
 }
 
 /** Ein Vorschlag, der meistens stimmt: das Jahr nach der jüngsten Periode. */

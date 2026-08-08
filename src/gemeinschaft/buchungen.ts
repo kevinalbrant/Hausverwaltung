@@ -5,6 +5,7 @@ import {
   Eingabefehler,
   pruefeForm,
   pruefeJaNeinFallsAngegeben,
+  verwiesen,
   vorbelegungUmlagerelevanz,
   type Bankkonto,
   type Buchung,
@@ -15,6 +16,7 @@ import {
   type Kostenart,
 } from './begriffe.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
+import { liste as umbuchungsliste } from './umbuchungen.ts'
 
 export function erfassen(datenbank: DatabaseSync, eingabe: BuchungEingabe): number {
   // Der Zweck des Kontos belegt vor, was die verwaltende Person nicht selbst
@@ -84,10 +86,13 @@ export function loeschen(datenbank: DatabaseSync, id: number): void {
 
 /**
  * Die Buchungen des Filters samt allem, was zu ihrer Beurteilung gehört: die
- * Bankkonten mit ihrem Stand, die Kostenarten und die Summe des Ausschnitts.
+ * Bankkonten mit ihrem Stand, die Kostenarten, die Umbuchungen desselben
+ * Ausschnitts und die Summe der Buchungen.
  *
  * Alles in einer Auskunft, weil die Frage, um derentwillen gefiltert wird —
  * „fehlt vor der Abrechnung etwas?" — sich nur aus allem zusammen beantwortet.
+ * Die Umbuchungen gehören dazu: ohne sie ginge ein Kontostand nicht auf, und
+ * wer nach der Lücke suchte, fände sie bei den Buchungen nicht.
  */
 export function uebersicht(
   datenbank: DatabaseSync,
@@ -108,6 +113,7 @@ export function uebersicht(
     buchungen,
     bankkonten: bankkontenliste,
     kostenarten,
+    umbuchungen: umbuchungsliste(datenbank, filter, bankkontenliste),
     summeCent: buchungen.reduce((bisher, buchung) => bisher + buchung.betragCent, 0),
   }
 }
@@ -167,13 +173,6 @@ function zuBuchung(
     text: String(zeile['buchungstext']),
     umlagerelevant: zeile['umlagerelevant'] === 1,
   }
-}
-
-/** Kein `Eingabefehler`: der Fremdschlüssel schließt diesen Fall aus. */
-function verwiesen<T>(eintraege: ReadonlyMap<number, T>, id: number, was: string): T {
-  const eintrag = eintraege.get(id)
-  if (eintrag === undefined) throw new Error(`${was} ${id} fehlt, obwohl eine Buchung darauf verweist`)
-  return eintrag
 }
 
 function pruefeKennung(id: number): void {

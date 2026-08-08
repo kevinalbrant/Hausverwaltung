@@ -6,6 +6,8 @@ import type {
   Buchung,
   BuchungEingabe,
   Buchungsuebersicht,
+  Umbuchung,
+  UmbuchungEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
 import { sendeAnfrage, type Buchungsantwort } from './api.ts'
@@ -13,9 +15,11 @@ import { BankkontoFormular, zweckwort } from './BankkontoFormular.tsx'
 import { BuchungFormular } from './BuchungFormular.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { UmbuchungFormular } from './UmbuchungFormular.tsx'
 
 type Bearbeitung =
   | { readonly art: 'buchung'; readonly buchung: Buchung | null }
+  | { readonly art: 'umbuchung'; readonly umbuchung: Umbuchung | null }
   | { readonly art: 'bankkonto'; readonly bankkonto: Bankkonto | null }
 
 /** Der Filter, wie er im Formular steht: leer heißt „grenzt nicht ein". */
@@ -80,6 +84,11 @@ export function BuchungenSeite() {
     if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
+  async function umbuchungSpeichern(id: number | null, eingabe: UmbuchungEingabe): Promise<void> {
+    const ziel = id === null ? pfad('umbuchungen', abfrage) : pfad(`umbuchungen/${id}`, abfrage)
+    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+  }
+
   async function bankkontoSpeichern(id: number | null, eingabe: BankkontoEingabe): Promise<void> {
     const ziel = id === null ? pfad('bankkonten', abfrage) : pfad(`bankkonten/${id}`, abfrage)
     if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
@@ -90,6 +99,17 @@ export function BuchungenSeite() {
       return
     }
     void aendere(sendeAnfrage(pfad(`buchungen/${buchung.id}`, abfrage), 'DELETE'))
+  }
+
+  function umbuchungLoeschen(umbuchung: Umbuchung): void {
+    if (
+      !confirm(
+        `Die Umbuchung vom ${alsTag(umbuchung.datum)} über ${alsEuro(umbuchung.betragCent)} löschen?`,
+      )
+    ) {
+      return
+    }
+    void aendere(sendeAnfrage(pfad(`umbuchungen/${umbuchung.id}`, abfrage), 'DELETE'))
   }
 
   const kopf = (
@@ -235,6 +255,12 @@ export function BuchungenSeite() {
         </table>
       </div>
 
+      <Umbuchungen
+        umbuchungen={uebersicht.umbuchungen}
+        aendern={(umbuchung) => setBearbeitung({ art: 'umbuchung', umbuchung })}
+        loeschen={umbuchungLoeschen}
+      />
+
       <div className="knopfreihe">
         <button
           type="button"
@@ -243,6 +269,13 @@ export function BuchungenSeite() {
           onClick={() => setBearbeitung({ art: 'buchung', buchung: null })}
         >
           Buchung erfassen
+        </button>
+        <button
+          type="button"
+          disabled={uebersicht.bankkonten.length < 2}
+          onClick={() => setBearbeitung({ art: 'umbuchung', umbuchung: null })}
+        >
+          Umbuchung erfassen
         </button>
         <button
           type="button"
@@ -263,7 +296,7 @@ export function BuchungenSeite() {
 
       {bearbeitung !== null && (
         <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
-          {bearbeitung.art === 'buchung' ? (
+          {bearbeitung.art === 'buchung' && (
             <BuchungFormular
               buchung={bearbeitung.buchung}
               bankkonten={uebersicht.bankkonten}
@@ -271,7 +304,16 @@ export function BuchungenSeite() {
               speichern={(eingabe) => buchungSpeichern(bearbeitung.buchung?.id ?? null, eingabe)}
               abbrechen={schliessen}
             />
-          ) : (
+          )}
+          {bearbeitung.art === 'umbuchung' && (
+            <UmbuchungFormular
+              umbuchung={bearbeitung.umbuchung}
+              bankkonten={uebersicht.bankkonten}
+              speichern={(eingabe) => umbuchungSpeichern(bearbeitung.umbuchung?.id ?? null, eingabe)}
+              abbrechen={schliessen}
+            />
+          )}
+          {bearbeitung.art === 'bankkonto' && (
             <BankkontoFormular
               bankkonto={bearbeitung.bankkonto}
               speichern={(eingabe) => bankkontoSpeichern(bearbeitung.bankkonto?.id ?? null, eingabe)}
@@ -346,11 +388,84 @@ function Kontostaende(eigenschaften: {
   )
 }
 
+/**
+ * Die Umbuchungen des Ausschnitts.
+ *
+ * Sie stehen in einer eigenen Tabelle unter den Buchungen und nicht zwischen
+ * ihnen: eine Umbuchung hat keine Kostenart und kein Umlage-Merkmal, und in
+ * jenen Spalten stünde bei ihr ein Strich, den jemand für eine vergessene
+ * Angabe halten könnte. Sie fehlt aber auch nicht — ohne sie ginge oben kein
+ * Kontostand auf.
+ *
+ * Ohne Umbuchungen keine Tabelle: eine leere Zeile über einen Vorgang, den es
+ * in kleinen Gemeinschaften ein- bis zweimal im Jahr gibt, wäre die meiste Zeit
+ * nur im Weg.
+ */
+function Umbuchungen(eigenschaften: {
+  umbuchungen: readonly Umbuchung[]
+  aendern: (umbuchung: Umbuchung) => void
+  loeschen: (umbuchung: Umbuchung) => void
+}) {
+  if (eigenschaften.umbuchungen.length === 0) return null
+
+  return (
+    <div className="karte">
+      <table>
+        <caption>Umbuchungen zwischen eigenen Bankkonten</caption>
+        <thead>
+          <tr>
+            <th scope="col">Datum</th>
+            <th scope="col">Text</th>
+            <th scope="col">Von</th>
+            <th scope="col">Auf</th>
+            <th scope="col" className="zahl">
+              Betrag
+            </th>
+            <th scope="col">
+              <span className="nur-fuer-vorleser">Bearbeiten</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {eigenschaften.umbuchungen.map((umbuchung) => (
+            <tr key={umbuchung.id}>
+              <td>{alsTag(umbuchung.datum)}</td>
+              <td>{umbuchung.text}</td>
+              <td>{umbuchung.von.bezeichnung}</td>
+              <td>{umbuchung.nach.bezeichnung}</td>
+              <td className="zahl">{alsEuro(umbuchung.betragCent)}</td>
+              <td>
+                <button
+                  type="button"
+                  className="leise"
+                  onClick={() => eigenschaften.aendern(umbuchung)}
+                >
+                  Ändern
+                </button>{' '}
+                <button
+                  type="button"
+                  className="leise"
+                  onClick={() => eigenschaften.loeschen(umbuchung)}
+                >
+                  Löschen
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'bankkonto') {
     return bearbeitung.bankkonto === null
       ? 'Neues Bankkonto'
       : `Bankkonto ändern: ${bearbeitung.bankkonto.bezeichnung}`
+  }
+  if (bearbeitung.art === 'umbuchung') {
+    return bearbeitung.umbuchung === null ? 'Neue Umbuchung' : 'Umbuchung ändern'
   }
   return bearbeitung.buchung === null ? 'Neue Buchung' : 'Buchung ändern'
 }

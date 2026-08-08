@@ -180,4 +180,34 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX vorschuss_datum ON vorschuss (datum);
     `,
   },
+  {
+    version: 7,
+    name: 'umbuchungen',
+    sql: `
+      -- Eine Verschiebung zwischen zwei eigenen Bankkonten: ein Vorgang, der
+      -- einen Ab- und einen Zufluss erzeugt. Als eine Zeile und nicht als zwei
+      -- Buchungen, damit die beiden Seiten nicht getrennt voneinander falsch
+      -- werden können.
+      --
+      -- Ohne Kostenart und ohne Umlage-Merkmal: bei einer Umbuchung entsteht
+      -- kein Aufwand, das Geld liegt danach nur woanders. Dass eine Umbuchung
+      -- nie in die Kostenverteilung eingeht, ist damit eine Eigenschaft des
+      -- Schemas und keine Bedingung, die eine Abfrage vergessen könnte.
+      CREATE TABLE umbuchung (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        -- Der Tag der Verschiebung als JJJJ-MM-TT, wie bei jeder Buchung.
+        datum TEXT NOT NULL,
+        -- Ganzzahlig in Cent und größer als null: die Richtung sagen die
+        -- beiden Konten, nicht das Vorzeichen.
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent > 0),
+        von_bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id),
+        nach_bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id),
+        buchungstext TEXT NOT NULL,
+        -- Eine Umbuchung auf sich selbst bewegt nichts und ist ein Vertipper.
+        CHECK (von_bankkonto_id <> nach_bankkonto_id)
+      );
+
+      CREATE INDEX umbuchung_datum ON umbuchung (datum);
+    `,
+  },
 ]
