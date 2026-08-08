@@ -36,7 +36,8 @@ export function eigentuemerAendern(
   if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannter Eigentümer: ${id}`)
 }
 
-function eigentuemerliste(datenbank: DatabaseSync): readonly Eigentuemer[] {
+/** Alle Eigentümer in stabiler Reihenfolge — der, in der sie angelegt wurden. */
+export function eigentuemerliste(datenbank: DatabaseSync): readonly Eigentuemer[] {
   return datenbank
     .prepare('SELECT id, name, strasse, plz, ort FROM eigentuemer ORDER BY id')
     .all()

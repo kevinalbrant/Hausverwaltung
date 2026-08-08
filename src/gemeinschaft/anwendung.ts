@@ -16,6 +16,8 @@ import type {
   Personenzahl,
   UmlageschluesselEingabe,
   Verteilungsuebersicht,
+  VorschussEingabe,
+  Vorschussuebersicht,
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
@@ -23,6 +25,7 @@ import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
 import * as verteilungsuebersicht from './verteilungsuebersicht.ts'
+import * as vorschuesse from './vorschuesse.ts'
 import * as wirtschaftsperioden from './wirtschaftsperioden.ts'
 
 export {
@@ -53,6 +56,10 @@ export {
   type Verteilungsanteil,
   type Verteilungsposten,
   type Verteilungsuebersicht,
+  type Vorschuss,
+  type VorschussEingabe,
+  type Vorschussuebersicht,
+  type Vorschusszeile,
 } from './begriffe.ts'
 
 /**
@@ -138,6 +145,19 @@ export type GemeinschaftAnwendung = {
    */
   verteilung(jahr?: number): Verteilungsuebersicht
 
+  /**
+   * Erfasst, was ein Eigentümer tatsächlich gezahlt hat, und gibt die Kennung
+   * zurück. In welche Periode der Vorschuss zählt, sagt sein Zahlungsdatum.
+   */
+  vorschussErfassen(eingabe: VorschussEingabe): number
+  vorschussAendern(id: number, eingabe: VorschussEingabe): void
+  vorschussLoeschen(id: number): void
+  /**
+   * Die Vorschüsse einer Periode, je Eigentümer und in Summe. Ohne Jahr die
+   * jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
+   */
+  vorschuesse(jahr?: number): Vorschussuebersicht
+
   schliessen(): void
 }
 
@@ -178,6 +198,11 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     personenzahlenFestlegen: (jahr, eingabe) =>
       wirtschaftsperioden.personenzahlenFestlegen(datenbank, jahr, eingabe),
     verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
+
+    vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),
+    vorschussAendern: (id, eingabe) => vorschuesse.aendern(datenbank, id, eingabe),
+    vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
+    vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
     schliessen: () => datenbank.close(),
   }

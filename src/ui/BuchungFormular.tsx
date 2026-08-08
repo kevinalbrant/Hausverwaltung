@@ -5,6 +5,7 @@ import type { Bankkonto, Buchung, BuchungEingabe, Kostenart } from '../gemeinsch
 // deshalb aus den Begriffen und wird hier nicht ein zweites Mal formuliert.
 // `begriffe.ts` hängt an nichts und lässt sich mitbauen.
 import { vorbelegungUmlagerelevanz } from '../gemeinschaft/begriffe.ts'
+import { heute } from './anzeige.ts'
 import { zweckwort } from './BankkontoFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
@@ -150,11 +151,4 @@ export function BuchungFormular(eigenschaften: {
       </div>
     </form>
   )
-}
-
-/** Der heutige Tag in der Zeitzone des Rechners — nicht die des Nullmeridians. */
-function heute(): string {
-  const jetzt = new Date()
-  const zweistellig = (zahl: number): string => String(zahl).padStart(2, '0')
-  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
 }

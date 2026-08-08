@@ -11,10 +11,11 @@ import type {
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
 import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
 import { alsEuro } from './anzeige.ts'
-import { sendeAnfrage, type Verteilungsantwort } from './api.ts'
+import { jahrAbfrage, sendeAnfrage, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { PeriodeFormular } from './PeriodeFormular.tsx'
+import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 type Bearbeitung =
@@ -131,25 +132,16 @@ export function VerteilungSeite() {
     <>
       {kopf}
 
-      <div className="karte filter">
-        <label className="kurz">
-          Wirtschaftsperiode
-          <select
-            value={jahr === '' ? String(uebersicht.jahr ?? '') : jahr}
-            onChange={(ereignis) => setJahr(ereignis.target.value)}
-          >
-            {uebersicht.jahre.length === 0 && <option value="">— keine —</option>}
-            {uebersicht.jahre.map((angelegt) => (
-              <option key={angelegt} value={angelegt}>
-                {angelegt}
-              </option>
-            ))}
-          </select>
-        </label>
+      <Periodenauswahl
+        jahr={uebersicht.jahr}
+        jahre={uebersicht.jahre}
+        gewaehlt={jahr}
+        waehlen={setJahr}
+      >
         <button type="button" onClick={() => setBearbeitung({ art: 'periode' })}>
           Wirtschaftsperiode anlegen
         </button>
-      </div>
+      </Periodenauswahl>
 
       {uebersicht.jahr === null ? (
         <p role="status">
@@ -419,15 +411,6 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
   return `Feste Anteile: ${bearbeitung.posten.kostenart.bezeichnung}`
-}
-
-/**
- * Die Periode, für die gerade gezeigt wird — als Abfrage. Beim ersten Aufruf
- * steht im Formular kein Jahr, weil die Anwendung die jüngste Periode gewählt
- * hat; eine Änderung muss trotzdem sagen, welche Periode sie meint.
- */
-function jahrAbfrage(uebersicht: Verteilungsuebersicht | null): string {
-  return uebersicht?.jahr === null || uebersicht === null ? '' : `?jahr=${uebersicht.jahr}`
 }
 
 /** Ein Vorschlag, der meistens stimmt: das Jahr nach der jüngsten Periode. */

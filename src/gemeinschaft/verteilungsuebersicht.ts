@@ -12,7 +12,12 @@ import { uebersicht as einheitenuebersicht } from './einheiten.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { gespeicherteAnteile, gespeicherteSchluessel } from './umlageschluessel.ts'
 import { verteile } from './verteilung.ts'
-import { liste as periodenliste, personenzahlen, pruefeAngelegt } from './wirtschaftsperioden.ts'
+import {
+  grenzen,
+  liste as periodenliste,
+  personenzahlen,
+  pruefeAngelegt,
+} from './wirtschaftsperioden.ts'
 
 /**
  * Die Verteilung einer Periode: je Kostenart, was auf sie gebucht wurde, nach
@@ -109,9 +114,6 @@ function zuPosten(
  * die in die Verteilung eingehen. Eine aus der Erhaltungsrücklage bezahlte
  * Ausgabe ist bereits aufgebracht und ginge sonst ein zweites Mal auf die
  * Eigentümer.
- *
- * Die Periode ist das Kalenderjahr, und das Datum steht als `JJJJ-MM-TT`: ihre
- * Grenzen sind damit ein Vergleich zweier Zeichenketten.
  */
 function umlagerelevanteBetraege(
   datenbank: DatabaseSync,
@@ -125,7 +127,7 @@ function umlagerelevanteBetraege(
          WHERE umlagerelevant = 1 AND datum >= ? AND datum <= ?
          GROUP BY kostenart_id`,
       )
-      .all(`${jahr}-01-01`, `${jahr}-12-31`)
+      .all(...grenzen(jahr))
       .map((zeile) => [Number(zeile['kostenart_id']), Number(zeile['betrag_cent'])]),
   )
 }

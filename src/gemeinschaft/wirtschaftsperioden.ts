@@ -36,7 +36,17 @@ export function pruefeAngelegt(datenbank: DatabaseSync, jahr: number): void {
   }
 }
 
-function istAngelegt(datenbank: DatabaseSync, jahr: number): boolean {
+/**
+ * Der erste und der letzte Tag der Periode als `JJJJ-MM-TT`, beide
+ * einschließlich. Die Periode ist das Kalenderjahr, und in dieser Form ordnet
+ * ein Datum als Text wie als Tag: ihre Grenzen sind damit ein Vergleich zweier
+ * Zeichenketten.
+ */
+export function grenzen(jahr: number): readonly [string, string] {
+  return [`${jahr}-01-01`, `${jahr}-12-31`]
+}
+
+export function istAngelegt(datenbank: DatabaseSync, jahr: number): boolean {
   return (
     datenbank.prepare('SELECT jahr FROM wirtschaftsperiode WHERE jahr = ?').get(jahr) !== undefined
   )

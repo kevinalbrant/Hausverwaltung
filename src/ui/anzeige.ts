@@ -17,3 +17,15 @@ export function alsTag(datum: string): string {
   const [jahr, monat, tag] = datum.split('-')
   return `${tag}.${monat}.${jahr}`
 }
+
+/**
+ * Der heutige Tag als `JJJJ-MM-TT` — die Vorbelegung jedes Datumsfeldes.
+ *
+ * In der Zeitzone des Rechners und nicht der des Nullmeridians: wer am Abend
+ * des 1. März erfasst, meint den 1. März und nicht den 28. Februar.
+ */
+export function heute(): string {
+  const jetzt = new Date()
+  const zweistellig = (zahl: number): string => String(zahl).padStart(2, '0')
+  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
+}

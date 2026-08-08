@@ -295,6 +295,53 @@ export type Verteilungsuebersicht = {
   readonly summeCent: number
 }
 
+export type VorschussEingabe = {
+  /**
+   * Der Tag des Zahlungseingangs als `JJJJ-MM-TT`. Er allein entscheidet, in
+   * welche Wirtschaftsperiode der Vorschuss zählt — die Jahresabrechnung ist
+   * eine Ist-Rechnung nach Zufluss und Abfluss. Er muss deshalb in eine
+   * angelegte Periode fallen.
+   */
+  readonly datum: string
+  /**
+   * Ganzzahlig in Cent und nicht negativ: anders als eine Buchung kennt ein
+   * Vorschuss nur eine Richtung — er fließt der Gemeinschaft zu.
+   */
+  readonly betragCent: number
+  /**
+   * Gezahlt wird vom Eigentümer und nicht von der Einheit: wem mehrere
+   * Einheiten gehören, überweist einen Betrag.
+   */
+  readonly eigentuemerId: number
+}
+
+export type Vorschuss = VorschussEingabe & {
+  readonly id: number
+}
+
+/** Was ein Eigentümer in der gezeigten Periode gezahlt hat. */
+export type Vorschusszeile = {
+  readonly eigentuemer: Eigentuemer
+  /** Die einzelnen Zahlungen, nach Datum und darin nach Erfassung geordnet. */
+  readonly vorschuesse: readonly Vorschuss[]
+  readonly summeCent: number
+}
+
+export type Vorschussuebersicht = {
+  /** Die gezeigte Periode, oder `null`, solange keine angelegt ist. */
+  readonly jahr: number | null
+  /** Alle Perioden, jüngste zuerst — die Auswahl gehört in dieselbe Auskunft. */
+  readonly jahre: readonly number[]
+  /**
+   * Jeder Eigentümer eine Zeile — auch der, von dem nichts eingegangen ist. Wer
+   * nichts gezahlt hat, ist die Nachricht und darf nicht aus der Aufstellung
+   * verschwinden, nur weil zu ihm keine Zahlung erfasst ist.
+   */
+  readonly jeEigentuemer: readonly Vorschusszeile[]
+  /** Was in der Periode insgesamt eingegangen ist. */
+  readonly summeCent: number
+}
+
 /**
  * Was eine Buchung auf einem Konto dieses Zwecks im Regelfall ist: was die
  * Gemeinschaft bewirtschaftet, wird verteilt; was aus der Erhaltungsrücklage

@@ -3,6 +3,7 @@ import type {
   Einheitenuebersicht,
   Kostenartenuebersicht,
   Verteilungsuebersicht,
+  Vorschussuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
@@ -23,6 +24,22 @@ export type Buchungsantwort = {
 /** Was jeder Aufruf rund um die Verteilung zurückgibt: den vollständigen Stand. */
 export type Verteilungsantwort = {
   readonly uebersicht: Verteilungsuebersicht
+}
+
+/** Was jeder Aufruf rund um die Vorschüsse zurückgibt: den vollständigen Stand. */
+export type Vorschussantwort = {
+  readonly uebersicht: Vorschussuebersicht
+}
+
+/**
+ * Die Periode, für die gerade gezeigt wird — als Abfrage an einem Pfad.
+ *
+ * Beim ersten Aufruf steht in der Auswahl kein Jahr, weil die Anwendung die
+ * jüngste Periode gewählt hat; eine Änderung muss trotzdem sagen, welche
+ * Periode sie meint, sonst spränge die Anzeige danach auf eine andere.
+ */
+export function jahrAbfrage(uebersicht: { readonly jahr: number | null } | null): string {
+  return uebersicht === null || uebersicht.jahr === null ? '' : `?jahr=${uebersicht.jahr}`
 }
 
 /**

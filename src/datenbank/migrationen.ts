@@ -155,4 +155,29 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 6,
+    name: 'vorschuesse',
+    sql: `
+      -- Was ein Eigentümer tatsächlich gezahlt hat. Eine Sollstellung entsteht
+      -- daraus nicht: die Jahresabrechnung ist eine Ist-Rechnung nach Zufluss
+      -- und Abfluss (ADR-0001).
+      CREATE TABLE vorschuss (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        -- Der Tag des Zahlungseingangs als JJJJ-MM-TT. Er allein bestimmt die
+        -- Wirtschaftsperiode; eine mitgeführte Jahresspalte wäre eine zweite
+        -- Fassung derselben Angabe und könnte von ihr abweichen.
+        datum TEXT NOT NULL,
+        -- Ganzzahlig in Cent, wie jeder Geldbetrag in diesem System, und nicht
+        -- negativ: anders als eine Buchung kennt ein Vorschuss nur eine
+        -- Richtung — er fließt der Gemeinschaft zu.
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        -- Gezahlt wird vom Eigentümer und nicht von der Einheit: wem mehrere
+        -- Einheiten gehören, überweist einen Betrag.
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id)
+      );
+
+      CREATE INDEX vorschuss_datum ON vorschuss (datum);
+    `,
+  },
 ]

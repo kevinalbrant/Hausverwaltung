@@ -14,6 +14,7 @@ import {
   type KostenartEingabe,
   type Personenzahl,
   type UmlageschluesselEingabe,
+  type VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
 
 /**
@@ -192,6 +193,34 @@ async function beantworteApi(
     const jahr = jahrangabe(adresse)
     anwendung.personenzahlenFestlegen(jahr, (await liesJson(anfrage)) as readonly Personenzahl[])
     sendeJson(antwort, 200, verteilungsstand(jahr))
+    return
+  }
+
+  // Die Vorschüsse werden immer für ein Jahr gezeigt; es reist wie bei der
+  // Verteilung als Abfrage mit, damit eine Änderung dieselbe Periode
+  // zurückgibt, die davor zu sehen war.
+  const vorschussstand = () => ({ uebersicht: anwendung.vorschuesse(zahl(adresse, 'jahr')) })
+
+  if (bereich === 'vorschuesse' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, vorschussstand())
+    return
+  }
+
+  if (bereich === 'vorschuesse' && methode === 'POST' && ohneKennung) {
+    const id = anwendung.vorschussErfassen((await liesJson(anfrage)) as VorschussEingabe)
+    sendeJson(antwort, 200, { id, ...vorschussstand() })
+    return
+  }
+
+  if (bereich === 'vorschuesse' && methode === 'PUT' && mitKennung) {
+    anwendung.vorschussAendern(Number(kennung), (await liesJson(anfrage)) as VorschussEingabe)
+    sendeJson(antwort, 200, vorschussstand())
+    return
+  }
+
+  if (bereich === 'vorschuesse' && methode === 'DELETE' && mitKennung) {
+    anwendung.vorschussLoeschen(Number(kennung))
+    sendeJson(antwort, 200, vorschussstand())
     return
   }
 
