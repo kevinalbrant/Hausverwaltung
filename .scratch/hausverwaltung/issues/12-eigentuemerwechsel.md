@@ -6,10 +6,10 @@ Die Zuordnung Einheit↔Eigentümer wird deshalb datiert geführt, nicht als ein
 
 **Blocked by:** 09
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Ein Eigentümerwechsel ist je Einheit mit Stichtag erfassbar
-- [ ] Die Zuordnung Einheit↔Eigentümer ist historisiert und für jeden Zeitpunkt abfragbar
-- [ ] Aktuelle Ansichten und neue Abrechnungen verwenden den zum Periodenende zuständigen Eigentümer
-- [ ] Der Nachdruck einer abgeschlossenen Fassung nennt den damaligen Eigentümer, nicht den heutigen
-- [ ] Ein Test deckt ab: Wechsel mitten in einer Periode, danach Abschluss, danach erneuter Wechsel, danach Nachdruck der alten Fassung
+- [x] Ein Eigentümerwechsel ist je Einheit mit Stichtag erfassbar
+- [x] Die Zuordnung Einheit↔Eigentümer ist historisiert und für jeden Zeitpunkt abfragbar
+- [x] Aktuelle Ansichten und neue Abrechnungen verwenden den zum Periodenende zuständigen Eigentümer
+- [x] Der Nachdruck einer abgeschlossenen Fassung nennt den damaligen Eigentümer, nicht den heutigen
+- [x] Ein Test deckt ab: Wechsel mitten in einer Periode, danach Abschluss, danach erneuter Wechsel, danach Nachdruck der alten Fassung

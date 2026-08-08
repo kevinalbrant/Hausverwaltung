@@ -11,7 +11,7 @@ import {
   type Vorschusszeile,
   type Wirtschaftsplan,
 } from './begriffe.ts'
-import { uebersicht as einheitenuebersicht } from './einheiten.ts'
+import { einheitenDerPeriode } from './einheiten.ts'
 import { geltendeFassung, pruefeOffen } from './fassungen.ts'
 import { postenJeKostenart } from './verteilungsposten.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
@@ -91,7 +91,9 @@ export function festlegen(
 export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
   const jahre = periodenliste(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
-  const einheiten = einheitenuebersicht(datenbank).einheiten
+  // Der Eigentümer zum Ende der Periode — derselbe Maßstab wie in der
+  // Abrechnung, gegen die der Plan später gehalten wird.
+  const einheiten = einheitenDerPeriode(datenbank, gezeigt)
 
   if (gezeigt === null) {
     return {

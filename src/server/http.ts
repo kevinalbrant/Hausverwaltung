@@ -10,6 +10,7 @@ import {
   type Buchungsfilter,
   type Dokument,
   type EigentuemerEingabe,
+  type EigentuemerwechselEingabe,
   type EinheitEingabe,
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
@@ -68,8 +69,10 @@ async function beantworteApi(
     return
   }
 
+  // Der Stichtag reist als Abfrage mit: die Zuordnung Einheit↔Eigentümer ist
+  // datiert, und ohne ihn zeigt die Anwendung den heutigen Stand.
   if (bereich === 'einheiten' && methode === 'GET' && ohneKennung) {
-    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht(text(adresse, 'stichtag')) })
     return
   }
 
@@ -81,6 +84,22 @@ async function beantworteApi(
 
   if (bereich === 'einheiten' && methode === 'PUT' && mitKennung) {
     anwendung.einheitAendern(Number(kennung), (await liesJson(anfrage)) as EinheitEingabe)
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  // Der Eigentümerwechsel gibt denselben Stand zurück wie die Einheiten: er
+  // ändert, wer in ihrer Liste steht.
+  if (bereich === 'eigentuemerwechsel' && methode === 'POST' && ohneKennung) {
+    anwendung.eigentuemerwechselErfassen((await liesJson(anfrage)) as EigentuemerwechselEingabe)
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  // Die Kennung ist die Einheit, der Stichtag steht in der Abfrage: beide
+  // zusammen benennen den einen Wechsel, der zurückgenommen wird.
+  if (bereich === 'eigentuemerwechsel' && methode === 'DELETE' && mitKennung) {
+    anwendung.eigentuemerwechselLoeschen(Number(kennung), text(adresse, 'ab') ?? '')
     sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
     return
   }

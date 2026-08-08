@@ -11,6 +11,7 @@ import type {
   Buchungsfilter,
   Buchungsuebersicht,
   EigentuemerEingabe,
+  EigentuemerwechselEingabe,
   EinheitEingabe,
   Einheitenuebersicht,
   GemeinschaftStammdaten,
@@ -54,6 +55,8 @@ export {
   type Dokumentangaben,
   type Eigentuemer,
   type EigentuemerEingabe,
+  type EigentuemerwechselEingabe,
+  type Eigentumszuordnung,
   type Einheit,
   type EinheitEingabe,
   type Einheitenuebersicht,
@@ -109,11 +112,40 @@ export type GemeinschaftAnwendung = {
   eigentuemerAnlegen(eingabe: EigentuemerEingabe): number
   eigentuemerAendern(id: number, eingabe: EigentuemerEingabe): void
 
-  /** Legt eine Einheit an und gibt deren Kennung zurück. */
+  /**
+   * Legt eine Einheit an und gibt deren Kennung zurück. Der angegebene
+   * Eigentümer wird ihr erster — der, dem sie vor jedem erfassten Wechsel
+   * gehörte.
+   */
   einheitAnlegen(eingabe: EinheitEingabe): number
+  /**
+   * Ändert die Stammdaten einer Einheit. `eigentuemerId` berichtigt dabei den
+   * **ersten** Eigentümer der Folge und ist kein Verkauf — dafür gibt es
+   * `eigentuemerwechselErfassen`.
+   */
   einheitAendern(id: number, eingabe: EinheitEingabe): void
-  /** Die Einheiten samt Eigentümern und der Abgleich der Miteigentumsanteile. */
-  einheitenuebersicht(): Einheitenuebersicht
+  /**
+   * Erfasst einen Eigentümerwechsel: ab dem Stichtag ist der genannte
+   * Eigentümer Adressat von Wirtschaftsplan und Jahresabrechnung dieser
+   * Einheit. Ein zweiter Wechsel zum selben Stichtag ersetzt den ersten.
+   *
+   * Bereits abgeschlossene Fassungen bleiben unberührt: sie haben ihren
+   * Adressaten mit ihren Zahlen eingefroren (ADR-0005).
+   */
+  eigentuemerwechselErfassen(eingabe: EigentuemerwechselEingabe): void
+  /**
+   * Nimmt einen erfassten Wechsel zurück. Die erste Zuordnung einer Einheit
+   * lässt sich so nicht entfernen — ohne sie gehörte die Einheit niemandem.
+   */
+  eigentuemerwechselLoeschen(einheitId: number, ab: string): void
+  /**
+   * Die Einheiten samt Eigentümern und der Abgleich der Miteigentumsanteile.
+   *
+   * `stichtag` als `JJJJ-MM-TT` sagt, für welchen Tag die Eigentümer gelten
+   * sollen; ohne ihn gilt heute. Die vollständige Eigentümerfolge kommt in
+   * jedem Fall mit.
+   */
+  einheitenuebersicht(stichtag?: string): Einheitenuebersicht
 
   /** Legt eine Kostenart an und gibt deren Kennung zurück. */
   kostenartAnlegen(eingabe: KostenartEingabe): number
@@ -304,7 +336,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
 
     einheitAnlegen: (eingabe) => einheiten.einheitAnlegen(datenbank, eingabe),
     einheitAendern: (id, eingabe) => einheiten.einheitAendern(datenbank, id, eingabe),
-    einheitenuebersicht: () => einheiten.uebersicht(datenbank),
+    eigentuemerwechselErfassen: (eingabe) => einheiten.eigentuemerwechselErfassen(datenbank, eingabe),
+    eigentuemerwechselLoeschen: (einheitId, ab) =>
+      einheiten.eigentuemerwechselLoeschen(datenbank, einheitId, ab),
+    einheitenuebersicht: (stichtag) => einheiten.uebersicht(datenbank, stichtag),
 
     kostenartAnlegen: (eingabe) => kostenarten.anlegen(datenbank, eingabe),
     kostenartAendern: (id, eingabe) => kostenarten.aendern(datenbank, id, eingabe),

@@ -301,4 +301,36 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_wirtschaftsplan TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    version: 11,
+    name: 'eigentumszuordnung',
+    sql: `
+      -- Wem eine Einheit ab wann gehört. Datiert und nicht als Feld an der
+      -- Einheit: verkauft ein Eigentümer, bleibt eine bereits abgeschlossene
+      -- Abrechnung an den gerichtet, dem die Einheit damals gehörte. Ein
+      -- überschriebenes Feld hätte diesen Stand verloren.
+      --
+      -- Die Zuordnung gilt ab ihrem Stichtag einschließlich und bis zur
+      -- nächsten. Ein Enddatum wird nicht geführt: es wäre eine zweite Fassung
+      -- desselben Sachverhalts und könnte vom Beginn der folgenden Zuordnung
+      -- abweichen.
+      CREATE TABLE eigentumszuordnung (
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        -- Der Stichtag als JJJJ-MM-TT, wie jedes Datum in diesem System.
+        -- '0001-01-01' ist die erste Zuordnung einer Einheit — „seit jeher":
+        -- wann sie dem ersten Eigentümer zugefallen ist, weiß die Verwaltung
+        -- nicht, und ein erfundener Tag behauptete es.
+        ab_datum TEXT NOT NULL,
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id),
+        PRIMARY KEY (einheit_id, ab_datum)
+      );
+
+      INSERT INTO eigentumszuordnung (einheit_id, ab_datum, eigentuemer_id)
+        SELECT id, '0001-01-01', eigentuemer_id FROM einheit;
+
+      -- Die Spalte weicht der Tabelle: zwei Orte für dieselbe Aussage wären der
+      -- Ort, an dem sie auseinanderliefen.
+      ALTER TABLE einheit DROP COLUMN eigentuemer_id;
+    `,
+  },
 ]

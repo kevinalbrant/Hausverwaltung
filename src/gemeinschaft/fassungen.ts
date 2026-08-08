@@ -76,6 +76,29 @@ export function pruefeOffenAm(datenbank: DatabaseSync, datum: string, was: strin
 }
 
 /**
+ * Dasselbe für einen Vorgang, der ab einem Stichtag gilt und danach nicht mehr
+ * aufhört — die Zuordnung einer Einheit zu ihrem Eigentümer.
+ *
+ * Er betrifft nicht nur die Periode seines Stichtags, sondern jede folgende:
+ * wer 2026 verkauft, ist auch 2027 nicht mehr Adressat. Zu prüfen ist deshalb
+ * jede abgeschlossene Periode ab diesem Jahr, nicht bloß die eine.
+ *
+ * Die Anzeige eines abgerechneten Jahres soll sich nachträglich nicht mehr
+ * verschieben; wer einen Wechsel zu spät erfährt, öffnet die betroffene Periode
+ * mit einem Kommentar — dafür gibt es sie.
+ */
+export function pruefeOffenAb(datenbank: DatabaseSync, datum: string, was: string): void {
+  const abJahr = Number(datum.slice(0, 4))
+
+  for (const jahr of datenbank
+    .prepare('SELECT jahr FROM wirtschaftsperiode WHERE jahr >= ? ORDER BY jahr')
+    .all(abJahr)
+    .map((zeile) => Number(zeile['jahr']))) {
+    pruefeOffen(datenbank, jahr, was)
+  }
+}
+
+/**
  * Schreibt den übergebenen Stand als nächste Fassung fort und gibt deren Nummer
  * zurück. Fortlaufend je Periode und beginnend bei 1 — die Nummer ist das, was
  * ein Dokument im Umlauf zuordenbar macht.

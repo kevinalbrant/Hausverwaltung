@@ -7,7 +7,7 @@ import {
   type Verteilungsposten,
   type Verteilungsuebersicht,
 } from './begriffe.ts'
-import { uebersicht as einheitenuebersicht } from './einheiten.ts'
+import { einheitenDerPeriode } from './einheiten.ts'
 import { zufuehrungCent } from './umbuchungen.ts'
 import { personenzahlen } from './umlageschluessel.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
@@ -27,7 +27,9 @@ import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftspe
 export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsuebersicht {
   const jahre = periodenliste(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
-  const einheiten = einheitenuebersicht(datenbank).einheiten
+  // Der Eigentümer zum Ende der Periode: wer im Juni verkauft hat, bekommt die
+  // Abrechnung des Jahres nicht mehr.
+  const einheiten = einheitenDerPeriode(datenbank, gezeigt)
 
   if (gezeigt === null) {
     return { jahr: null, jahre, einheiten, personenzahlen: [], posten: [], summeCent: 0 }

@@ -15,9 +15,16 @@ const neuerEigentuemer = 'neu'
  * Legt eine Einheit an oder ändert sie. Der Eigentümer wird ausgewählt oder in
  * denselben Arbeitsschritt hinein neu angelegt — getrennte Wege dafür wären in
  * einem Haus mit acht Einheiten mehr Weg als Nutzen.
+ *
+ * Gemeint ist dabei der **erste** Eigentümer der Einheit und nicht der heutige:
+ * ein Verkauf wird als Eigentümerwechsel mit Stichtag erfasst. Wer ihn hier
+ * einträgt, schriebe ihn in jede Abrechnung zurück, die es von dieser Einheit
+ * gibt.
  */
 export function EinheitFormular(eigenschaften: {
   einheit: Einheit | null
+  /** Der Anfang der Eigentümerfolge — `null` bei einer neuen Einheit. */
+  ersterEigentuemer: Eigentuemer | null
   eigentuemer: readonly Eigentuemer[]
   eigentuemerAnlegen: (eingabe: EigentuemerEingabe) => Promise<number>
   speichern: (eingabe: EinheitEingabe) => Promise<void>
@@ -33,9 +40,9 @@ export function EinheitFormular(eigenschaften: {
     einheit?.wohnflaecheQuadratdezimeter ?? 0,
   )
   const [auswahl, setAuswahl] = useState<string>(
-    einheit === null
-      ? (eigentuemer[0]?.id.toString() ?? neuerEigentuemer)
-      : einheit.eigentuemer.id.toString(),
+    eigenschaften.ersterEigentuemer?.id.toString() ??
+      eigentuemer[0]?.id.toString() ??
+      neuerEigentuemer,
   )
   const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(leererEigentuemer)
 
@@ -76,9 +83,9 @@ export function EinheitFormular(eigenschaften: {
       </fieldset>
 
       <fieldset>
-        <legend>Eigentümer</legend>
+        <legend>Erster Eigentümer</legend>
         <label>
-          Gehört
+          Gehörte ursprünglich
           <select value={auswahl} onChange={(ereignis) => setAuswahl(ereignis.target.value)}>
             {eigentuemer.map((person) => (
               <option key={person.id} value={person.id}>
@@ -90,6 +97,12 @@ export function EinheitFormular(eigenschaften: {
         </label>
         {auswahl === neuerEigentuemer && (
           <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+        )}
+        {einheit !== null && (
+          <p className="nebenbei">
+            Hier steht der Anfang der Eigentümerfolge — die Angabe wirkt bis in die erste
+            Abrechnung dieser Einheit zurück. Einen Verkauf erfassen Sie über „Wechsel“.
+          </p>
         )}
       </fieldset>
 

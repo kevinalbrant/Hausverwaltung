@@ -34,6 +34,16 @@ _Vermeiden_: Fläche, Quadratmeterzahl, Größe
 Eine Person, der eine Einheit gehört. Adressat von Wirtschaftsplan und Jahresabrechnung.
 _Vermeiden_: Kunde, Mitglied, Partei
 
+**Eigentumszuordnung**:
+Wem eine Einheit ab wann gehört. Datiert geführt und nicht als Angabe an der Einheit: verkauft ein Eigentümer, tritt ab dem Stichtag der nächste an seine Stelle, ohne dass der vorige verschwindet — nur so bleibt eine Auskunft über ein vergangenes Jahr eine Auskunft über dieses Jahr. Eine Zuordnung gilt ab ihrem Stichtag einschließlich und bis zur nächsten; ein Enddatum wird nicht geführt, es wäre eine zweite Fassung desselben Sachverhalts. Die erste Zuordnung einer Einheit trägt keinen Stichtag: wann sie ihrem ersten Eigentümer zugefallen ist, weiß die Verwaltung nicht, und ein erfundener Tag behauptete es. Sie gilt deshalb rückwärts unbegrenzt, und jede Abfrage findet einen Eigentümer.
+_Vermeiden_: Eigentumsverhältnis, Besitz, Eigentumsrecht
+
+**Eigentümerwechsel**:
+Der erfasste Übergang einer Einheit auf einen neuen Eigentümer, mit Stichtag. Ab ihm ist der neue Eigentümer Adressat von Wirtschaftsplan und Jahresabrechnung. Welcher Eigentümer eine Abrechnung bekommt, entscheidet der **letzte Tag der Wirtschaftsperiode** — wer im Juni verkauft hat, bekommt die Abrechnung des Jahres nicht mehr.
+
+Ein Wechsel gilt nicht nur in seinem Jahr, sondern in jedem folgenden. Eine abgeschlossene Periode ab seinem Stichtag weist ihn deshalb ab, wie sie jede andere Änderung an ihr abweist: erst das begründete **Öffnen** macht ihn möglich, und der erneute Abschluss erzeugt eine neue **Fassung**. Die vorige behält dabei ihren damaligen Adressaten — sie hat ihn mit ihren Zahlen eingefroren, und der Nachdruck von 2026 nennt deshalb noch 2028 den, dem die Einheit 2026 gehörte.
+_Vermeiden_: Verkauf (das ist der Vorgang draußen), Übertragung, Umschreibung, Eigentümerwechsel-Datum
+
 **Verwaltende Person**:
 Der Eigentümer, der die Verwaltungsarbeit faktisch übernimmt. Kein bestelltes Organ — die Gemeinschaft ist verwalterlos. Einziger Nutzer des Systems.
 _Vermeiden_: Verwalter (das ist das bestellte Organ nach § 26 WEG und existiert hier nicht), Admin, Hausmeister

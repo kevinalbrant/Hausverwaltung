@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type {
   Eigentuemer,
   EigentuemerEingabe,
+  EigentuemerwechselEingabe,
   Einheit,
   EinheitEingabe,
   Einheitenuebersicht,
@@ -10,12 +11,14 @@ import type {
 import { sendeAnfrage, type Uebersichtsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
+import { EigentuemerwechselFormular } from './EigentuemerwechselFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 type Bearbeitung =
   | { readonly art: 'einheit'; readonly einheit: Einheit | null }
   | { readonly art: 'eigentuemer'; readonly eigentuemer: Eigentuemer }
+  | { readonly art: 'wechsel'; readonly einheit: Einheit }
 
 export function EinheitenSeite() {
   const [uebersicht, setUebersicht] = useState<Einheitenuebersicht | null>(null)
@@ -67,6 +70,21 @@ export function EinheitenSeite() {
   async function eigentuemerSpeichern(id: number, eingabe: EigentuemerEingabe): Promise<void> {
     await aendere(sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${id}`, 'PUT', eingabe))
     schliessen()
+  }
+
+  /**
+   * Der Wechsel schließt sein Fenster nicht: die Folge daneben ist der Beleg
+   * dafür, dass er angekommen ist, und wer sich im Stichtag vertan hat, nimmt
+   * ihn im selben Zug zurück.
+   */
+  async function wechselErfassen(eingabe: EigentuemerwechselEingabe): Promise<void> {
+    await aendere(sendeAnfrage<Uebersichtsantwort>('/api/eigentuemerwechsel', 'POST', eingabe))
+  }
+
+  async function wechselZuruecknehmen(einheitId: number, ab: string): Promise<void> {
+    await aendere(
+      sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemerwechsel/${einheitId}?ab=${ab}`, 'DELETE'),
+    )
   }
 
   const kopf = (
@@ -136,6 +154,13 @@ export function EinheitenSeite() {
                     }
                   >
                     Eigentümer
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() => setBearbeitung({ art: 'wechsel', einheit })}
+                  >
+                    Wechsel
                   </button>
                 </td>
               </tr>
@@ -165,18 +190,37 @@ export function EinheitenSeite() {
 
       {bearbeitung !== null && (
         <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
-          {bearbeitung.art === 'einheit' ? (
+          {bearbeitung.art === 'einheit' && (
             <EinheitFormular
               einheit={bearbeitung.einheit}
+              ersterEigentuemer={
+                bearbeitung.einheit === null
+                  ? null
+                  : ersteZuordnung(uebersicht, bearbeitung.einheit.id)
+              }
               eigentuemer={uebersicht.eigentuemer}
               eigentuemerAnlegen={eigentuemerAnlegen}
               speichern={(eingabe) => einheitSpeichern(bearbeitung.einheit?.id ?? null, eingabe)}
               abbrechen={schliessen}
             />
-          ) : (
+          )}
+          {bearbeitung.art === 'eigentuemer' && (
             <EigentuemerFormular
               eigentuemer={bearbeitung.eigentuemer}
               speichern={(eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
+              abbrechen={schliessen}
+            />
+          )}
+          {bearbeitung.art === 'wechsel' && (
+            <EigentuemerwechselFormular
+              einheit={bearbeitung.einheit}
+              zuordnungen={uebersicht.zuordnungen.filter(
+                (zuordnung) => zuordnung.einheitId === bearbeitung.einheit.id,
+              )}
+              eigentuemer={uebersicht.eigentuemer}
+              eigentuemerAnlegen={eigentuemerAnlegen}
+              erfassen={wechselErfassen}
+              zuruecknehmen={(ab) => wechselZuruecknehmen(bearbeitung.einheit.id, ab)}
               abbrechen={schliessen}
             />
           )}
@@ -192,9 +236,25 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'eigentuemer') {
     return `Eigentümer ändern: ${bearbeitung.eigentuemer.name}`
   }
+  if (bearbeitung.art === 'wechsel') {
+    return `Eigentümerwechsel: ${bearbeitung.einheit.bezeichnung}`
+  }
   return bearbeitung.einheit === null
     ? 'Neue Einheit'
     : `Einheit ändern: ${bearbeitung.einheit.bezeichnung}`
+}
+
+/**
+ * Der Eigentümer, mit dem die Folge einer Einheit beginnt — den das Formular
+ * zum Ändern anbietet und nicht den heutigen: die Angabe dort berichtigt den
+ * Anfang der Folge und ist kein Verkauf.
+ */
+function ersteZuordnung(uebersicht: Einheitenuebersicht, einheitId: number): Eigentuemer | null {
+  return (
+    uebersicht.zuordnungen.find(
+      (zuordnung) => zuordnung.einheitId === einheitId && zuordnung.ab === null,
+    )?.eigentuemer ?? null
+  )
 }
 
 /**

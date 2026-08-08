@@ -84,13 +84,20 @@ function istFremdschluesselverstoss(fehler: unknown): boolean {
 }
 
 /**
- * Ein Kalenderjahr, das es geben kann. Die Grenzen sind großzügig — sie fangen
- * den Vertipper („26" statt „2026"), nicht die Absicht.
+ * Ein Kalenderjahr, das es in diesem System geben kann. Die Grenzen sind
+ * großzügig — sie fangen den Vertipper („26" statt „2026"), nicht die Absicht.
+ *
+ * Auch ein Stichtag wird daran gemessen: was außerhalb liegt, ist kein Tag, an
+ * dem in diesem Haus etwas geschehen ist.
  */
+export function istKalenderjahr(jahr: number): boolean {
+  return jahr >= 1900 && jahr <= 2999
+}
+
 function pruefeJahr(jahr: number): void {
   pruefeForm('Wirtschaftsperiode', [['jahr', jahr, 'ganzzahlAbNull']])
 
-  if (jahr < 1900 || jahr > 2999) {
+  if (!istKalenderjahr(jahr)) {
     throw new Eingabefehler(`Wirtschaftsperiode: ${jahr} ist kein Kalenderjahr.`)
   }
 }
