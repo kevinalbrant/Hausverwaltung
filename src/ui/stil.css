@@ -437,8 +437,9 @@ textarea:hover {
 }
 
 /*
- * Ein mehrzeiliges Feld für den einen Text, der mehr als eine Zeile verdient:
- * die Begründung, mit der eine abgeschlossene Periode geöffnet wird.
+ * Ein mehrzeiliges Feld für die Texte, die mehr als eine Zeile verdienen: die
+ * Begründung, mit der eine abgeschlossene Periode geöffnet wird, und das
+ * Anschreiben, mit dem die Abrechnung beim Eigentümer ankommt.
  */
 textarea {
   resize: vertical;
@@ -522,6 +523,29 @@ button:disabled:hover {
 button.haupt:disabled:hover {
   background: var(--akzent);
   border-color: var(--akzent);
+}
+
+/*
+ * Ein Verweis, der etwas holt, das nicht in dieser Anwendung liegt — ein PDF,
+ * das der Browser anzeigt. Er sieht aus wie ein Knopf, weil er dasselbe tut;
+ * ein Knopf ist er trotzdem nicht: er führt woandershin, und das soll das
+ * Kontextmenü und der mittlere Mausklick auch können.
+ */
+a.knopf {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--rand-kraeftig);
+  border-radius: var(--radius-klein);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--schrift-leise);
+}
+
+a.knopf:hover {
+  background: var(--grund);
+  border-color: var(--schrift-leise);
+  color: var(--schrift);
 }
 
 .knopfreihe {

@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import * as dokumente from '../dokumente/jahresabrechnung.ts'
+import type { Dokument } from '../dokumente/blatt.ts'
 import * as bankkonten from './bankkonten.ts'
 import type {
   BankkontoEingabe,
@@ -45,6 +47,7 @@ export {
   type BuchungEingabe,
   type Buchungsfilter,
   type Buchungsuebersicht,
+  type Dokumentangaben,
   type Eigentuemer,
   type EigentuemerEingabe,
   type Einheit,
@@ -78,6 +81,8 @@ export {
   type Vorschussuebersicht,
   type Vorschusszeile,
 } from './begriffe.ts'
+
+export type { Dokument } from '../dokumente/blatt.ts'
 
 /**
  * Die Anwendungsschnittstelle des Kontexts Gemeinschaft (Seam A).
@@ -222,6 +227,26 @@ export type GemeinschaftAnwendung = {
    */
   wirtschaftsperiodeOeffnen(jahr: number, kommentar: string): void
 
+  /**
+   * Die Gesamtabrechnung einer abgeschlossenen Fassung als druckfertiges HTML —
+   * das Blatt für die eigenen Unterlagen, auf dem alle Einheiten
+   * nebeneinanderstehen.
+   *
+   * Ohne Jahr die jüngste Periode, ohne Fassung die geltende. Eine offene
+   * Periode und fehlende Stammdaten sind ein `Eingabefehler`: ein Dokument im
+   * Umlauf trägt eine Fassungsnummer und einen Absender (ADR-0005).
+   */
+  gesamtabrechnungDokument(jahr?: number, fassung?: number): Dokument
+  /**
+   * Die Einzelabrechnung eines Eigentümers als druckfertiges HTML — ohne die
+   * Zahlen der anderen Eigentümer.
+   *
+   * Sie geht an den Eigentümer und nicht an die Einheit: wem mehrere gehören,
+   * bekommt ein Dokument mit einem Abschnitt je Einheit. Wem in dieser Fassung
+   * keine gehört, für den gibt es keines — das ist ein `Eingabefehler`.
+   */
+  einzelabrechnungDokument(eigentuemerId: number, jahr?: number, fassung?: number): Dokument
+
   schliessen(): void
 }
 
@@ -275,6 +300,18 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
+
+    gesamtabrechnungDokument: (jahr, fassung) =>
+      dokumente.gesamtabrechnung(
+        jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+        stammdaten.lesen(datenbank),
+      ),
+    einzelabrechnungDokument: (eigentuemerId, jahr, fassung) =>
+      dokumente.einzelabrechnung(
+        jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+        stammdaten.lesen(datenbank),
+        eigentuemerId,
+      ),
 
     schliessen: () => datenbank.close(),
   }

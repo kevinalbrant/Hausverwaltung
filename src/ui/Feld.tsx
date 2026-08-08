@@ -31,6 +31,31 @@ export function Feld(eigenschaften: {
 }
 
 /**
+ * Ein Feld für Text, der über eine Zeile hinausgeht — ein Anschreiben, eine
+ * Fußzeile mit Rückfrageadresse.
+ *
+ * Die Zeilenumbrüche darin sind Inhalt und keine Formatierung: sie erscheinen
+ * so im erzeugten Dokument wieder, wie sie hier eingegeben wurden.
+ */
+export function Textfeld(eigenschaften: {
+  beschriftung: string
+  wert: string
+  aendern: (wert: string) => void
+  zeilen?: number
+}) {
+  return (
+    <label>
+      {eigenschaften.beschriftung}
+      <textarea
+        rows={eigenschaften.zeilen ?? 4}
+        value={eigenschaften.wert}
+        onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
+      />
+    </label>
+  )
+}
+
+/**
  * Ein Feld für eine ganzzahlig geführte Größe, die mit Nachkommastellen
  * angezeigt wird — die Wohnfläche steht als 7245 Quadratdezimeter im System und
  * als „72,45" im Feld.

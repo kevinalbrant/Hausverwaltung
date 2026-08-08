@@ -2,11 +2,13 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
+import { alsPdf } from '../dokumente/druck.ts'
 import {
   Eingabefehler,
   type BankkontoEingabe,
   type BuchungEingabe,
   type Buchungsfilter,
+  type Dokument,
   type EigentuemerEingabe,
   type EinheitEingabe,
   type GemeinschaftAnwendung,
@@ -270,7 +272,49 @@ async function beantworteApi(
     return
   }
 
+  // Die Dokumente gehen als PDF zurück und nicht als JSON: der Browser zeigt
+  // sie an, und die verwaltende Person legt sie ab oder druckt sie. Die
+  // Oberfläche verlinkt sie deshalb bloß, statt sie durchzureichen.
+  if (bereich === 'dokumente' && methode === 'GET' && kennung === 'gesamtabrechnung' && rest === undefined) {
+    await sendePdf(
+      antwort,
+      anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), zahl(adresse, 'fassung')),
+    )
+    return
+  }
+
+  // Die Kennung hinter der Dokumentart ist der Eigentümer: die Einzelabrechnung
+  // geht an ihn und nicht an die Einheit.
+  if (bereich === 'dokumente' && methode === 'GET' && kennung === 'einzelabrechnung' && rest !== undefined) {
+    await sendePdf(
+      antwort,
+      anwendung.einzelabrechnungDokument(
+        Number(rest),
+        zahl(adresse, 'jahr'),
+        zahl(adresse, 'fassung'),
+      ),
+    )
+    return
+  }
+
   sendeJson(antwort, 404, { fehler: 'Unbekannter Endpunkt' })
+}
+
+/**
+ * Druckt das Dokument und gibt es aus.
+ *
+ * `inline` und nicht `attachment`: gelesen wird es, bevor es verschickt wird —
+ * der Dateiname steht trotzdem daran, für den, der es ablegt.
+ */
+async function sendePdf(antwort: ServerResponse, dokument: Dokument): Promise<void> {
+  const pdf = await alsPdf(dokument.html)
+
+  antwort.writeHead(200, {
+    'content-type': 'application/pdf',
+    'content-length': pdf.length,
+    'content-disposition': `inline; filename="${dokument.dateiname}.pdf"`,
+  })
+  antwort.end(pdf)
 }
 
 /**

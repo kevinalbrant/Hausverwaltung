@@ -1,34 +1,20 @@
 /**
- * Wie Zahlen, Tage und Fachbegriffe am Bildschirm erscheinen — und das
- * Zusammenzählen, das jede Fußzeile braucht.
+ * Was die Oberfläche über die gemeinsame Darstellung hinaus braucht.
  *
- * Einmal formuliert und nicht je Seite: zwei Fassungen desselben Formats wären
- * zwei Gelegenheiten, dass derselbe Betrag auf zwei Seiten verschieden aussieht.
+ * Wie ein Betrag, ein Tag und ein Umlageschlüssel aussehen, steht in
+ * `src/darstellung/format.ts` und gilt für Bildschirm und Dokument
+ * gleichermaßen; hier steht nur, was allein am Bildschirm einen Sinn hat.
  */
 
-import type { Posten, Schluesseltyp } from '../gemeinschaft/anwendung.ts'
+import type { Posten } from '../gemeinschaft/anwendung.ts'
 
-/** Die Umlageschlüssel in den Worten, in denen die verwaltende Person sie kennt. */
-export const schluesselwort: Record<Schluesseltyp, string> = {
-  miteigentumsanteil: 'Miteigentumsanteil',
-  wohnflaeche: 'Wohnfläche',
-  einheitenzahl: 'Einheitenzahl',
-  personenzahl: 'Personenzahl',
-  festeAnteile: 'Feste Anteile',
-}
-
-const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-
-/** Ein Betrag in Cent als Euro-Angabe. */
-export function alsEuro(cent: number): string {
-  return euro.format(cent / 100)
-}
-
-/** `2026-03-14` wird zu `14.03.2026` — ohne Umweg über eine Zeitzone. */
-export function alsTag(datum: string): string {
-  const [jahr, monat, tag] = datum.split('-')
-  return `${tag}.${monat}.${jahr}`
-}
+export {
+  alsAbrechnungsspitze,
+  alsEuro,
+  alsTag,
+  schluesselwort,
+  summe,
+} from '../darstellung/format.ts'
 
 const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -62,9 +48,4 @@ export function heute(): string {
  */
 export function postenschluessel(posten: Posten): string {
   return posten.kostenart === null ? 'zufuehrung' : `kostenart-${posten.kostenart.id}`
-}
-
-/** Was eine Fußzeile zusammenzählt. */
-export function summe(betraege: readonly number[]): number {
-  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
 }

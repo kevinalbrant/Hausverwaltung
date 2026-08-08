@@ -112,7 +112,7 @@ _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:
 Der Teil der Jahresabrechnung, der die umlagerelevanten Kosten der Periode je Kostenart mit ihrem Umlageschlüssel zeigt, dazu die **Zuführung zur Erhaltungsrücklage** und die Gesamtsumme. Was aus der Erhaltungsrücklage bezahlt wurde, steht mit dem Betrag null darin — es ist bereits aufgebracht und wirkt allein in der Vermögensübersicht.
-_Vermeiden_: Gesamtabrechnung, Kostenaufstellung, Gesamtkosten
+_Vermeiden_: Kostenaufstellung, Gesamtkosten — und **Gesamtabrechnung**, die das Dokument meint und nicht diesen Teil
 
 **Posten**:
 Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zuführung zur Erhaltungsrücklage**, die keine ist. Jeder Posten hat einen Umlageschlüssel, einen Betrag und je Einheit einen Anteil.
@@ -141,3 +141,21 @@ _Vermeiden_: Wiedereröffnung, Stornierung, Rücknahme
 **Fassungshistorie**:
 Die Fassungen einer Wirtschaftsperiode in ihrer Folge, jede mit dem Zeitpunkt ihres Abschlusses und dem Kommentar ihrer Öffnung. Die Auskunft darüber, welches der im Umlauf befindlichen Dokumente gilt und warum es ein weiteres gibt.
 _Vermeiden_: Änderungsprotokoll, Verlauf, Log
+
+### Dokumente
+
+**Dokument**:
+Ein erzeugtes Blatt, das die Gemeinschaft verlässt oder in ihre Unterlagen geht. Entsteht als HTML mit eingebettetem CSS und wird von einem Headless-Browser zu PDF gedruckt (ADR-0007). Immer aus einer **Fassung** und nie aus einer offenen Periode: was verschickt wird, trägt die Nummer des Standes sichtbar, den der Empfänger in der Hand hält.
+_Vermeiden_: Ausdruck, Report, Formular, Vorlage
+
+**Gesamtabrechnung**:
+Das Dokument für die eigenen Unterlagen: die **Gesamtaufstellung** der Periode, alle Einheiten mit Kosten, Vorschüssen und Abrechnungsspitze nebeneinander, dazu die **Vermögensübersicht**. Nicht zu verwechseln mit der Gesamtaufstellung, die nur eine seiner Tabellen ist.
+_Vermeiden_: Gesamtaufstellung (das ist der Teil), Hausabrechnung, Sammelabrechnung
+
+**Einzelabrechnung als Dokument**:
+Das Blatt, das ein Eigentümer bekommt: Anschreiben, Gesamtaufstellung der Gemeinschaft, je eigener Einheit ein Abschnitt und die Vermögensübersicht. Es geht an den **Eigentümer** und nicht an die Einheit — wem mehrere gehören, bekommt einen Brief mit einem Abschnitt je Einheit —, während die **Einzelabrechnung** als Teil der Jahresabrechnung der Einheit gehört. Es enthält keine Zahl eines anderen Eigentümers.
+_Vermeiden_: Eigentümerabrechnung, Abrechnungsschreiben
+
+**Kopfzeile, Fußzeile, Anschreiben**:
+Die frei gepflegten Texte eines Dokuments: was neben dem Absender steht, was unter jeder Seite steht und was als Brief über der Einzelabrechnung steht. **Stammdaten** der Gemeinschaft und nicht Teil einer Fassung — sie werden beim Druck aktuell gelesen, weshalb ein Nachdruck anders aussehen kann als das Original in den Händen der Eigentümer, während die Zahlen dieselben bleiben (ADR-0005). Die Tabellenstruktur ist demgegenüber nicht pflegbar; sie steht im Programm.
+_Vermeiden_: Briefkopf (meint umgangssprachlich auch den Absender), Template, Textbaustein

@@ -25,6 +25,12 @@ export const beispielStammdaten: GemeinschaftStammdaten = {
     bic: 'SPKHDE2HXXX',
   },
   miteigentumsanteileGesamt: 1000,
+  dokument: {
+    kopfzeile: 'Verwaltet von Vera Brandt, Lindenstraße 7',
+    fusszeile: 'Selbstverwaltung ohne Verwalter — Rückfragen an die verwaltende Person.',
+    anschreibenJahresabrechnung:
+      'anbei erhalten Sie die Abrechnung über das vergangene Wirtschaftsjahr.',
+  },
 }
 
 /**

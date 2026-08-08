@@ -1,0 +1,50 @@
+/**
+ * Wie Zahlen, Tage und Fachbegriffe erscheinen — am Bildschirm wie auf dem
+ * erzeugten Dokument.
+ *
+ * Einmal formuliert und nicht je Ausgabeweg: zwei Fassungen desselben Formats
+ * wären zwei Gelegenheiten, dass derselbe Betrag am Bildschirm anders aussieht
+ * als in dem Brief, den der Eigentümer in der Hand hält.
+ *
+ * Deshalb steht das hier und nicht in der Oberfläche — das Dokument entsteht
+ * auf dem Server und dürfte aus `src/ui` nichts lesen.
+ */
+
+import type { Schluesseltyp } from '../gemeinschaft/begriffe.ts'
+
+/** Die Umlageschlüssel in den Worten, in denen die verwaltende Person sie kennt. */
+export const schluesselwort: Record<Schluesseltyp, string> = {
+  miteigentumsanteil: 'Miteigentumsanteil',
+  wohnflaeche: 'Wohnfläche',
+  einheitenzahl: 'Einheitenzahl',
+  personenzahl: 'Personenzahl',
+  festeAnteile: 'Feste Anteile',
+}
+
+const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
+
+/** Ein Betrag in Cent als Euro-Angabe. */
+export function alsEuro(cent: number): string {
+  return euro.format(cent / 100)
+}
+
+/** `2026-03-14` wird zu `14.03.2026` — ohne Umweg über eine Zeitzone. */
+export function alsTag(datum: string): string {
+  const [jahr, monat, tag] = datum.split('-')
+  return `${tag}.${monat}.${jahr}`
+}
+
+/**
+ * Die Abrechnungsspitze mit dem Wort, das sie meint. Das Vorzeichen allein
+ * genügt nicht: „Nachzahlung" oder „Guthaben" ist die Auskunft, um
+ * derentwillen die Zeile gelesen wird.
+ */
+export function alsAbrechnungsspitze(betragCent: number): string {
+  if (betragCent === 0) return alsEuro(0)
+  return betragCent < 0 ? `${alsEuro(-betragCent)} Nachzahlung` : `${alsEuro(betragCent)} Guthaben`
+}
+
+/** Was eine Fußzeile zusammenzählt. */
+export function summe(betraege: readonly number[]): number {
+  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
+}

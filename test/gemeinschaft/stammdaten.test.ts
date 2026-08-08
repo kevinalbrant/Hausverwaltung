@@ -33,6 +33,26 @@ test('erneutes Pflegen ändert die eine Gemeinschaft, statt eine zweite anzulege
   assert.deepEqual(anwendung.stammdaten()?.anschrift, beispielStammdaten.anschrift)
 })
 
+test('Kopfzeile, Fußzeile und Anschreiben sind pflegbar und bleiben erhalten', () => {
+  const anwendung = frischeAnwendung()
+  anwendung.stammdatenPflegen(beispielStammdaten)
+
+  anwendung.stammdatenPflegen({
+    ...beispielStammdaten,
+    dokument: {
+      kopfzeile: 'Verwaltet von Vera Brandt',
+      fusszeile: 'Rückfragen an vera.brandt@example.org',
+      anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
+    },
+  })
+
+  assert.deepEqual(anwendung.stammdaten()?.dokument, {
+    kopfzeile: 'Verwaltet von Vera Brandt',
+    fusszeile: 'Rückfragen an vera.brandt@example.org',
+    anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
+  })
+})
+
 test('unvollständige Stammdaten werden abgewiesen, statt halb gespeichert zu werden', () => {
   const anwendung = frischeAnwendung()
   const ohneAnschrift = { ...beispielStammdaten, anschrift: undefined }

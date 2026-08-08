@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Jahresabrechnung 2026</title>
+<style>
+
+@page {
+  size: A4;
+  margin: 16mm 16mm 20mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding-bottom: 9mm;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  color: #14181d;
+}
+
+.briefkopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12mm;
+  padding-bottom: 3mm;
+  border-bottom: 0.6pt solid #14181d;
+}
+
+.briefkopf p {
+  margin: 0;
+}
+
+.briefkopf .name {
+  font-weight: 700;
+}
+
+.briefkopf .kopfzeile {
+  margin-top: 1.5mm;
+  color: #5a636e;
+}
+
+.fassungsvermerk {
+  flex: none;
+  padding: 1mm 3mm;
+  border: 0.6pt solid #14181d;
+  border-radius: 1mm;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.empfaenger {
+  margin: 9mm 0 0;
+  font-style: normal;
+}
+
+.empfaenger p {
+  margin: 0;
+}
+
+.empfaenger .name {
+  font-weight: 600;
+}
+
+h1 {
+  margin: 9mm 0 1mm;
+  font-size: 15pt;
+  line-height: 1.2;
+}
+
+.untertitel {
+  margin: 0 0 6mm;
+  color: #5a636e;
+}
+
+.anschreiben {
+  margin-bottom: 8mm;
+  max-width: 150mm;
+}
+
+.anschreiben p {
+  margin: 0 0 3mm;
+}
+
+table {
+  width: 100%;
+  margin: 0 0 7mm;
+  border-collapse: collapse;
+  /* Eine lange Tabelle darf über den Seitenwechsel laufen; zusammengehalten
+     werden nur ihre einzelnen Zeilen und ihre Überschrift (siehe unten). Eine
+     Aufstellung mit acht Einheiten passte sonst auf kein Blatt. */
+  break-inside: auto;
+}
+
+caption {
+  padding-bottom: 2mm;
+  text-align: left;
+  font-size: 11pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+/* Eine kurze Tabelle bleibt beisammen — siehe „ungeteilt". */
+.ungeteilt {
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 1.6mm 2mm;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 0.4pt solid #d4d9df;
+}
+
+thead th {
+  border-bottom: 0.8pt solid #14181d;
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5a636e;
+}
+
+.zahl {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Die Summenzeile steht einmal am Ende und nicht auf jeder Seite: eine
+   Tabellenfußzeile wiederholt der Browser sonst wie den Tabellenkopf, und eine
+   „Summe" über einem halben Dutzend Zeilen behauptete eine Summe, die diese
+   Zeilen nicht ergeben. */
+tfoot {
+  display: table-row-group;
+}
+
+/* Der kräftige Strich trennt die Fußzeile vom Körper und steht deshalb einmal
+   darüber — nicht über jeder ihrer Zeilen. */
+tfoot td {
+  border-top: none;
+  border-bottom: none;
+  font-weight: 700;
+}
+
+tfoot tr:first-child td {
+  border-top: 0.8pt solid #14181d;
+}
+
+.nebenbei {
+  display: block;
+  font-size: 8pt;
+  font-weight: 400;
+  color: #5a636e;
+}
+
+.leer {
+  color: #5a636e;
+}
+
+.hinweis {
+  margin: -4mm 0 8mm;
+  color: #5a636e;
+}
+
+/* Fest am unteren Rand und nicht mitlaufend: so wiederholt der Browser die
+   Leiste beim Drucken auf jeder Seite und trägt die Fassungsnummer durch das
+   ganze Dokument. Der Preis ist, dass sie keinen Platz freihält — deshalb der
+   weiße Grund, damit eine Zeile, die zufällig bis an den unteren Rand des
+   Satzspiegels reicht, dahinter verschwindet, statt sich mit ihr zu
+   verschränken. In den Seitenrand ausweichen kann sie nicht: dort beschneidet
+   der Browser sie. */
+.fussleiste {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-top: 2mm;
+  border-top: 0.4pt solid #d4d9df;
+  font-size: 7.5pt;
+  color: #5a636e;
+}
+
+</style>
+</head>
+<body>
+<header class="briefkopf">
+  <div class="absender">
+    <p class="name">Wohnungseigentümergemeinschaft Lindenstraße 7</p>
+    <p>Lindenstraße 7</p>
+    <p>30159 Hannover</p>
+    <p class="kopfzeile">Verwaltet von Vera Brandt, Lindenstraße 7</p>
+  </div>
+  <p class="fassungsvermerk">Fassung 1</p>
+</header>
+
+<address class="empfaenger">
+  <p class="name">Vera Brandt</p>
+  <p>Lindenstraße 7</p>
+  <p>30159 Hannover</p>
+</address>
+
+<h1>Jahresabrechnung 2026</h1>
+<p class="untertitel">Einzelabrechnung für Vera Brandt — Fassung 1</p>
+
+<section class="anschreiben">
+<p>anbei erhalten Sie die Abrechnung über das vergangene Wirtschaftsjahr.</p>
+</section>
+
+<table>
+<caption>Gesamtaufstellung 2026</caption>
+<thead><tr><th scope="col">Posten</th><th scope="col">Umlageschlüssel</th><th scope="col" class="zahl">Betrag</th></tr></thead>
+<tbody><tr><td>Versicherung</td><td>Miteigentumsanteil</td><td class="zahl">-1.000,00 €</td></tr></tbody>
+<tfoot><tr><td colspan="2">Gesamtsumme der umlagerelevanten Kosten</td><td class="zahl">-1.000,00 €</td></tr></tfoot>
+</table>
+
+<table class="ungeteilt">
+<caption>Ihr Anteil — Wohnung 1, Erdgeschoss links</caption>
+<thead><tr><th scope="col">Posten</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Versicherung</td><td class="zahl">-400,00 €</td></tr></tbody>
+<tfoot><tr><td>Ihre Kosten</td><td class="zahl">-400,00 €</td></tr>
+<tr><td>Ihre Vorschüsse</td><td class="zahl">300,00 €</td></tr>
+<tr><td>Abrechnungsspitze</td><td class="zahl">100,00 € Nachzahlung</td></tr></tfoot>
+</table>
+
+<table class="ungeteilt">
+<caption>Vermögensübersicht zum 31.12.2026</caption>
+<thead><tr><th scope="col">Bankkonto</th><th scope="col" class="zahl">Stand</th></tr></thead>
+<tbody><tr><td>Girokonto Bewirtschaftung<span class="nebenbei">Bewirtschaftung</span></td><td class="zahl">-1.000,00 €</td></tr></tbody>
+<tfoot><tr><td>Vermögen der Gemeinschaft</td><td class="zahl">-1.000,00 €</td></tr></tfoot>
+</table>
+
+<footer class="fussleiste">
+  <span>Jahresabrechnung 2026 · Fassung 1</span>
+  <span>Selbstverwaltung ohne Verwalter — Rückfragen an die verwaltende Person.</span>
+</footer>
+</body>
+</html>

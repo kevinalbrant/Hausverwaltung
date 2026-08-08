@@ -16,6 +16,10 @@ Danach `http://127.0.0.1:4173` im Browser öffnen.
 Die Daten liegen in `hausverwaltung.sqlite` im Projektverzeichnis. **Sicherung ist das Kopieren
 dieser einen Datei.**
 
+Zum Drucken der PDF-Dokumente wird ein bereits installierter Chrome, Chromium oder Edge verwendet
+(siehe `docs/adr/0007-pdf-druck-durch-einen-installierten-browser.md`). Liegt er an keinem der
+üblichen Orte, nennt `HAUSVERWALTUNG_BROWSER` den Pfad zu einem vorhandenen.
+
 ## Entwicklung
 
 ```sh
@@ -33,10 +37,13 @@ TypeScript-Quellen, und SQLite kommt aus `node:sqlite`. Nur die Oberfläche wird
 | `src/gemeinschaft/` | Kontext Gemeinschaft. `anwendung.ts` ist die Anwendungsschnittstelle — Seam A; `begriffe.ts` die Typen der Fachsprache, daneben je Thema ein Modul. |
 | `src/vermietung/`   | Kontext Vermietung (noch ohne Code) — Seam B.                                   |
 | `src/datenbank/`    | SQLite-Zugang und versionierte Migrationen.                                     |
+| `src/dokumente/`    | Die erzeugten Dokumente als HTML samt Satz des Blattes, und der Druck zu PDF.        |
+| `src/darstellung/`  | Wie Beträge, Tage und Fachbegriffe erscheinen — gemeinsam für Bildschirm und Dokument. |
 | `src/server/`       | Dünner HTTP-Adapter ohne fachliche Entscheidungen; startet die Anwendung.        |
 | `src/ui/`           | Oberfläche (React), gebaut von Vite nach `dist/`.                               |
 | `test/`             | Tests, die ausschließlich über die Anwendungsschnittstellen sprechen.            |
 | `test/hilfen/`      | Frische Datenbank je Test und die Aufbau-Bausteine `beispielStammdaten`, `beispielEigentuemer`, `legeAchtEinheitenAn()`. |
+| `test/schnappschuesse/` | Je Dokumenttyp das erzeugte HTML, im Browser ansehbar. Erneuern mit `node --test --test-update-snapshots "test/**/*.test.ts"`. |
 
 Fachliche Begriffe und Kontextgrenzen: `CONTEXT-MAP.md` und die `CONTEXT.md` je Kontext.
 Schema-Änderungen sind immer eine **zusätzliche** Migration in `src/datenbank/migrationen.ts`;

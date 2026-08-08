@@ -5,7 +5,15 @@ import type {
   Jahresabrechnung,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
-import { alsEuro, alsTag, alsZeitpunkt, postenschluessel, schluesselwort, summe } from './anzeige.ts'
+import {
+  alsAbrechnungsspitze,
+  alsEuro,
+  alsTag,
+  alsZeitpunkt,
+  postenschluessel,
+  schluesselwort,
+  summe,
+} from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
@@ -110,6 +118,7 @@ export function JahresabrechnungSeite() {
               setOeffnung(true)
             }}
           />
+          <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
           <Gesamtaufstellung abrechnung={abrechnung} />
           <Einzelabrechnungen abrechnung={abrechnung} />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
@@ -275,6 +284,94 @@ function Fassungsstand(eigenschaften: {
 }
 
 /**
+ * Die Dokumente, die verschickt werden: die Gesamtabrechnung für die eigenen
+ * Unterlagen und je Eigentümer eine Einzelabrechnung.
+ *
+ * Nur aus einer Fassung — solange die Periode offen ist, gibt es keine Nummer,
+ * die ein Empfänger seinem Blatt ansehen könnte, und deshalb auch kein Blatt.
+ * Gezeigt wird die Fassung, die gerade vor einem liegt: so lässt sich auch eine
+ * ältere nachdrucken.
+ *
+ * Als Verweise und nicht als Knöpfe: der Browser holt das PDF, zeigt es an und
+ * legt es ab, wohin die verwaltende Person es haben will. Die Oberfläche muss
+ * es dafür nicht anfassen.
+ */
+function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }) {
+  const { einzelabrechnungen, fassung } = eigenschaften.abrechnung
+  if (fassung === null) return null
+
+  const abfrage = `?jahr=${eigenschaften.jahr}&fassung=${fassung}`
+
+  // Ein Eigentümer, dem zwei Einheiten gehören, bekommt einen Brief und nicht
+  // zwei — die Einzelabrechnung geht an ihn, mit einem Abschnitt je Einheit.
+  const eigentuemer = [
+    ...new Map(
+      einzelabrechnungen.map((eintrag) => [eintrag.einheit.eigentuemer.id, eintrag.einheit.eigentuemer]),
+    ).values(),
+  ]
+
+  return (
+    <div className="karte">
+      <table>
+        <caption>Dokumente zu Fassung {fassung}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Dokument</th>
+            <th scope="col" className="zahl">
+              Ausgabe
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              Gesamtabrechnung {eigenschaften.jahr}
+              <span className="nebenbei">Alle Einheiten nebeneinander — für die eigenen Unterlagen.</span>
+            </td>
+            <td className="zahl">
+              <a
+                className="knopf"
+                href={`/api/dokumente/gesamtabrechnung${abfrage}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                PDF öffnen
+              </a>
+            </td>
+          </tr>
+          {eigentuemer.map((person) => (
+            <tr key={person.id}>
+              <td>
+                Einzelabrechnung für {person.name}
+                <span className="nebenbei">
+                  Ohne die Zahlen der anderen Eigentümer — so, wie sie verschickt wird.
+                </span>
+              </td>
+              <td className="zahl">
+                <a
+                  className="knopf"
+                  href={`/api/dokumente/einzelabrechnung/${person.id}${abfrage}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PDF öffnen
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p className="nebenbei">
+        Kopfzeile, Fußzeile und Anschreiben stammen aus den Stammdaten und werden beim Druck aktuell
+        gelesen. Ein Nachdruck zeigt deshalb dieselben Zahlen wie das Original, aber den heutigen
+        Briefkopf.
+      </p>
+    </div>
+  )
+}
+
+/**
  * Was die Periode gekostet hat, je Kostenart und nach welchem Schlüssel es
  * verteilt wurde.
  *
@@ -418,7 +515,9 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.kostenCent))}</td>
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.vorschuesseCent))}</td>
               <td className="zahl">
-                {alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent))}
+                {alsAbrechnungsspitze(
+                  spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent),
+                )}
               </td>
             </tr>
           </tfoot>
@@ -542,18 +641,6 @@ function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
       </table>
     </div>
   )
-}
-
-/**
- * Die Abrechnungsspitze mit dem Wort, das sie meint. Das Vorzeichen allein
- * genügt nicht: „Nachzahlung" oder „Guthaben" ist die Auskunft, um
- * derentwillen die Zeile gelesen wird.
- */
-function alsAbrechnungsspitze(betragCent: number): string {
-  if (betragCent === 0) return alsEuro(0)
-  return betragCent < 0
-    ? `${alsEuro(-betragCent)} Nachzahlung`
-    : `${alsEuro(betragCent)} Guthaben`
 }
 
 /**

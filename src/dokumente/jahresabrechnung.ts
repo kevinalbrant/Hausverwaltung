@@ -1,0 +1,372 @@
+import { alsAbrechnungsspitze, alsEuro, alsTag, schluesselwort, summe } from '../darstellung/format.ts'
+import {
+  Eingabefehler,
+  type Einzelabrechnung,
+  type GemeinschaftStammdaten,
+  type Gesamtposten,
+  type Jahresabrechnung,
+  type Vermoegensuebersicht,
+} from '../gemeinschaft/begriffe.ts'
+import { blatt, tabelle, type Absender, type Dokument, type Zelle } from './blatt.ts'
+
+/**
+ * Die Dokumente, die die verwaltende Person tatsächlich verschickt: die
+ * Gesamtabrechnung für die eigenen Unterlagen und je Eigentümer eine
+ * Einzelabrechnung.
+ *
+ * Beide entstehen aus einer abgeschlossenen Fassung und tragen deren Nummer.
+ * Aus einer offenen Periode entsteht keines: ein Dokument im Umlauf, dessen
+ * Zahlen sich morgen ändern können, wäre genau das, wogegen die
+ * Fassungsverwaltung gebaut ist (ADR-0005).
+ *
+ * Gerechnet wird hier nichts. Was auf dem Blatt steht, ist die Jahresabrechnung,
+ * die auch am Bildschirm steht — sonst gäbe es zwei Rechnungen, die
+ * voneinander abweichen könnten.
+ */
+
+/** Die Gesamtabrechnung: alle Posten, alle Einheiten, das Vermögen. */
+export function gesamtabrechnung(
+  abrechnung: Jahresabrechnung,
+  stammdaten: GemeinschaftStammdaten | null,
+): Dokument {
+  const grund = grundlage(abrechnung, stammdaten)
+  const titel = `Jahresabrechnung ${grund.jahr}`
+
+  return {
+    titel,
+    dateiname: dateiname([titel, `Fassung ${grund.fassung}`, 'Gesamtabrechnung']),
+    html: blatt({
+      titel,
+      untertitel: `Gesamtabrechnung der Wirtschaftsperiode ${grund.jahr} — Fassung ${grund.fassung}`,
+      fassung: grund.fassung,
+      absender: grund.absender,
+      fusszeile: grund.stammdaten.dokument.fusszeile,
+      abschnitte: [
+        gesamtaufstellung(abrechnung, grund.jahr),
+        einheitenuebersicht(abrechnung, grund.jahr),
+        ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
+      ],
+    }),
+  }
+}
+
+/**
+ * Die Einzelabrechnung eines Eigentümers — ein eigenständiges Blatt, das die
+ * Zahlen der anderen Eigentümer nicht enthält.
+ *
+ * Es geht an den Eigentümer und nicht an die Einheit: wem zwei Wohnungen
+ * gehören, bekommt einen Brief, und darin je Einheit einen Abschnitt. Die
+ * Gesamtaufstellung und die Vermögensübersicht der Gemeinschaft stehen darin,
+ * denn ohne sie ließe sich der eigene Anteil nicht nachrechnen; die
+ * Aufschlüsselung, wer sonst was trägt, steht darin nicht.
+ */
+export function einzelabrechnung(
+  abrechnung: Jahresabrechnung,
+  stammdaten: GemeinschaftStammdaten | null,
+  eigentuemerId: number,
+): Dokument {
+  const grund = grundlage(abrechnung, stammdaten)
+  const eigene = abrechnung.einzelabrechnungen.filter(
+    (eintrag) => eintrag.einheit.eigentuemer.id === eigentuemerId,
+  )
+
+  const erste = eigene[0]
+  if (erste === undefined) {
+    throw new Eingabefehler(
+      `In der Jahresabrechnung ${grund.jahr}, Fassung ${grund.fassung}, gehört keine Einheit dem ` +
+        'Eigentümer mit der Kennung ' +
+        `${eigentuemerId}. Ohne eigene Einheit gibt es nichts abzurechnen.`,
+    )
+  }
+  const eigentuemer = erste.einheit.eigentuemer
+  const titel = `Jahresabrechnung ${grund.jahr}`
+
+  return {
+    titel,
+    dateiname: dateiname([titel, `Fassung ${grund.fassung}`, eigentuemer.name]),
+    html: blatt({
+      titel,
+      untertitel: `Einzelabrechnung für ${eigentuemer.name} — Fassung ${grund.fassung}`,
+      fassung: grund.fassung,
+      absender: grund.absender,
+      empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
+      anschreiben: grund.stammdaten.dokument.anschreibenJahresabrechnung,
+      fusszeile: grund.stammdaten.dokument.fusszeile,
+      abschnitte: [
+        gesamtaufstellung(abrechnung, grund.jahr),
+        ...eigene.map((eintrag) => eigenerAnteil(eintrag)),
+        ...(eigene.length > 1 ? [zusammen(eigene)] : []),
+        ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
+      ],
+    }),
+  }
+}
+
+/**
+ * Was jedes Dokument voraussetzt: erfasste Stammdaten und eine Fassung, deren
+ * Nummer es tragen kann.
+ *
+ * Beides wird hier geprüft und nicht in der Oberfläche — sie ist nicht die
+ * einzige, die drucken lassen kann, und eine zweite Prüfung wäre eine zweite
+ * Gelegenheit, sie zu vergessen.
+ */
+function grundlage(
+  abrechnung: Jahresabrechnung,
+  stammdaten: GemeinschaftStammdaten | null,
+): {
+  readonly jahr: number
+  readonly fassung: number
+  readonly stammdaten: GemeinschaftStammdaten
+  readonly absender: Absender
+} {
+  if (stammdaten === null) {
+    throw new Eingabefehler(
+      'Für ein Dokument fehlen die Stammdaten der Gemeinschaft. Ohne sie hätte das Blatt ' +
+        'keinen Absender — bitte zuerst im Bereich Gemeinschaft erfassen.',
+    )
+  }
+  if (abrechnung.jahr === null) {
+    throw new Eingabefehler(
+      'Noch keine Wirtschaftsperiode angelegt — es gibt nichts, worüber ein Dokument berichten könnte.',
+    )
+  }
+  if (abrechnung.fassung === null) {
+    throw new Eingabefehler(
+      `Die Wirtschaftsperiode ${abrechnung.jahr} ist nicht abgeschlossen. Ein Dokument entsteht ` +
+        'erst aus einer Fassung: was verschickt wird, muss die Nummer des Standes tragen, den ' +
+        'der Empfänger in der Hand hält.',
+    )
+  }
+
+  return {
+    jahr: abrechnung.jahr,
+    fassung: abrechnung.fassung,
+    stammdaten,
+    absender: {
+      name: stammdaten.name,
+      anschrift: stammdaten.anschrift,
+      kopfzeile: stammdaten.dokument.kopfzeile,
+    },
+  }
+}
+
+/**
+ * Was die Periode gekostet hat und wonach es verteilt wurde. Steht auf beiden
+ * Dokumenten: es sind die Kosten der Gemeinschaft und keine Zahl eines
+ * einzelnen Eigentümers.
+ */
+function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
+  const unverteilt = abrechnung.verteiltCent !== abrechnung.kostenCent
+
+  return tabelle({
+    titel: `Gesamtaufstellung ${jahr}`,
+    spalten: [{ kopf: 'Posten' }, { kopf: 'Umlageschlüssel' }, { kopf: 'Betrag', zahl: true }],
+    zeilen: abrechnung.gesamtaufstellung.map((posten) => [
+      { wert: posten.bezeichnung, nebenbei: postenhinweis(posten) },
+      {
+        wert: schluesselwort[posten.schluessel],
+        nebenbei:
+          posten.verteilbar || posten.betragCent === 0
+            ? undefined
+            : 'Kein Gewicht erfasst — dieser Betrag bleibt unverteilt.',
+      },
+      { wert: alsEuro(posten.betragCent) },
+    ]),
+    fuss:
+      abrechnung.gesamtaufstellung.length === 0
+        ? []
+        : [
+            [
+              { wert: 'Gesamtsumme der umlagerelevanten Kosten', spannt: 2 },
+              { wert: alsEuro(abrechnung.kostenCent) },
+            ],
+            ...(unverteilt
+              ? [
+                  [
+                    { wert: 'davon auf die Einheiten verteilt', spannt: 2 },
+                    { wert: alsEuro(abrechnung.verteiltCent) },
+                  ],
+                ]
+              : []),
+          ],
+    leer: 'Keine Kostenart erfasst.',
+  })
+}
+
+/** Der eine Posten ohne Kostenart braucht die Erklärung, warum er dort steht. */
+function postenhinweis(posten: Gesamtposten): string | undefined {
+  return posten.kostenart === null
+    ? 'Umgebucht auf das Rücklagenkonto — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'
+    : undefined
+}
+
+/**
+ * Alle Einheiten nebeneinander: was jede gekostet hat, was für sie gezahlt
+ * wurde und was daraus folgt. Nur auf der Gesamtabrechnung — sie ist das
+ * Blatt, das alles nebeneinanderlegt.
+ */
+function einheitenuebersicht(abrechnung: Jahresabrechnung, jahr: number): string {
+  const eintraege = abrechnung.einzelabrechnungen
+
+  const hinweis =
+    abrechnung.nichtZugeordneteVorschuesseCent === 0
+      ? ''
+      : `\n<p class="hinweis">${alsEuro(abrechnung.nichtZugeordneteVorschuesseCent)} an Vorschüssen stehen in keiner Einzelabrechnung: sie stammen von jemandem, dem keine Einheit gehört.</p>`
+
+  return (
+    gegenueberstellung({
+      titel: `Einzelabrechnungen ${jahr}`,
+      eintraege,
+      mitEigentuemer: true,
+      summenwort: 'Summe',
+      leer: 'Keine Einheit angelegt.',
+    }) + hinweis
+  )
+}
+
+/**
+ * Einheiten nebeneinander: Kosten, Vorschüsse und Abrechnungsspitze je Zeile.
+ *
+ * Dieselbe Tabelle trägt die Gesamtabrechnung — dort alle Einheiten — und die
+ * Einzelabrechnung eines Eigentümers mit mehreren — dort seine. Nur der
+ * Eigentümername unter der Einheit unterscheidet sie: wer sein eigenes Blatt
+ * liest, weiß, wem die Wohnungen gehören.
+ */
+function gegenueberstellung(eigenschaften: {
+  readonly titel: string
+  readonly eintraege: readonly Einzelabrechnung[]
+  readonly mitEigentuemer: boolean
+  readonly summenwort: string
+  readonly leer?: string
+}): string {
+  const { titel, eintraege, mitEigentuemer, summenwort, leer } = eigenschaften
+
+  return tabelle({
+    titel,
+    spalten: [
+      { kopf: 'Einheit' },
+      { kopf: 'Kosten', zahl: true },
+      { kopf: 'Vorschüsse', zahl: true },
+      { kopf: 'Abrechnungsspitze', zahl: true },
+    ],
+    zeilen: eintraege.map((eintrag) => [
+      {
+        wert: eintrag.einheit.bezeichnung,
+        ...(mitEigentuemer ? { nebenbei: eintrag.einheit.eigentuemer.name } : {}),
+      },
+      { wert: alsEuro(eintrag.kostenCent) },
+      { wert: alsEuro(eintrag.vorschuesseCent) },
+      { wert: alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent) },
+    ]),
+    fuss: eintraege.length === 0 ? [] : [summenzeile(summenwort, eintraege)],
+    ...(leer === undefined ? {} : { leer }),
+    // Die eigenen Einheiten sind wenige und bleiben beisammen; die Aufstellung
+    // aller acht auf der Gesamtabrechnung muss umbrechen dürfen.
+    ungeteilt: !mitEigentuemer,
+  })
+}
+
+/**
+ * Was auf eine Einheit entfallen ist, Posten für Posten — und darunter das
+ * Ergebnis, um dessentwillen der Brief geöffnet wird.
+ */
+function eigenerAnteil(eintrag: Einzelabrechnung): string {
+  return tabelle({
+    titel: `Ihr Anteil — ${eintrag.einheit.bezeichnung}`,
+    spalten: [{ kopf: 'Posten' }, { kopf: 'Ihr Anteil', zahl: true }],
+    zeilen: eintrag.anteile.map((anteil) => [
+      { wert: anteil.bezeichnung },
+      { wert: alsEuro(anteil.betragCent) },
+    ]),
+    fuss: [
+      [{ wert: 'Ihre Kosten' }, { wert: alsEuro(eintrag.kostenCent) }],
+      [{ wert: 'Ihre Vorschüsse' }, { wert: alsEuro(eintrag.vorschuesseCent) }],
+      [
+        { wert: 'Abrechnungsspitze' },
+        { wert: alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent) },
+      ],
+    ],
+    leer: 'Keine Kostenart erfasst.',
+    ungeteilt: true,
+  })
+}
+
+/**
+ * Die Zusammenfassung für den, dem mehrere Einheiten gehören: er zahlt einen
+ * Betrag und will wissen, welchen.
+ */
+function zusammen(eigene: readonly Einzelabrechnung[]): string {
+  return gegenueberstellung({
+    titel: 'Ihre Einheiten zusammen',
+    eintraege: eigene,
+    mitEigentuemer: false,
+    summenwort: 'Zusammen',
+  })
+}
+
+/** Dieselbe Fußzeile für jede Aufstellung von Einzelabrechnungen. */
+function summenzeile(wort: string, eintraege: readonly Einzelabrechnung[]): readonly Zelle[] {
+  return [
+    { wert: wort },
+    { wert: alsEuro(summe(eintraege.map((eintrag) => eintrag.kostenCent))) },
+    { wert: alsEuro(summe(eintraege.map((eintrag) => eintrag.vorschuesseCent))) },
+    // Mit Wort und nicht bloß mit Vorzeichen, wie die Zeilen darüber: die
+    // Summenzeile einer Spalte muss sich lesen wie die Spalte.
+    { wert: alsAbrechnungsspitze(summe(eintraege.map((eintrag) => eintrag.abrechnungsspitzeCent))) },
+  ]
+}
+
+/**
+ * Was die Gemeinschaft am Ende der Periode auf ihren Konten hatte. Die
+ * Erhaltungsrücklage steht in der Fußzeile ein zweites Mal — nicht als Abzug,
+ * sondern als Angabe darüber, welcher Teil des Vermögens gebunden ist.
+ */
+function vermoegen(uebersicht: Vermoegensuebersicht): string {
+  return tabelle({
+    titel: `Vermögensübersicht zum ${alsTag(uebersicht.stichtag)}`,
+    spalten: [{ kopf: 'Bankkonto' }, { kopf: 'Stand', zahl: true }],
+    zeilen: uebersicht.bankkonten.map((konto) => [
+      {
+        wert: konto.bezeichnung,
+        nebenbei: konto.zweck === 'erhaltungsruecklage' ? 'Erhaltungsrücklage' : 'Bewirtschaftung',
+      },
+      { wert: alsEuro(konto.standCent) },
+    ]),
+    fuss:
+      uebersicht.bankkonten.length === 0
+        ? []
+        : [
+            [{ wert: 'Vermögen der Gemeinschaft' }, { wert: alsEuro(uebersicht.summeCent) }],
+            ...(uebersicht.erhaltungsruecklageCent === null
+              ? []
+              : [
+                  [
+                    { wert: 'davon Erhaltungsrücklage' },
+                    { wert: alsEuro(uebersicht.erhaltungsruecklageCent) },
+                  ],
+                ]),
+          ],
+    leer: 'Kein Bankkonto angelegt.',
+    ungeteilt: true,
+  })
+}
+
+/**
+ * Ein Dateiname, den jedes Dateisystem annimmt und ein Mensch wiedererkennt.
+ * Er ist ein Vorschlag und keine Kennung — zugeordnet wird über die
+ * Fassungsnummer im Dokument selbst.
+ */
+function dateiname(teile: readonly string[]): string {
+  return teile
+    .join('-')
+    .replaceAll('ä', 'ae')
+    .replaceAll('ö', 'oe')
+    .replaceAll('ü', 'ue')
+    .replaceAll('Ä', 'Ae')
+    .replaceAll('Ö', 'Oe')
+    .replaceAll('Ü', 'Ue')
+    .replaceAll('ß', 'ss')
+    .replaceAll(/[^A-Za-z0-9-]+/g, '-')
+    .replaceAll(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+}

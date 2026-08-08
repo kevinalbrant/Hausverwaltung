@@ -10,11 +10,11 @@ PDFs entstehen aus HTML und CSS, gedruckt durch einen Headless-Browser.
 
 **Blocked by:** 09
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Aus einer abgeschlossenen Fassung ist die Gesamtabrechnung als PDF erzeugbar
-- [ ] Je Eigentümer ist eine Einzelabrechnung als eigenständiges PDF erzeugbar, ohne Zahlen anderer Eigentümer
-- [ ] Jedes PDF trägt die Fassungsnummer sichtbar
-- [ ] Kopfdaten, Fußdaten und Anschreibentext sind als Stammdaten pflegbar und erscheinen im Dokument
-- [ ] Ein Nachdruck einer älteren Fassung liefert die damaligen Zahlen mit den aktuellen Kopf- und Fußdaten
-- [ ] Je Dokumenttyp sichert ein Snapshot des erzeugten HTML ab, dass Beträge, Adressat und Fassungsnummer enthalten sind — nicht als PDF-Bytes geprüft
+- [x] Aus einer abgeschlossenen Fassung ist die Gesamtabrechnung als PDF erzeugbar
+- [x] Je Eigentümer ist eine Einzelabrechnung als eigenständiges PDF erzeugbar, ohne Zahlen anderer Eigentümer
+- [x] Jedes PDF trägt die Fassungsnummer sichtbar
+- [x] Kopfdaten, Fußdaten und Anschreibentext sind als Stammdaten pflegbar und erscheinen im Dokument
+- [x] Ein Nachdruck einer älteren Fassung liefert die damaligen Zahlen mit den aktuellen Kopf- und Fußdaten
+- [x] Je Dokumenttyp sichert ein Snapshot des erzeugten HTML ab, dass Beträge, Adressat und Fassungsnummer enthalten sind — nicht als PDF-Bytes geprüft

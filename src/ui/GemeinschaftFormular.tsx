@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
 import { sendeAnfrage } from './api.ts'
-import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Feld, Textfeld, Zahlenfeld } from './Feld.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 const leer: GemeinschaftStammdaten = {
@@ -10,6 +10,7 @@ const leer: GemeinschaftStammdaten = {
   anschrift: { strasse: '', plz: '', ort: '' },
   bankverbindung: { kreditinstitut: '', iban: '', bic: '' },
   miteigentumsanteileGesamt: 1000,
+  dokument: { kopfzeile: '', fusszeile: '', anschreibenJahresabrechnung: '' },
 }
 
 export function GemeinschaftFormular() {
@@ -59,6 +60,12 @@ export function GemeinschaftFormular() {
       }),
   })
 
+  const dokument = (feld: keyof GemeinschaftStammdaten['dokument']) => ({
+    wert: stammdaten.dokument[feld],
+    aendern: (wert: string) =>
+      setStammdaten({ ...stammdaten, dokument: { ...stammdaten.dokument, [feld]: wert } }),
+  })
+
   const kopf = (
     <Seitenkopf
       titel="Gemeinschaft"
@@ -104,6 +111,21 @@ export function GemeinschaftFormular() {
             beschriftung="Gesamtwert, zu dem sich die Anteile ergänzen sollen"
             wert={gesamt}
             aendern={setGesamt}
+          />
+        </fieldset>
+
+        <fieldset>
+          <legend>Erzeugte Dokumente</legend>
+          <p className="nebenbei">
+            Diese Angaben werden beim Druck aktuell gelesen und gehören nicht zur Fassung: ein
+            Nachdruck zeigt dieselben Zahlen, aber den heutigen Briefkopf.
+          </p>
+          <Feld beschriftung="Kopfzeile" {...dokument('kopfzeile')} />
+          <Textfeld beschriftung="Fußzeile" zeilen={2} {...dokument('fusszeile')} />
+          <Textfeld
+            beschriftung="Anschreiben zur Jahresabrechnung"
+            zeilen={6}
+            {...dokument('anschreibenJahresabrechnung')}
           />
         </fieldset>
 

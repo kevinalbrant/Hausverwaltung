@@ -255,4 +255,19 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 9,
+    name: 'dokumentangaben',
+    sql: `
+      -- Kopfzeile, Fußzeile und Anschreibentext der erzeugten Dokumente. Sie
+      -- stehen an der Gemeinschaft und nicht an der Fassung: die Fassung friert
+      -- die Zahlen ein, nicht das Layout (ADR-0005).
+      --
+      -- Leer als Vorbelegung, weil ein bestehender Bestand sie noch nicht hat
+      -- und ein ausgedachter Briefkopf schlimmer wäre als gar keiner.
+      ALTER TABLE gemeinschaft ADD COLUMN dokument_kopfzeile TEXT NOT NULL DEFAULT '';
+      ALTER TABLE gemeinschaft ADD COLUMN dokument_fusszeile TEXT NOT NULL DEFAULT '';
+      ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_jahresabrechnung TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]
