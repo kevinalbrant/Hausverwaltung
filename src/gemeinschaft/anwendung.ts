@@ -11,6 +11,7 @@ import type {
   EinheitEingabe,
   Einheitenuebersicht,
   GemeinschaftStammdaten,
+  Jahresabrechnung,
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
@@ -21,6 +22,7 @@ import type {
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
+import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
@@ -44,7 +46,11 @@ export {
   type Einheit,
   type EinheitEingabe,
   type Einheitenuebersicht,
+  type Einzelabrechnung,
+  type Einzelanteil,
   type GemeinschaftStammdaten,
+  type Gesamtposten,
+  type Jahresabrechnung,
   type Katalogeintrag,
   type Kostenart,
   type KostenartEingabe,
@@ -53,6 +59,7 @@ export {
   type Personenzahl,
   type Schluesseltyp,
   type UmlageschluesselEingabe,
+  type Vermoegensuebersicht,
   type Verteilungsanteil,
   type Verteilungsposten,
   type Verteilungsuebersicht,
@@ -158,6 +165,13 @@ export type GemeinschaftAnwendung = {
    */
   vorschuesse(jahr?: number): Vorschussuebersicht
 
+  /**
+   * Die Jahresabrechnung einer Periode: Gesamtaufstellung, Einzelabrechnung je
+   * Einheit und Vermögensübersicht. Bei jedem Aufruf neu gerechnet. Ohne Jahr
+   * die jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
+   */
+  jahresabrechnung(jahr?: number): Jahresabrechnung
+
   schliessen(): void
 }
 
@@ -203,6 +217,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschussAendern: (id, eingabe) => vorschuesse.aendern(datenbank, id, eingabe),
     vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
+
+    jahresabrechnung: (jahr) => jahresabrechnung.abrechnung(datenbank, jahr),
 
     schliessen: () => datenbank.close(),
   }

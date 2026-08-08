@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BuchungenSeite } from './BuchungenSeite.tsx'
 import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
+import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
 import { VerteilungSeite } from './VerteilungSeite.tsx'
 import { VorschuesseSeite } from './VorschuesseSeite.tsx'
@@ -14,6 +15,7 @@ const seiten = {
   buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
   verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },
+  jahresabrechnung: { beschriftung: 'Jahresabrechnung', inhalt: JahresabrechnungSeite },
 } as const
 
 type Seite = keyof typeof seiten

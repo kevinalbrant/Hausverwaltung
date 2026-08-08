@@ -10,7 +10,7 @@ import type {
 // deshalb aus den Begriffen, die an nichts hängen und sich mitbauen lassen,
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
 import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
-import { alsEuro } from './anzeige.ts'
+import { alsEuro, schluesselwort, summe } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { GewichteFormular } from './GewichteFormular.tsx'
@@ -22,15 +22,6 @@ type Bearbeitung =
   | { readonly art: 'periode' }
   | { readonly art: 'personenzahlen' }
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
-
-/** Die Schlüssel in den Worten, in denen die verwaltende Person sie kennt. */
-export const schluesselwort: Record<Schluesseltyp, string> = {
-  miteigentumsanteil: 'Miteigentumsanteil',
-  wohnflaeche: 'Wohnfläche',
-  einheitenzahl: 'Einheitenzahl',
-  personenzahl: 'Personenzahl',
-  festeAnteile: 'Feste Anteile',
-}
 
 export function VerteilungSeite() {
   const [uebersicht, setUebersicht] = useState<Verteilungsuebersicht | null>(null)
@@ -417,8 +408,4 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
 function naechstesJahr(uebersicht: Verteilungsuebersicht): number {
   const juengste = uebersicht.jahre[0]
   return juengste === undefined ? new Date().getFullYear() : juengste + 1
-}
-
-function summe(betraege: readonly number[]): number {
-  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
 }

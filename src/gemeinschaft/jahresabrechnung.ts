@@ -1,0 +1,191 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+import { liste as bankkontenliste } from './bankkonten.ts'
+import type {
+  Einheit,
+  Einzelabrechnung,
+  Gesamtposten,
+  Jahresabrechnung,
+  Vermoegensuebersicht,
+  Verteilungsposten,
+  Verteilungsuebersicht,
+  Vorschusszeile,
+} from './begriffe.ts'
+import { verteile } from './verteilung.ts'
+import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
+import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
+import { grenzen } from './wirtschaftsperioden.ts'
+
+/**
+ * Die Jahresabrechnung einer Wirtschaftsperiode: Gesamtaufstellung,
+ * Einzelabrechnung je Einheit und Vermögensübersicht.
+ *
+ * Sie rechnet nichts selbst aus, was anderswo schon gerechnet wird — die
+ * Verteilung kommt aus `verteilungsuebersicht`, die Zahlungen aus
+ * `vorschuesse`, die Kontostände aus `bankkonten`. Das ist die Zusicherung, um
+ * derentwillen dieses Modul so dünn ist: was die Abrechnung zeigt, ist
+ * dasselbe, was die einzelnen Bereiche der Oberfläche zeigen, und nicht eine
+ * zweite Rechnung, die von ihnen abweichen könnte.
+ *
+ * Neu ist hier allein die Gegenüberstellung: die Zusammenfassung der Anteile je
+ * Einheit, die Aufteilung des Vorschusses eines Eigentümers auf dessen
+ * Einheiten und die daraus folgende Abrechnungsspitze.
+ *
+ * Sie wird bei jedem Aufruf neu gerechnet und nirgends gespeichert; sie
+ * einzufrieren ist Sache der Fassung (Ticket 09).
+ *
+ * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere
+ * Abrechnung, die die Oberfläche anzeigen kann, statt eine Fehlermeldung zu
+ * brauchen. Ein unbekanntes Jahr ist ein `Eingabefehler`.
+ */
+export function abrechnung(datenbank: DatabaseSync, jahr?: number): Jahresabrechnung {
+  const verteilung = verteilungsuebersicht(datenbank, jahr)
+
+  if (verteilung.jahr === null) {
+    return {
+      jahr: null,
+      jahre: verteilung.jahre,
+      gesamtaufstellung: [],
+      kostenCent: 0,
+      verteiltCent: 0,
+      einzelabrechnungen: [],
+      vorschuesseCent: 0,
+      nichtZugeordneteVorschuesseCent: 0,
+      vermoegen: null,
+    }
+  }
+
+  const vorschuesse = vorschussuebersicht(datenbank, verteilung.jahr)
+  const kosten = kostenJeEinheit(verteilung)
+  const gezahlt = vorschuesseJeEinheit(verteilung.einheiten, kosten, vorschuesse.jeEigentuemer)
+
+  const einzelabrechnungen = verteilung.einheiten.map((einheit, stelle) =>
+    zuEinzelabrechnung(einheit, stelle, verteilung, gezahlt.jeEinheit.get(einheit.id) ?? 0),
+  )
+
+  return {
+    jahr: verteilung.jahr,
+    jahre: verteilung.jahre,
+    gesamtaufstellung: verteilung.posten.map(zuGesamtposten),
+    kostenCent: verteilung.summeCent,
+    verteiltCent: summe(einzelabrechnungen.map((eintrag) => eintrag.kostenCent)),
+    einzelabrechnungen,
+    vorschuesseCent: vorschuesse.summeCent,
+    nichtZugeordneteVorschuesseCent: gezahlt.nichtZugeordnetCent,
+    vermoegen: vermoegen(datenbank, verteilung.jahr),
+  }
+}
+
+/** Der Posten ohne die Aufschlüsselung, die die Einzelabrechnungen tragen. */
+function zuGesamtposten(posten: Verteilungsposten): Gesamtposten {
+  return {
+    kostenart: posten.kostenart,
+    schluessel: posten.schluessel,
+    betragCent: posten.betragCent,
+    verteilbar: posten.verteilbar,
+  }
+}
+
+function zuEinzelabrechnung(
+  einheit: Einheit,
+  stelle: number,
+  verteilung: Verteilungsuebersicht,
+  vorschuesseCent: number,
+): Einzelabrechnung {
+  const anteile = verteilung.posten.map((posten) => ({
+    kostenart: posten.kostenart,
+    betragCent: posten.anteile[stelle]?.betragCent ?? 0,
+  }))
+  const kostenCent = summe(anteile.map((anteil) => anteil.betragCent))
+
+  return {
+    einheit,
+    anteile,
+    kostenCent,
+    vorschuesseCent,
+    // Kosten sind negativ, Vorschüsse positiv: die Summe ist damit schon die
+    // Differenz, die die Abrechnungsspitze meint.
+    abrechnungsspitzeCent: vorschuesseCent + kostenCent,
+  }
+}
+
+/** Was der Einheit über alle Kostenarten hinweg zugefallen ist. */
+function kostenJeEinheit(verteilung: Verteilungsuebersicht): ReadonlyMap<number, number> {
+  return new Map(
+    verteilung.einheiten.map((einheit, stelle) => [
+      einheit.id,
+      summe(verteilung.posten.map((posten) => posten.anteile[stelle]?.betragCent ?? 0)),
+    ]),
+  )
+}
+
+/**
+ * Teilt die Zahlungen jedes Eigentümers auf dessen Einheiten auf.
+ *
+ * Ein Vorschuss hängt am Eigentümer: wem zwei Wohnungen gehören, überweist
+ * einen Betrag. Die Abrechnungsspitze ist aber die einer Einheit — also muss
+ * die eine Zahlung geteilt werden, und zwar so, dass keine Einheit als
+ * säumig dasteht, für die längst gezahlt wurde.
+ *
+ * Maßstab sind die Kosten, die auf die Einheiten entfallen sind: wonach die
+ * Zahlung verlangt wurde, danach wird sie auch angerechnet. Solange noch nichts
+ * gebucht ist — im Januar der Regelfall —, gibt es dieses Verhältnis nicht;
+ * dann gilt der Miteigentumsanteil, nach dem der Wirtschaftsplan die Vorschüsse
+ * ohnehin bemessen hat.
+ *
+ * Bleibt auch der ohne Gewicht — weil dem Zahlenden keine Einheit gehört —,
+ * wird nichts geraten: der Betrag steht als nicht zugeordnet da.
+ */
+function vorschuesseJeEinheit(
+  einheiten: readonly Einheit[],
+  kosten: ReadonlyMap<number, number>,
+  jeEigentuemer: readonly Vorschusszeile[],
+): { jeEinheit: ReadonlyMap<number, number>; nichtZugeordnetCent: number } {
+  const jeEinheit = new Map<number, number>()
+  let nichtZugeordnetCent = 0
+
+  for (const zeile of jeEigentuemer) {
+    const eigene = einheiten.filter((einheit) => einheit.eigentuemer.id === zeile.eigentuemer.id)
+    // Gewichte sind nie negativ; Kosten sind es. Verteilt wird nach ihrem
+    // Betrag ohne Vorzeichen — solange alle Einheiten des Eigentümers auf
+    // derselben Seite stehen, und das tun sie, sobald überhaupt Kosten
+    // angefallen sind. Eine Einheit, der die Periode unter dem Strich etwas
+    // gutschreibt, ginge hier mit dem Gewicht ihres Guthabens ein statt mit
+    // null; das ist die Ungenauigkeit, die dieser Maßstab kostet.
+    const nachKosten = eigene.map((einheit) => Math.abs(kosten.get(einheit.id) ?? 0))
+    const verteilt =
+      verteile(zeile.summeCent, nachKosten) ??
+      verteile(
+        zeile.summeCent,
+        eigene.map((einheit) => einheit.miteigentumsanteil),
+      )
+
+    if (verteilt === null) {
+      nichtZugeordnetCent += zeile.summeCent
+      continue
+    }
+    eigene.forEach((einheit, stelle) => jeEinheit.set(einheit.id, verteilt[stelle] ?? 0))
+  }
+
+  return { jeEinheit, nichtZugeordnetCent }
+}
+
+/**
+ * Was auf den Konten liegt, gerechnet auf den letzten Tag der Periode. Alle
+ * Konten, auch das der Erhaltungsrücklage: es ist zweckgebunden, aber Vermögen
+ * der Gemeinschaft und gehört in deren Gesamtdarstellung.
+ */
+function vermoegen(datenbank: DatabaseSync, jahr: number): Vermoegensuebersicht {
+  const stichtag = grenzen(jahr)[1]
+  const bankkonten = bankkontenliste(datenbank, stichtag)
+
+  return {
+    stichtag,
+    bankkonten,
+    summeCent: summe(bankkonten.map((konto) => konto.standCent)),
+  }
+}
+
+function summe(betraege: readonly number[]): number {
+  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
+}

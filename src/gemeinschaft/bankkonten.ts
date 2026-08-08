@@ -37,17 +37,23 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BankkontoE
 /**
  * Alle Bankkonten mit ihrem Stand — der Stand als Summe der Buchungen und
  * nicht als fortgeschriebene Zahl, die von ihnen abweichen könnte.
+ *
+ * Mit `stichtag` der Stand an jenem Tag einschließlich: die Jahresabrechnung
+ * einer vergangenen Periode zeigt, was am 31. Dezember da war, und nicht, was
+ * heute da ist. Ohne Stichtag zählen alle Buchungen — der heutige Stand.
  */
-export function liste(datenbank: DatabaseSync): readonly Bankkonto[] {
+export function liste(datenbank: DatabaseSync, stichtag?: string): readonly Bankkonto[] {
   return datenbank
     .prepare(
       `SELECT bankkonto.id, bankkonto.bezeichnung, bankkonto.zweck,
               COALESCE(SUM(buchung.betrag_cent), 0) AS stand_cent
-       FROM bankkonto LEFT JOIN buchung ON buchung.bankkonto_id = bankkonto.id
+       FROM bankkonto
+       LEFT JOIN buchung ON buchung.bankkonto_id = bankkonto.id
+                        AND (? IS NULL OR buchung.datum <= ?)
        GROUP BY bankkonto.id
        ORDER BY bankkonto.id`,
     )
-    .all()
+    .all(stichtag ?? null, stichtag ?? null)
     .map((zeile) => ({
       id: Number(zeile['id']),
       bezeichnung: String(zeile['bezeichnung']),

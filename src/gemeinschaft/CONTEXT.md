@@ -98,6 +98,18 @@ _Vermeiden_: Budget, Plan, Forecast
 Die Gegenüberstellung der tatsächlichen Einnahmen und Ausgaben einer Wirtschaftsperiode und deren Verteilung auf die Einheiten. Reine Ist-Rechnung nach Zufluss und Abfluss — keine periodengerechte Abgrenzung.
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
+**Gesamtaufstellung**:
+Der Teil der Jahresabrechnung, der die umlagerelevanten Kosten der Periode je Kostenart mit ihrem Umlageschlüssel zeigt, dazu deren Gesamtsumme. Was aus der Erhaltungsrücklage bezahlt wurde, steht nicht darin — es ist bereits aufgebracht und erscheint allein in der Vermögensübersicht.
+_Vermeiden_: Gesamtabrechnung, Kostenaufstellung, Gesamtkosten
+
+**Einzelabrechnung**:
+Der Teil der Jahresabrechnung, der einer Einheit gehört: ihre Anteile an jeder Kostenart, die für sie geleisteten Vorschüsse und die daraus folgende Abrechnungsspitze. Je Einheit eine — und nicht je Eigentümer, auch wenn ihm mehrere gehören.
+_Vermeiden_: Einzelaufstellung, Abrechnung des Eigentümers, Teilabrechnung
+
+**Vermögensübersicht**:
+Der Teil der Jahresabrechnung, der die Stände aller Bankkonten der Gemeinschaft zum letzten Tag der Periode zeigt — das Bewirtschaftungskonto wie das der Erhaltungsrücklage. Ein Stichtagswert, nicht der heutige Stand: eine Abrechnung für ein vergangenes Jahr darf nicht zeigen, was inzwischen geschehen ist.
+_Vermeiden_: Vermögensstatus, Kontostände, Bilanz
+
 **Abrechnungsspitze**:
 Die Differenz zwischen den auf eine Einheit verteilten Kosten und den in der Periode tatsächlich geleisteten Vorschüssen. Ergibt Nachzahlung oder Guthaben.
 _Vermeiden_: Saldo, Restbetrag, Differenz

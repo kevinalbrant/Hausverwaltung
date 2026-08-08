@@ -261,7 +261,15 @@ export type Verteilungsanteil = {
   readonly betragCent: number
 }
 
-export type Verteilungsposten = {
+/**
+ * Eine Kostenart in der Aufstellung einer Periode: was auf sie gebucht wurde
+ * und wonach es verteilt wird — ohne die Aufschlüsselung auf die Einheiten.
+ *
+ * Die Gesamtaufstellung der Jahresabrechnung besteht aus diesen Posten; wer
+ * zusätzlich wissen will, was auf jede Einheit entfällt, liest einen
+ * `Verteilungsposten`.
+ */
+export type Gesamtposten = {
   readonly kostenart: Kostenart
   readonly schluessel: Schluesseltyp
   /**
@@ -270,8 +278,6 @@ export type Verteilungsposten = {
    * negativ.
    */
   readonly betragCent: number
-  /** Je Einheit ein Anteil, in der Reihenfolge der Einheiten. */
-  readonly anteile: readonly Verteilungsanteil[]
   /**
    * Ob der Schlüssel überhaupt ein Gewicht hergibt. Ist die Summe der Gewichte
    * null — etwa weil zu einer Verteilung nach Personenzahl noch keine Person
@@ -279,6 +285,11 @@ export type Verteilungsposten = {
    * stillschweigend in einer Aufstellung zu fehlen.
    */
   readonly verteilbar: boolean
+}
+
+export type Verteilungsposten = Gesamtposten & {
+  /** Je Einheit ein Anteil, in der Reihenfolge der Einheiten. */
+  readonly anteile: readonly Verteilungsanteil[]
 }
 
 export type Verteilungsuebersicht = {
@@ -340,6 +351,79 @@ export type Vorschussuebersicht = {
   readonly jeEigentuemer: readonly Vorschusszeile[]
   /** Was in der Periode insgesamt eingegangen ist. */
   readonly summeCent: number
+}
+
+/** Was an einer Kostenart auf eine Einheit entfällt. */
+export type Einzelanteil = {
+  readonly kostenart: Kostenart
+  readonly betragCent: number
+}
+
+/**
+ * Was eine Einheit die Periode gekostet hat, was für sie gezahlt wurde und was
+ * daraus folgt.
+ */
+export type Einzelabrechnung = {
+  readonly einheit: Einheit
+  /** Je Kostenart ein Anteil, in der Reihenfolge der Gesamtaufstellung. */
+  readonly anteile: readonly Einzelanteil[]
+  /** Die Summe der Anteile — vorzeichenbehaftet, Kosten sind negativ. */
+  readonly kostenCent: number
+  /**
+   * Was der Eigentümer dieser Einheit für sie gezahlt hat.
+   *
+   * Ein Vorschuss hängt am Eigentümer und nicht an der Einheit — wem mehrere
+   * gehören, überweist einen Betrag. Er wird deshalb auf seine Einheiten
+   * aufgeteilt, im Verhältnis der Kosten, die auf sie entfallen sind.
+   */
+  readonly vorschuesseCent: number
+  /**
+   * Vorschüsse und Kosten zusammengenommen, aus Sicht der Einheit: negativ
+   * heißt Nachzahlung, positiv Guthaben.
+   */
+  readonly abrechnungsspitzeCent: number
+}
+
+/** Was die Gemeinschaft am Ende der Periode auf ihren Konten hat. */
+export type Vermoegensuebersicht = {
+  /**
+   * Der Tag, auf den die Stände gerechnet sind — der letzte Tag der Periode.
+   * Eine Abrechnung für 2026 zeigt, was am 31.12.2026 da war, und nicht, was
+   * heute da ist.
+   */
+  readonly stichtag: string
+  readonly bankkonten: readonly Bankkonto[]
+  readonly summeCent: number
+}
+
+export type Jahresabrechnung = {
+  /** Die abgerechnete Periode, oder `null`, solange keine angelegt ist. */
+  readonly jahr: number | null
+  /** Alle Perioden, jüngste zuerst — die Auswahl gehört in dieselbe Auskunft. */
+  readonly jahre: readonly number[]
+  /** Je Kostenart ein Posten — auch die, auf die nichts gebucht ist. */
+  readonly gesamtaufstellung: readonly Gesamtposten[]
+  /** Was in der Periode angefallen ist: die Summe der Gesamtaufstellung. */
+  readonly kostenCent: number
+  /**
+   * Was davon auf die Einheiten verteilt wurde. Weicht es von `kostenCent` ab,
+   * blieb mindestens ein Posten unverteilt — und genau diese Abweichung ist die
+   * Nachricht, nicht ein Rechenfehler.
+   */
+  readonly verteiltCent: number
+  /** Je Einheit eine Abrechnung, in der Reihenfolge der Einheiten. */
+  readonly einzelabrechnungen: readonly Einzelabrechnung[]
+  /** Was in der Periode insgesamt an Vorschüssen eingegangen ist. */
+  readonly vorschuesseCent: number
+  /**
+   * Vorschüsse, denen keine Einheit gegenübersteht — gezahlt von jemandem, dem
+   * keine gehört. Sie stehen hier, statt aus der Abrechnung zu verschwinden:
+   * eingegangenes Geld, das niemandem zuzuordnen ist, ist ein Fehler in den
+   * Stammdaten und soll auffallen.
+   */
+  readonly nichtZugeordneteVorschuesseCent: number
+  /** `null`, solange keine Periode angelegt ist — dann gibt es keinen Stichtag. */
+  readonly vermoegen: Vermoegensuebersicht | null
 }
 
 /**

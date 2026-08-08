@@ -224,6 +224,13 @@ async function beantworteApi(
     return
   }
 
+  // Die Jahresabrechnung wird nur gelesen: sie steht nirgends, sondern wird
+  // bei jedem Aufruf aus dem gerechnet, was erfasst ist.
+  if (bereich === 'jahresabrechnung' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, { abrechnung: anwendung.jahresabrechnung(zahl(adresse, 'jahr')) })
+    return
+  }
+
   sendeJson(antwort, 404, { fehler: 'Unbekannter Endpunkt' })
 }
 

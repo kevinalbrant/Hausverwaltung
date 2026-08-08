@@ -172,6 +172,19 @@ table {
   font-size: 0.9rem;
 }
 
+/*
+ * Die Überschrift der Tabelle. Sie steht dort, wo drei Aufstellungen
+ * untereinander stehen und der Seitentitel nicht mehr sagt, welche man gerade
+ * liest — für Vorleseprogramme benennt sie die Tabelle ohnehin.
+ */
+caption {
+  padding: 0.9rem 1rem 0.7rem;
+  border-bottom: 1px solid var(--rand);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+}
+
 thead th {
   padding: 0.6rem 1rem;
   background: var(--grund);

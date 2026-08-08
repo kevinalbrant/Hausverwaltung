@@ -1,6 +1,7 @@
 import type {
   Buchungsuebersicht,
   Einheitenuebersicht,
+  Jahresabrechnung,
   Kostenartenuebersicht,
   Verteilungsuebersicht,
   Vorschussuebersicht,
@@ -29,6 +30,15 @@ export type Verteilungsantwort = {
 /** Was jeder Aufruf rund um die Vorschüsse zurückgibt: den vollständigen Stand. */
 export type Vorschussantwort = {
   readonly uebersicht: Vorschussuebersicht
+}
+
+/**
+ * Die Jahresabrechnung heißt hier nicht `uebersicht`: sie ist keine Aufstellung
+ * dessen, was erfasst wurde, sondern das Ergebnis, um dessentwillen erfasst
+ * wird.
+ */
+export type Jahresabrechnungsantwort = {
+  readonly abrechnung: Jahresabrechnung
 }
 
 /**

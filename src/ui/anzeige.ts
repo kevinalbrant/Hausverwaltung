@@ -1,9 +1,21 @@
 /**
- * Wie Zahlen und Tage am Bildschirm erscheinen.
+ * Wie Zahlen, Tage und Fachbegriffe am Bildschirm erscheinen — und das
+ * Zusammenzählen, das jede Fußzeile braucht.
  *
  * Einmal formuliert und nicht je Seite: zwei Fassungen desselben Formats wären
  * zwei Gelegenheiten, dass derselbe Betrag auf zwei Seiten verschieden aussieht.
  */
+
+import type { Schluesseltyp } from '../gemeinschaft/anwendung.ts'
+
+/** Die Umlageschlüssel in den Worten, in denen die verwaltende Person sie kennt. */
+export const schluesselwort: Record<Schluesseltyp, string> = {
+  miteigentumsanteil: 'Miteigentumsanteil',
+  wohnflaeche: 'Wohnfläche',
+  einheitenzahl: 'Einheitenzahl',
+  personenzahl: 'Personenzahl',
+  festeAnteile: 'Feste Anteile',
+}
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 
@@ -28,4 +40,9 @@ export function heute(): string {
   const jetzt = new Date()
   const zweistellig = (zahl: number): string => String(zahl).padStart(2, '0')
   return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
+}
+
+/** Was eine Fußzeile zusammenzählt. */
+export function summe(betraege: readonly number[]): number {
+  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
 }
