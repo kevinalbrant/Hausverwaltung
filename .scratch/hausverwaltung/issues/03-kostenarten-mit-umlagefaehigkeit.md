@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Kostenarten sind anleg-, umbenenn- und auflistbar
 - [x] Jede Kostenart trägt ein Merkmal „auf Mieter umlagefähig"
