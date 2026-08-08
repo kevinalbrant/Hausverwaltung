@@ -12,6 +12,8 @@ import {
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
   type KostenartEingabe,
+  type Personenzahl,
+  type UmlageschluesselEingabe,
 } from '../gemeinschaft/anwendung.ts'
 
 /**
@@ -154,6 +156,45 @@ async function beantworteApi(
     return
   }
 
+  // Die Verteilung wird immer für ein Jahr gezeigt; es reist als Abfrage mit,
+  // damit eine Änderung dieselbe Periode zurückgibt, die davor zu sehen war.
+  const verteilungsstand = (jahr: number | undefined) => ({
+    uebersicht: anwendung.verteilung(jahr),
+  })
+
+  if (bereich === 'verteilung' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, verteilungsstand(zahl(adresse, 'jahr')))
+    return
+  }
+
+  if (bereich === 'verteilung' && methode === 'POST' && ohneKennung) {
+    const { jahr } = (await liesJson(anfrage)) as { jahr: number }
+    anwendung.wirtschaftsperiodeAnlegen(jahr)
+    sendeJson(antwort, 200, verteilungsstand(jahr))
+    return
+  }
+
+  // Die Kennung ist die Kostenart: der Umlageschlüssel hängt an ihr und an dem
+  // Jahr, das die Abfrage nennt. Fehlt das Jahr, geht das Fehlen als solches
+  // weiter — was eine Wirtschaftsperiode ist, entscheidet die Anwendung.
+  if (bereich === 'verteilung' && methode === 'PUT' && mitKennung) {
+    const jahr = jahrangabe(adresse)
+    anwendung.umlageschluesselFestlegen(
+      jahr,
+      Number(kennung),
+      (await liesJson(anfrage)) as UmlageschluesselEingabe,
+    )
+    sendeJson(antwort, 200, verteilungsstand(jahr))
+    return
+  }
+
+  if (bereich === 'personenzahlen' && methode === 'PUT' && ohneKennung) {
+    const jahr = jahrangabe(adresse)
+    anwendung.personenzahlenFestlegen(jahr, (await liesJson(anfrage)) as readonly Personenzahl[])
+    sendeJson(antwort, 200, verteilungsstand(jahr))
+    return
+  }
+
   sendeJson(antwort, 404, { fehler: 'Unbekannter Endpunkt' })
 }
 
@@ -163,21 +204,33 @@ async function beantworteApi(
  * brauchbar sind, entscheidet die Anwendung.
  */
 function filter(adresse: URL): Buchungsfilter {
-  const text = (name: string): string | undefined => {
-    const wert = adresse.searchParams.get(name)
-    return wert === null || wert === '' ? undefined : wert
-  }
-  const zahl = (name: string): number | undefined => {
-    const wert = text(name)
-    return wert === undefined ? undefined : Number(wert)
-  }
-
   return {
-    von: text('von'),
-    bis: text('bis'),
-    kostenartId: zahl('kostenartId'),
-    bankkontoId: zahl('bankkontoId'),
+    von: text(adresse, 'von'),
+    bis: text(adresse, 'bis'),
+    kostenartId: zahl(adresse, 'kostenartId'),
+    bankkontoId: zahl(adresse, 'bankkontoId'),
   }
+}
+
+/** Eine leere Angabe ist keine Angabe. */
+function text(adresse: URL, name: string): string | undefined {
+  const wert = adresse.searchParams.get(name)
+  return wert === null || wert === '' ? undefined : wert
+}
+
+/** Ob die Zahl brauchbar ist, entscheidet die Anwendung und nicht der Adapter. */
+function zahl(adresse: URL, name: string): number | undefined {
+  const wert = text(adresse, name)
+  return wert === undefined ? undefined : Number(wert)
+}
+
+/**
+ * Das Jahr, für das geschrieben wird. Fehlt es, wird daraus keine Fehlermeldung
+ * des Adapters, sondern eine unbrauchbare Angabe — die Anwendung weist sie ab
+ * und sagt dabei dasselbe, was sie zu jedem anderen unmöglichen Jahr sagt.
+ */
+function jahrangabe(adresse: URL): number {
+  return zahl(adresse, 'jahr') ?? Number.NaN
 }
 
 async function liesJson(anfrage: IncomingMessage): Promise<unknown> {

@@ -75,8 +75,16 @@ Die Liste der Kostenarten, die das Programm zur Auswahl stellt, mit der Vorbeleg
 _Vermeiden_: Kostenartenstamm, Vorlage, Standardkostenarten
 
 **Umlageschlüssel**:
-Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren.
+Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Ohne eigene Festlegung gilt der Miteigentumsanteil — eine fehlende Festlegung ist keine Lücke, sondern der Regelfall.
 _Vermeiden_: Verteilerschlüssel, Verteilung, Quote
+
+**Gewicht**:
+Die Zahl, mit der eine Einheit an einer Verteilung teilnimmt — je nach Umlageschlüssel ihr Miteigentumsanteil, ihre Wohnfläche, eine Eins, ihre Personenzahl oder ein fester Anteil. Ist die Summe aller Gewichte null, wird nicht verteilt; der Betrag bleibt sichtbar unverteilt stehen, statt aus der Aufstellung zu verschwinden.
+_Vermeiden_: Faktor, Quote, Anteil (das ist das Ergebnis, nicht der Maßstab)
+
+**Personenzahl**:
+Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. Ein Datum der **Gemeinschaft**, nicht der Vermietung: sie braucht es für den gleichnamigen Umlageschlüssel und kennt keine Mieter. Je Einheit und Periode erfasst, weil es sich mit den Jahren ändert und eine abgerechnete Periode davon nichts merken darf. Nicht erfasst heißt null und nicht eins — eine geratene Person verteilte Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
+_Vermeiden_: Bewohnerzahl, Kopfzahl, Belegung
 
 **Wirtschaftsperiode**:
 Der Zeitraum, über den abgerechnet wird — das Kalenderjahr. Kann abgeschlossen und mit begründendem Kommentar wieder geöffnet werden.

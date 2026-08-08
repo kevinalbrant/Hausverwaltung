@@ -228,6 +228,12 @@ tfoot td {
   color: var(--schrift-leise);
 }
 
+/* In einer Tabellenzelle steht der Nebensatz unter dem Feld, nicht daneben. */
+td .nebenbei {
+  display: block;
+  margin-top: 0.35rem;
+}
+
 /* ---------- Filterreihe über einer Liste ---------- */
 
 /*

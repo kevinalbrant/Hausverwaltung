@@ -13,11 +13,17 @@ import type {
   GemeinschaftStammdaten,
   KostenartEingabe,
   Kostenartenuebersicht,
+  Personenzahl,
+  UmlageschluesselEingabe,
+  Verteilungsuebersicht,
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
+import * as umlageschluessel from './umlageschluessel.ts'
+import * as verteilungsuebersicht from './verteilungsuebersicht.ts'
+import * as wirtschaftsperioden from './wirtschaftsperioden.ts'
 
 export {
   Eingabefehler,
@@ -40,6 +46,13 @@ export {
   type Kostenart,
   type KostenartEingabe,
   type Kostenartenuebersicht,
+  type Einheitsgewicht,
+  type Personenzahl,
+  type Schluesseltyp,
+  type UmlageschluesselEingabe,
+  type Verteilungsanteil,
+  type Verteilungsposten,
+  type Verteilungsuebersicht,
 } from './begriffe.ts'
 
 /**
@@ -102,6 +115,29 @@ export type GemeinschaftAnwendung = {
    */
   buchungsuebersicht(filter?: Buchungsfilter): Buchungsuebersicht
 
+  /**
+   * Legt eine Wirtschaftsperiode an — ein Kalenderjahr, das sie zugleich
+   * benennt.
+   */
+  wirtschaftsperiodeAnlegen(jahr: number): void
+  /**
+   * Legt fest, wonach die Kosten einer Kostenart in dieser Periode verteilt
+   * werden. Ohne Festlegung gilt der Miteigentumsanteil; die Festlegung wirkt
+   * nur in ihrer eigenen Periode.
+   */
+  umlageschluesselFestlegen(
+    jahr: number,
+    kostenartId: number,
+    eingabe: UmlageschluesselEingabe,
+  ): void
+  /** Ersetzt die Personenzahlen der Periode vollständig. */
+  personenzahlenFestlegen(jahr: number, personenzahlen: readonly Personenzahl[]): void
+  /**
+   * Die Verteilung einer Periode, je Kostenart und je Einheit. Ohne Jahr die
+   * jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
+   */
+  verteilung(jahr?: number): Verteilungsuebersicht
+
   schliessen(): void
 }
 
@@ -135,6 +171,13 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     buchungAendern: (id, eingabe) => buchungen.aendern(datenbank, id, eingabe),
     buchungLoeschen: (id) => buchungen.loeschen(datenbank, id),
     buchungsuebersicht: (filter) => buchungen.uebersicht(datenbank, filter),
+
+    wirtschaftsperiodeAnlegen: (jahr) => wirtschaftsperioden.anlegen(datenbank, jahr),
+    umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>
+      umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
+    personenzahlenFestlegen: (jahr, eingabe) =>
+      wirtschaftsperioden.personenzahlenFestlegen(datenbank, jahr, eingabe),
+    verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
 
     schliessen: () => datenbank.close(),
   }

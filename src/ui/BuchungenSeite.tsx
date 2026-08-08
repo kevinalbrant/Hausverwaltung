@@ -7,6 +7,7 @@ import type {
   BuchungEingabe,
   Buchungsuebersicht,
 } from '../gemeinschaft/anwendung.ts'
+import { alsEuro, alsTag } from './anzeige.ts'
 import { sendeAnfrage, type Buchungsantwort } from './api.ts'
 import { BankkontoFormular, zweckwort } from './BankkontoFormular.tsx'
 import { BuchungFormular } from './BuchungFormular.tsx'
@@ -354,14 +355,3 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
   return bearbeitung.buchung === null ? 'Neue Buchung' : 'Buchung ändern'
 }
 
-const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-
-function alsEuro(cent: number): string {
-  return euro.format(cent / 100)
-}
-
-/** `2026-03-14` wird zu `14.03.2026` — ohne Umweg über eine Zeitzone. */
-function alsTag(datum: string): string {
-  const [jahr, monat, tag] = datum.split('-')
-  return `${tag}.${monat}.${jahr}`
-}

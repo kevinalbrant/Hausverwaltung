@@ -2,6 +2,7 @@ import type {
   Buchungsuebersicht,
   Einheitenuebersicht,
   Kostenartenuebersicht,
+  Verteilungsuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
@@ -17,6 +18,11 @@ export type Kostenartenantwort = {
 /** Was jeder Aufruf rund um die Buchungen zurückgibt: den vollständigen Stand. */
 export type Buchungsantwort = {
   readonly uebersicht: Buchungsuebersicht
+}
+
+/** Was jeder Aufruf rund um die Verteilung zurückgibt: den vollständigen Stand. */
+export type Verteilungsantwort = {
+  readonly uebersicht: Verteilungsuebersicht
 }
 
 /**

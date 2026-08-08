@@ -207,6 +207,95 @@ export type Buchungsuebersicht = {
 }
 
 /**
+ * Wonach die Kosten einer Kostenart auf die Einheiten verteilt werden.
+ *
+ * Die ersten vier Schlüssel rechnen aus einer Eigenschaft der Einheit; `festeAnteile`
+ * ist der Ausweg für Fälle, für die es keine berechenbare Regel gibt.
+ */
+export type Schluesseltyp =
+  | 'miteigentumsanteil'
+  | 'wohnflaeche'
+  | 'einheitenzahl'
+  | 'personenzahl'
+  | 'festeAnteile'
+
+/** Der Schlüssel, der gilt, solange die verwaltende Person nichts anderes sagt. */
+export const schluesselVorbelegung: Schluesseltyp = 'miteigentumsanteil'
+
+export const schluesseltypen: readonly Schluesseltyp[] = [
+  'miteigentumsanteil',
+  'wohnflaeche',
+  'einheitenzahl',
+  'personenzahl',
+  'festeAnteile',
+]
+
+/** Das Gewicht, mit dem eine Einheit an einer Verteilung teilnimmt. */
+export type Einheitsgewicht = {
+  readonly einheitId: number
+  readonly gewicht: number
+}
+
+export type UmlageschluesselEingabe = {
+  readonly typ: Schluesseltyp
+  /**
+   * Nur bei `festeAnteile`: das Gewicht je Einheit. Was hier steht, ersetzt die
+   * bisherigen Anteile vollständig — eine nicht genannte Einheit hat das
+   * Gewicht null. Bei jedem anderen Schlüssel wird die Angabe nicht gebraucht;
+   * sie bleibt aber erhalten, damit ein Hin- und Herwechseln des Typs die
+   * mühsam eingetragenen Anteile nicht verwirft.
+   */
+  readonly festeAnteile?: readonly Einheitsgewicht[]
+}
+
+/** Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. */
+export type Personenzahl = {
+  readonly einheitId: number
+  readonly anzahl: number
+}
+
+/** Was auf eine Einheit entfällt, und das Gewicht, aus dem es folgt. */
+export type Verteilungsanteil = {
+  readonly einheitId: number
+  readonly gewicht: number
+  readonly betragCent: number
+}
+
+export type Verteilungsposten = {
+  readonly kostenart: Kostenart
+  readonly schluessel: Schluesseltyp
+  /**
+   * Was verteilt wird: die Summe der umlagerelevanten Buchungen des Jahres auf
+   * diese Kostenart. Vorzeichenbehaftet wie die Buchungen selbst — Kosten sind
+   * negativ.
+   */
+  readonly betragCent: number
+  /** Je Einheit ein Anteil, in der Reihenfolge der Einheiten. */
+  readonly anteile: readonly Verteilungsanteil[]
+  /**
+   * Ob der Schlüssel überhaupt ein Gewicht hergibt. Ist die Summe der Gewichte
+   * null — etwa weil zu einer Verteilung nach Personenzahl noch keine Person
+   * erfasst ist —, bleibt der Betrag unverteilt und steht sichtbar da, statt
+   * stillschweigend in einer Aufstellung zu fehlen.
+   */
+  readonly verteilbar: boolean
+}
+
+export type Verteilungsuebersicht = {
+  /** Die gezeigte Periode, oder `null`, solange keine angelegt ist. */
+  readonly jahr: number | null
+  /** Alle Perioden, jüngste zuerst — die Auswahl gehört in dieselbe Auskunft. */
+  readonly jahre: readonly number[]
+  /** Die Einheiten in stabiler Reihenfolge: sie ordnen jeden Posten. */
+  readonly einheiten: readonly Einheit[]
+  /** Die erfassten Personenzahlen der Periode; eine fehlende Einheit steht auf null. */
+  readonly personenzahlen: readonly Personenzahl[]
+  /** Jede Kostenart als ein Posten — auch die, auf die nichts gebucht ist. */
+  readonly posten: readonly Verteilungsposten[]
+  readonly summeCent: number
+}
+
+/**
  * Was eine Buchung auf einem Konto dieses Zwecks im Regelfall ist: was die
  * Gemeinschaft bewirtschaftet, wird verteilt; was aus der Erhaltungsrücklage
  * fließt, ist bereits aufgebracht und ginge sonst ein zweites Mal auf die

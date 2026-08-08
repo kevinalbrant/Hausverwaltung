@@ -4,12 +4,14 @@ import { BuchungenSeite } from './BuchungenSeite.tsx'
 import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
+import { VerteilungSeite } from './VerteilungSeite.tsx'
 
 const seiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
   buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
+  verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
 } as const
 
 type Seite = keyof typeof seiten

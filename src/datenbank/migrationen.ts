@@ -104,4 +104,55 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX buchung_datum ON buchung (datum);
     `,
   },
+  {
+    version: 5,
+    name: 'wirtschaftsperioden-und-umlageschluessel',
+    sql: `
+      -- Eine Wirtschaftsperiode ist ein Kalenderjahr und trägt deshalb keine
+      -- eigene Kennung: das Jahr ist ihr Name, und eine zweite Periode
+      -- desselben Jahres gäbe es nicht.
+      CREATE TABLE wirtschaftsperiode (
+        jahr INTEGER PRIMARY KEY CHECK (jahr BETWEEN 1900 AND 2999)
+      );
+
+      -- Der Umlageschlüssel hängt an Kostenart UND Periode und nicht an der
+      -- Kostenart allein. Nur so verändert eine spätere Schlüsseländerung eine
+      -- bereits herausgegebene Abrechnung nicht rückwirkend.
+      --
+      -- Eine fehlende Zeile ist keine Lücke, sondern der Regelfall: dann gilt
+      -- der Miteigentumsanteil. Eine beim Anlegen der Periode geschriebene
+      -- Vorbelegung fehlte jeder Kostenart, die es erst danach gibt.
+      CREATE TABLE umlageschluessel (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
+        typ TEXT NOT NULL CHECK (
+          typ IN ('miteigentumsanteil', 'wohnflaeche', 'einheitenzahl', 'personenzahl', 'festeAnteile')
+        ),
+        PRIMARY KEY (jahr, kostenart_id)
+      );
+
+      -- Die Gewichte des Schlüssels „feste Anteile" — für Fälle, für die es
+      -- keine berechenbare Regel gibt. Eine Einheit ohne Zeile hat das Gewicht
+      -- null und bekommt nichts.
+      CREATE TABLE fester_anteil (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        gewicht INTEGER NOT NULL CHECK (gewicht >= 0),
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+
+      -- Die Personenzahl gehört der Einheit und der Periode, nicht der
+      -- Kostenart: sie ändert sich mit den Jahren, und jede nach Personen
+      -- verteilte Kostenart meint dieselbe Zahl.
+      CREATE TABLE personenzahl (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        anzahl INTEGER NOT NULL CHECK (anzahl >= 0),
+        PRIMARY KEY (jahr, einheit_id)
+      );
+    `,
+  },
 ]
