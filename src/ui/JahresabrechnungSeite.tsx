@@ -13,6 +13,7 @@ import {
   postenschluessel,
   schluesselwort,
   summe,
+  unverteiltWeilOhneGewicht,
 } from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
@@ -416,9 +417,7 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
               <td>
                 {schluesselwort[posten.schluessel]}
                 {!posten.verteilbar && posten.betragCent !== 0 && (
-                  <span className="nebenbei">
-                    Kein Gewicht erfasst — dieser Betrag bleibt unverteilt.
-                  </span>
+                  <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
                 )}
               </td>
               <td className="zahl">{alsEuro(posten.betragCent)}</td>

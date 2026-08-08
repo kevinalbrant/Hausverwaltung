@@ -103,8 +103,16 @@ Der Zeitraum, über den abgerechnet wird — das Kalenderjahr. Kann abgeschlosse
 _Vermeiden_: Geschäftsjahr, Abrechnungsjahr, Periode
 
 **Wirtschaftsplan**:
-Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit.
+Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst wird allein die **geplante Kostenart**; der Vorschuss folgt daraus nach denselben Umlageschlüsseln, die auch die Abrechnung derselben Periode verwendet — nur so bleiben Planung und Abrechnung vergleichbar. Er wird deshalb nicht mitgeschrieben: eine gespeicherte Zahl liefe mit der ersten Schlüsseländerung von der Abrechnung fort. Kein Teil einer **Fassung** — die friert die Zahlen der Abrechnung ein, nicht die Vorausschau, gegen die abgerechnet wurde. Mit dem Abschluss der Periode wird er trotzdem unveränderlich, wie alles andere, was diese Periode betrifft: die Rückstandsanzeige eines abgerechneten Jahres soll sich nicht nachträglich verschieben lassen.
 _Vermeiden_: Budget, Plan, Forecast
+
+**Geplante Kosten**:
+Was für eine Kostenart in einer Wirtschaftsperiode vorgesehen ist. Je Kostenart und Periode erfasst, wie der Umlageschlüssel — und aus demselben Grund: der Plan gilt für sein Jahr und für kein anderes. Ohne Vorzeichen, anders als der Betrag einer **Buchung**: er sagt nicht, wohin Geld fließt, sondern was die Eigentümer aufzubringen haben.
+_Vermeiden_: Planbetrag, Ansatz, Budgetposition
+
+**Rückstand**:
+Was ein Eigentümer, gemessen am Wirtschaftsplan, noch nicht gezahlt hat: die Differenz zwischen seinem geplanten Vorschuss und dem, was von ihm tatsächlich eingegangen ist. Keine Buchung und keine Sollstellung (ADR-0001) — er wird gerechnet, sooft er gefragt wird, und jederzeit während der laufenden Periode. Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging; eine zeitanteilige Fälligkeit setzte einen Zahlungsplan voraus, den es hier nicht gibt. Angezeigt, nicht verfolgt: ein Mahnwesen ist ausdrücklich nicht Teil dieses Systems.
+_Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:
 Die Gegenüberstellung der tatsächlichen Einnahmen und Ausgaben einer Wirtschaftsperiode und deren Verteilung auf die Einheiten. Reine Ist-Rechnung nach Zufluss und Abfluss — keine periodengerechte Abgrenzung.
@@ -156,6 +164,10 @@ _Vermeiden_: Gesamtaufstellung (das ist der Teil), Hausabrechnung, Sammelabrechn
 Das Blatt, das ein Eigentümer bekommt: Anschreiben, Gesamtaufstellung der Gemeinschaft, je eigener Einheit ein Abschnitt und die Vermögensübersicht. Es geht an den **Eigentümer** und nicht an die Einheit — wem mehrere gehören, bekommt einen Brief mit einem Abschnitt je Einheit —, während die **Einzelabrechnung** als Teil der Jahresabrechnung der Einheit gehört. Es enthält keine Zahl eines anderen Eigentümers.
 _Vermeiden_: Eigentümerabrechnung, Abrechnungsschreiben
 
+**Wirtschaftsplan als Dokument**:
+Das Blatt, mit dem der Plan das Haus verlässt: Anschreiben, die geplanten Kosten der Gemeinschaft und je eigener Einheit der Vorschuss, der daraus folgt. Es geht an den **Eigentümer** und nicht an die Einheit, wie die Einzelabrechnung — und enthält keine Zahl eines anderen Eigentümers. Anders als jedes andere Dokument entsteht es aus einer offenen Periode und trägt keine Fassungsnummer: ein Plan wird verschickt, bevor es etwas abzuschließen gäbe, und ein erfundener Vermerk versprach eine Zuordenbarkeit, die es nicht gibt.
+_Vermeiden_: Vorschussbescheid, Hausgeldbescheid, Zahlungsaufforderung
+
 **Kopfzeile, Fußzeile, Anschreiben**:
-Die frei gepflegten Texte eines Dokuments: was neben dem Absender steht, was unter jeder Seite steht und was als Brief über der Einzelabrechnung steht. **Stammdaten** der Gemeinschaft und nicht Teil einer Fassung — sie werden beim Druck aktuell gelesen, weshalb ein Nachdruck anders aussehen kann als das Original in den Händen der Eigentümer, während die Zahlen dieselben bleiben (ADR-0005). Die Tabellenstruktur ist demgegenüber nicht pflegbar; sie steht im Programm.
+Die frei gepflegten Texte eines Dokuments: was neben dem Absender steht, was unter jeder Seite steht und was als Brief über der Einzelabrechnung oder dem Wirtschaftsplan steht — je Dokumentart ein eigenes Anschreiben, denn ein Plan kündigt an und eine Abrechnung berichtet. **Stammdaten** der Gemeinschaft und nicht Teil einer Fassung — sie werden beim Druck aktuell gelesen, weshalb ein Nachdruck anders aussehen kann als das Original in den Händen der Eigentümer, während die Zahlen dieselben bleiben (ADR-0005). Die Tabellenstruktur ist demgegenüber nicht pflegbar; sie steht im Programm.
 _Vermeiden_: Briefkopf (meint umgangssprachlich auch den Absender), Template, Textbaustein

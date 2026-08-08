@@ -13,6 +13,7 @@ import {
   type EinheitEingabe,
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
+  type GeplanteKosten,
   type KostenartEingabe,
   type Personenzahl,
   type UmbuchungEingabe,
@@ -219,6 +220,21 @@ async function beantworteApi(
     return
   }
 
+  // Der Wirtschaftsplan wird wie die Verteilung immer für ein Jahr gezeigt.
+  const planstand = (jahr: number | undefined) => ({ plan: anwendung.wirtschaftsplan(jahr) })
+
+  if (bereich === 'wirtschaftsplan' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, planstand(zahl(adresse, 'jahr')))
+    return
+  }
+
+  if (bereich === 'wirtschaftsplan' && methode === 'PUT' && ohneKennung) {
+    const jahr = jahrangabe(adresse)
+    anwendung.wirtschaftsplanFestlegen(jahr, (await liesJson(anfrage)) as readonly GeplanteKosten[])
+    sendeJson(antwort, 200, planstand(jahr))
+    return
+  }
+
   // Die Vorschüsse werden immer für ein Jahr gezeigt; es reist wie bei der
   // Verteilung als Abfrage mit, damit eine Änderung dieselbe Periode
   // zurückgibt, die davor zu sehen war.
@@ -294,6 +310,14 @@ async function beantworteApi(
         zahl(adresse, 'fassung'),
       ),
     )
+    return
+  }
+
+  // Auch der Wirtschaftsplan geht an den Eigentümer und nicht an die Einheit.
+  // Ohne Fassungsangabe: ein Plan entsteht aus der Periode, nicht aus einem
+  // abgeschlossenen Stand.
+  if (bereich === 'dokumente' && methode === 'GET' && kennung === 'wirtschaftsplan' && rest !== undefined) {
+    await sendePdf(antwort, anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr')))
     return
   }
 

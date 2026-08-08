@@ -270,4 +270,35 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_jahresabrechnung TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    version: 10,
+    name: 'wirtschaftsplan',
+    sql: `
+      -- Was für eine Kostenart in einer Wirtschaftsperiode geplant ist. Der
+      -- Plan hängt an Kostenart UND Periode, aus demselben Grund wie der
+      -- Umlageschlüssel: er gilt für sein Jahr und für kein anderes.
+      --
+      -- Gespeichert wird nur der geplante Betrag und nicht der daraus folgende
+      -- Vorschuss je Einheit. Der wird gerechnet — nach denselben
+      -- Umlageschlüsseln wie die spätere Abrechnung, damit Planung und
+      -- Abrechnung vergleichbar bleiben. Mitgeschrieben liefe er mit der ersten
+      -- Schlüsseländerung von ihr fort.
+      --
+      -- Ohne Vorzeichen, anders als eine Buchung: der Plan sagt nicht, wohin
+      -- Geld fließt, sondern was aufzubringen ist. Der Vorschuss, der daraus
+      -- folgt, hat dieselbe Richtung wie der erfasste Zahlungseingang, und
+      -- beide nebeneinanderzulegen ist der Zweck dieser Tabelle.
+      CREATE TABLE geplante_kosten (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        PRIMARY KEY (jahr, kostenart_id)
+      );
+
+      -- Der Anschreibentext des Wirtschaftsplans. Je Dokumentart ein eigener:
+      -- ein Plan kündigt an, was zu zahlen ist, und sagt damit etwas anderes
+      -- als eine Abrechnung über ein vergangenes Jahr.
+      ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_wirtschaftsplan TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]

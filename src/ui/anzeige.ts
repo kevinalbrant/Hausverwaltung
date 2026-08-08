@@ -11,9 +11,11 @@ import type { Posten } from '../gemeinschaft/anwendung.ts'
 export {
   alsAbrechnungsspitze,
   alsEuro,
+  alsRueckstand,
   alsTag,
   schluesselwort,
   summe,
+  unverteiltWeilOhneGewicht,
 } from '../darstellung/format.ts'
 
 const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })

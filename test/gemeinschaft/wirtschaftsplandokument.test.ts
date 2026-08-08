@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import test from 'node:test'
+
+import { Eingabefehler, type GemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
+import { beispielStammdaten, frischeAnwendung } from '../hilfen/anwendung.ts'
+
+/**
+ * Zwei Eigentümer, drei Einheiten — und einer, dem zwei davon gehören: der
+ * Wirtschaftsplan geht an den Eigentümer und nicht an die Einheit, und der Fall
+ * mit mehreren ist der, an dem das auffällt.
+ *
+ * Die Miteigentumsanteile stehen 400 zu 400 zu 200, damit jeder Betrag im Blatt
+ * im Kopf nachzurechnen ist. Marlenes Name trägt ein Kaufmanns-Und: was aus den
+ * Stammdaten in das Dokument gerät, muss dort als Text ankommen.
+ */
+function aufbau(anwendung: GemeinschaftAnwendung) {
+  anwendung.stammdatenPflegen(beispielStammdaten)
+
+  const vera = anwendung.eigentuemerAnlegen({
+    name: 'Vera Brandt',
+    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+  })
+  const marlene = anwendung.eigentuemerAnlegen({
+    name: 'Kupfer & Kupfer Grundbesitz',
+    anschrift: { strasse: 'Kurze Straße 12', plz: '30159', ort: 'Hannover' },
+  })
+
+  anwendung.einheitAnlegen({
+    bezeichnung: 'Wohnung 1, Erdgeschoss links',
+    miteigentumsanteil: 400,
+    wohnflaecheQuadratdezimeter: 6840,
+    eigentuemerId: vera,
+  })
+  anwendung.einheitAnlegen({
+    bezeichnung: 'Wohnung 2, Erdgeschoss rechts',
+    miteigentumsanteil: 400,
+    wohnflaecheQuadratdezimeter: 7650,
+    eigentuemerId: marlene,
+  })
+  anwendung.einheitAnlegen({
+    bezeichnung: 'Wohnung 3, 1. Obergeschoss links',
+    miteigentumsanteil: 200,
+    wohnflaecheQuadratdezimeter: 5200,
+    eigentuemerId: marlene,
+  })
+
+  const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
+  const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+
+  anwendung.wirtschaftsperiodeAnlegen(2027)
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: versicherung, betragCent: 100000 },
+    { kostenartId: hausreinigung, betragCent: 50000 },
+  ])
+
+  return { vera, marlene, versicherung, hausreinigung }
+}
+
+test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  const dokument = anwendung.wirtschaftsplanDokument(teile.vera, 2027)
+
+  assert.match(dokument.html, /Wirtschaftsplan 2027/)
+  assert.match(dokument.html, /Vera Brandt/)
+  assert.match(dokument.html, /Wohnungseigentümergemeinschaft Lindenstraße 7/)
+  assert.match(dokument.html, /anbei erhalten Sie den Wirtschaftsplan/)
+  // Die geplanten Kosten der Gemeinschaft — ohne sie ließe sich der eigene
+  // Vorschuss nicht nachrechnen.
+  assert.match(dokument.html, /1\.500,00/)
+  // Ihr Anteil: 400 von 1000, also 600 € im Jahr.
+  assert.match(dokument.html, /600,00/)
+})
+
+test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  const dokument = anwendung.wirtschaftsplanDokument(teile.vera, 2027)
+
+  assert.doesNotMatch(dokument.html, /Kupfer/)
+  assert.doesNotMatch(dokument.html, /Erdgeschoss rechts/)
+  assert.doesNotMatch(dokument.html, /Obergeschoss/)
+})
+
+test('wem mehrere Einheiten gehören, bekommt ein Blatt mit einem Abschnitt je Einheit', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  const dokument = anwendung.wirtschaftsplanDokument(teile.marlene, 2027)
+
+  assert.match(dokument.html, /Erdgeschoss rechts/)
+  assert.match(dokument.html, /Obergeschoss links/)
+  // 600 € und 300 € — und die 900 €, die er zusammen aufzubringen hat.
+  assert.match(dokument.html, /600,00/)
+  assert.match(dokument.html, /300,00/)
+  assert.match(dokument.html, /900,00/)
+  // Was aus den Stammdaten kommt, kommt als Text an und nicht als Auszeichnung.
+  assert.match(dokument.html, /Kupfer &amp; Kupfer Grundbesitz/)
+  assert.doesNotMatch(dokument.html, /Kupfer & Kupfer/)
+})
+
+test('der Wirtschaftsplan entsteht auch aus einer offenen Periode', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  // Anders als die Jahresabrechnung: ein Plan ist eine Vorausschau und wird
+  // verschickt, bevor es etwas abzuschließen gäbe.
+  assert.doesNotThrow(() => anwendung.wirtschaftsplanDokument(teile.vera, 2027))
+})
+
+test('ohne Stammdaten der Gemeinschaft entsteht kein Wirtschaftsplan', () => {
+  const anwendung = frischeAnwendung()
+  const vera = anwendung.eigentuemerAnlegen({
+    name: 'Vera Brandt',
+    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+  })
+  anwendung.einheitAnlegen({
+    bezeichnung: 'Wohnung 1',
+    miteigentumsanteil: 1000,
+    wohnflaecheQuadratdezimeter: 6840,
+    eigentuemerId: vera,
+  })
+  anwendung.wirtschaftsperiodeAnlegen(2027)
+
+  assert.throws(
+    () => anwendung.wirtschaftsplanDokument(vera, 2027),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+test('wem keine Einheit gehört, für den entsteht kein Wirtschaftsplan', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const ohneEinheit = anwendung.eigentuemerAnlegen({
+    name: 'Jonas Wittkopp',
+    anschrift: { strasse: 'Wiesenweg 21', plz: '30974', ort: 'Wennigsen' },
+  })
+
+  assert.throws(
+    () => anwendung.wirtschaftsplanDokument(ohneEinheit, 2027),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.throws(
+    () => anwendung.wirtschaftsplanDokument(teile.vera + 10000, 2027),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+test('ohne angelegte Periode entsteht kein Wirtschaftsplan', () => {
+  const anwendung = frischeAnwendung()
+  anwendung.stammdatenPflegen(beispielStammdaten)
+  const vera = anwendung.eigentuemerAnlegen({
+    name: 'Vera Brandt',
+    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+  })
+
+  assert.throws(
+    () => anwendung.wirtschaftsplanDokument(vera),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+/**
+ * Der Schnappschuss des erzeugten HTML — dasselbe Gegengewicht wie bei der
+ * Jahresabrechnung: eine Änderung am Layout wird sichtbar, bevor sie in einem
+ * Brief steht, den acht Eigentümer bekommen.
+ */
+test('der Wirtschaftsplan sieht aus wie festgelegt', (t) => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  t.assert.fileSnapshot(
+    anwendung.wirtschaftsplanDokument(teile.marlene, 2027).html,
+    join(import.meta.dirname, '..', 'schnappschuesse', 'wirtschaftsplan.html'),
+    { serializers: [(wert: unknown) => String(wert)] },
+  )
+})

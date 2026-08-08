@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
 import * as dokumente from '../dokumente/jahresabrechnung.ts'
+import * as plandokumente from '../dokumente/wirtschaftsplan.ts'
 import type { Dokument } from '../dokumente/blatt.ts'
 import * as bankkonten from './bankkonten.ts'
 import type {
@@ -13,6 +14,7 @@ import type {
   EinheitEingabe,
   Einheitenuebersicht,
   GemeinschaftStammdaten,
+  GeplanteKosten,
   Jahresabrechnung,
   KostenartEingabe,
   Kostenartenuebersicht,
@@ -22,6 +24,7 @@ import type {
   Verteilungsuebersicht,
   VorschussEingabe,
   Vorschussuebersicht,
+  Wirtschaftsplan,
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
@@ -34,6 +37,7 @@ import * as umlageschluessel from './umlageschluessel.ts'
 import * as verteilungsuebersicht from './verteilungsuebersicht.ts'
 import * as vorschuesse from './vorschuesse.ts'
 import * as wirtschaftsperioden from './wirtschaftsperioden.ts'
+import * as wirtschaftsplan from './wirtschaftsplan.ts'
 
 export {
   Eingabefehler,
@@ -57,6 +61,7 @@ export {
   type Einzelanteil,
   type Fassungseintrag,
   type GemeinschaftStammdaten,
+  type GeplanteKosten,
   type Gesamtposten,
   type Jahresabrechnung,
   type Katalogeintrag,
@@ -66,7 +71,9 @@ export {
   type Einheitsgewicht,
   type Oeffnung,
   type Personenzahl,
+  type Planvorschuss,
   type Posten,
+  type Rueckstandszeile,
   type Schluesseltyp,
   type Umbuchung,
   type UmbuchungEingabe,
@@ -80,6 +87,7 @@ export {
   type VorschussEingabe,
   type Vorschussuebersicht,
   type Vorschusszeile,
+  type Wirtschaftsplan,
 } from './begriffe.ts'
 
 export type { Dokument } from '../dokumente/blatt.ts'
@@ -182,6 +190,25 @@ export type GemeinschaftAnwendung = {
   verteilung(jahr?: number): Verteilungsuebersicht
 
   /**
+   * Ersetzt die geplanten Kosten der Periode vollständig — je Kostenart ein
+   * Betrag ohne Vorzeichen. Was nicht mitkommt, ist danach nicht geplant.
+   */
+  wirtschaftsplanFestlegen(jahr: number, geplanteKosten: readonly GeplanteKosten[]): void
+  /**
+   * Der Wirtschaftsplan einer Periode: die geplanten Kosten, die daraus nach
+   * den Umlageschlüsseln derselben Periode abgeleiteten Vorschüsse je Einheit
+   * und je Eigentümer die Gegenüberstellung mit seinen Zahlungseingängen.
+   *
+   * Jederzeit abrufbar, auch während der laufenden Periode — das ist der Sinn
+   * der Auskunft. Eine Sollstellung entsteht dabei nicht (ADR-0001): der
+   * Rückstand ist eine Differenz und nichts Gebuchtes.
+   *
+   * Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist ein
+   * `Eingabefehler`.
+   */
+  wirtschaftsplan(jahr?: number): Wirtschaftsplan
+
+  /**
    * Erfasst, was ein Eigentümer tatsächlich gezahlt hat, und gibt die Kennung
    * zurück. In welche Periode der Vorschuss zählt, sagt sein Zahlungsdatum.
    */
@@ -246,6 +273,17 @@ export type GemeinschaftAnwendung = {
    * keine gehört, für den gibt es keines — das ist ein `Eingabefehler`.
    */
   einzelabrechnungDokument(eigentuemerId: number, jahr?: number, fassung?: number): Dokument
+  /**
+   * Der Wirtschaftsplan eines Eigentümers als druckfertiges HTML — die
+   * geplanten Kosten der Gemeinschaft und der Vorschuss, der auf seine
+   * Einheiten entfällt.
+   *
+   * Anders als die Jahresabrechnung entsteht er auch aus einer offenen Periode:
+   * ein Plan wird verschickt, bevor es etwas abzuschließen gäbe. Fehlende
+   * Stammdaten sind ein `Eingabefehler`, und wem keine Einheit gehört, für den
+   * gibt es keinen Plan.
+   */
+  wirtschaftsplanDokument(eigentuemerId: number, jahr?: number): Dokument
 
   schliessen(): void
 }
@@ -292,6 +330,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
       umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
     verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
 
+    wirtschaftsplanFestlegen: (jahr, geplanteKosten) =>
+      wirtschaftsplan.festlegen(datenbank, jahr, geplanteKosten),
+    wirtschaftsplan: (jahr) => wirtschaftsplan.plan(datenbank, jahr),
+
     vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),
     vorschussAendern: (id, eingabe) => vorschuesse.aendern(datenbank, id, eingabe),
     vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
@@ -309,6 +351,12 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     einzelabrechnungDokument: (eigentuemerId, jahr, fassung) =>
       dokumente.einzelabrechnung(
         jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+        stammdaten.lesen(datenbank),
+        eigentuemerId,
+      ),
+    wirtschaftsplanDokument: (eigentuemerId, jahr) =>
+      plandokumente.wirtschaftsplan(
+        wirtschaftsplan.plan(datenbank, jahr),
         stammdaten.lesen(datenbank),
         eigentuemerId,
       ),

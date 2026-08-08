@@ -10,7 +10,12 @@ const leer: GemeinschaftStammdaten = {
   anschrift: { strasse: '', plz: '', ort: '' },
   bankverbindung: { kreditinstitut: '', iban: '', bic: '' },
   miteigentumsanteileGesamt: 1000,
-  dokument: { kopfzeile: '', fusszeile: '', anschreibenJahresabrechnung: '' },
+  dokument: {
+    kopfzeile: '',
+    fusszeile: '',
+    anschreibenJahresabrechnung: '',
+    anschreibenWirtschaftsplan: '',
+  },
 }
 
 export function GemeinschaftFormular() {
@@ -126,6 +131,11 @@ export function GemeinschaftFormular() {
             beschriftung="Anschreiben zur Jahresabrechnung"
             zeilen={6}
             {...dokument('anschreibenJahresabrechnung')}
+          />
+          <Textfeld
+            beschriftung="Anschreiben zum Wirtschaftsplan"
+            zeilen={6}
+            {...dokument('anschreibenWirtschaftsplan')}
           />
         </fieldset>
 

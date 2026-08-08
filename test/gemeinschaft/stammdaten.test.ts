@@ -43,6 +43,7 @@ test('Kopfzeile, Fußzeile und Anschreiben sind pflegbar und bleiben erhalten', 
       kopfzeile: 'Verwaltet von Vera Brandt',
       fusszeile: 'Rückfragen an vera.brandt@example.org',
       anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
+      anschreibenWirtschaftsplan: 'anbei erhalten Sie Ihren Wirtschaftsplan.',
     },
   })
 
@@ -50,6 +51,7 @@ test('Kopfzeile, Fußzeile und Anschreiben sind pflegbar und bleiben erhalten', 
     kopfzeile: 'Verwaltet von Vera Brandt',
     fusszeile: 'Rückfragen an vera.brandt@example.org',
     anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
+    anschreibenWirtschaftsplan: 'anbei erhalten Sie Ihren Wirtschaftsplan.',
   })
 })
 

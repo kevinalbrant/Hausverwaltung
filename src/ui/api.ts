@@ -5,6 +5,7 @@ import type {
   Kostenartenuebersicht,
   Verteilungsuebersicht,
   Vorschussuebersicht,
+  Wirtschaftsplan,
 } from '../gemeinschaft/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
@@ -30,6 +31,11 @@ export type Verteilungsantwort = {
 /** Was jeder Aufruf rund um die Vorschüsse zurückgibt: den vollständigen Stand. */
 export type Vorschussantwort = {
   readonly uebersicht: Vorschussuebersicht
+}
+
+/** Was jeder Aufruf rund um den Wirtschaftsplan zurückgibt: den vollständigen Stand. */
+export type Wirtschaftsplanantwort = {
+  readonly plan: Wirtschaftsplan
 }
 
 /**

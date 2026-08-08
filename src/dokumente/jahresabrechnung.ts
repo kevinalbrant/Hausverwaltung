@@ -1,4 +1,11 @@
-import { alsAbrechnungsspitze, alsEuro, alsTag, schluesselwort, summe } from '../darstellung/format.ts'
+import {
+  alsAbrechnungsspitze,
+  alsEuro,
+  alsTag,
+  schluesselwort,
+  summe,
+  unverteiltWeilOhneGewicht,
+} from '../darstellung/format.ts'
 import {
   Eingabefehler,
   type Einzelabrechnung,
@@ -7,7 +14,16 @@ import {
   type Jahresabrechnung,
   type Vermoegensuebersicht,
 } from '../gemeinschaft/begriffe.ts'
-import { blatt, tabelle, type Absender, type Dokument, type Zelle } from './blatt.ts'
+import {
+  alsAbsender,
+  blatt,
+  dateiname,
+  erfassteStammdaten,
+  tabelle,
+  type Absender,
+  type Dokument,
+  type Zelle,
+} from './blatt.ts'
 
 /**
  * Die Dokumente, die die verwaltende Person tatsächlich verschickt: die
@@ -38,7 +54,7 @@ export function gesamtabrechnung(
     html: blatt({
       titel,
       untertitel: `Gesamtabrechnung der Wirtschaftsperiode ${grund.jahr} — Fassung ${grund.fassung}`,
-      fassung: grund.fassung,
+      vermerk: `Fassung ${grund.fassung}`,
       absender: grund.absender,
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
@@ -87,7 +103,7 @@ export function einzelabrechnung(
     html: blatt({
       titel,
       untertitel: `Einzelabrechnung für ${eigentuemer.name} — Fassung ${grund.fassung}`,
-      fassung: grund.fassung,
+      vermerk: `Fassung ${grund.fassung}`,
       absender: grund.absender,
       empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
       anschreiben: grund.stammdaten.dokument.anschreibenJahresabrechnung,
@@ -119,12 +135,7 @@ function grundlage(
   readonly stammdaten: GemeinschaftStammdaten
   readonly absender: Absender
 } {
-  if (stammdaten === null) {
-    throw new Eingabefehler(
-      'Für ein Dokument fehlen die Stammdaten der Gemeinschaft. Ohne sie hätte das Blatt ' +
-        'keinen Absender — bitte zuerst im Bereich Gemeinschaft erfassen.',
-    )
-  }
+  const erfasst = erfassteStammdaten(stammdaten)
   if (abrechnung.jahr === null) {
     throw new Eingabefehler(
       'Noch keine Wirtschaftsperiode angelegt — es gibt nichts, worüber ein Dokument berichten könnte.',
@@ -141,12 +152,8 @@ function grundlage(
   return {
     jahr: abrechnung.jahr,
     fassung: abrechnung.fassung,
-    stammdaten,
-    absender: {
-      name: stammdaten.name,
-      anschrift: stammdaten.anschrift,
-      kopfzeile: stammdaten.dokument.kopfzeile,
-    },
+    stammdaten: erfasst,
+    absender: alsAbsender(erfasst),
   }
 }
 
@@ -168,7 +175,7 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
         nebenbei:
           posten.verteilbar || posten.betragCent === 0
             ? undefined
-            : 'Kein Gewicht erfasst — dieser Betrag bleibt unverteilt.',
+            : unverteiltWeilOhneGewicht,
       },
       { wert: alsEuro(posten.betragCent) },
     ]),
@@ -349,24 +356,4 @@ function vermoegen(uebersicht: Vermoegensuebersicht): string {
     leer: 'Kein Bankkonto angelegt.',
     ungeteilt: true,
   })
-}
-
-/**
- * Ein Dateiname, den jedes Dateisystem annimmt und ein Mensch wiedererkennt.
- * Er ist ein Vorschlag und keine Kennung — zugeordnet wird über die
- * Fassungsnummer im Dokument selbst.
- */
-function dateiname(teile: readonly string[]): string {
-  return teile
-    .join('-')
-    .replaceAll('ä', 'ae')
-    .replaceAll('ö', 'oe')
-    .replaceAll('ü', 'ue')
-    .replaceAll('Ä', 'Ae')
-    .replaceAll('Ö', 'Oe')
-    .replaceAll('Ü', 'Ue')
-    .replaceAll('ß', 'ss')
-    .replaceAll(/[^A-Za-z0-9-]+/g, '-')
-    .replaceAll(/-+/g, '-')
-    .replace(/^-|-$/g, '')
 }

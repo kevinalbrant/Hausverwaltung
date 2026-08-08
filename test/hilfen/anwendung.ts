@@ -30,6 +30,8 @@ export const beispielStammdaten: GemeinschaftStammdaten = {
     fusszeile: 'Selbstverwaltung ohne Verwalter — Rückfragen an die verwaltende Person.',
     anschreibenJahresabrechnung:
       'anbei erhalten Sie die Abrechnung über das vergangene Wirtschaftsjahr.',
+    anschreibenWirtschaftsplan:
+      'anbei erhalten Sie den Wirtschaftsplan für das kommende Wirtschaftsjahr.',
   },
 }
 

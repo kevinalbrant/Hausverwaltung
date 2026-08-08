@@ -12,7 +12,11 @@
  * „Kupfer & Kupfer" heißt, ist ein Name und kein Markup.
  */
 
-import type { Anschrift } from '../gemeinschaft/begriffe.ts'
+import {
+  Eingabefehler,
+  type Anschrift,
+  type GemeinschaftStammdaten,
+} from '../gemeinschaft/begriffe.ts'
 
 export type Dokument = {
   /** Die Überschrift des Blattes, zugleich der Titel der Seite. */
@@ -137,25 +141,55 @@ export type Empfaenger = {
 }
 
 /**
+ * Die Stammdaten, ohne die kein Dokument entsteht: ein Blatt ohne Absender
+ * ginge aus dem Haus und niemand wüsste, von wem.
+ *
+ * Die Prüfung steht hier und nicht in jeder Dokumentart — sie wäre sonst je Art
+ * eine Gelegenheit, sie zu vergessen, und je Art eine andere Meldung.
+ */
+export function erfassteStammdaten(
+  stammdaten: GemeinschaftStammdaten | null,
+): GemeinschaftStammdaten {
+  if (stammdaten === null) {
+    throw new Eingabefehler(
+      'Für ein Dokument fehlen die Stammdaten der Gemeinschaft. Ohne sie hätte das Blatt ' +
+        'keinen Absender — bitte zuerst im Bereich Gemeinschaft erfassen.',
+    )
+  }
+  return stammdaten
+}
+
+/** Der Absender, wie er über jedem Dokument der Gemeinschaft steht. */
+export function alsAbsender(stammdaten: GemeinschaftStammdaten): Absender {
+  return {
+    name: stammdaten.name,
+    anschrift: stammdaten.anschrift,
+    kopfzeile: stammdaten.dokument.kopfzeile,
+  }
+}
+
+/**
  * Setzt ein Blatt zusammen.
  *
- * Die Fassungsnummer steht zweimal darauf: im Briefkopf und in der Fußleiste,
- * die der Browser auf jede gedruckte Seite wiederholt. Ein Empfänger, der nur
- * ein Blatt aus der Mitte in die Hand nimmt, muss trotzdem erkennen können,
- * welchen Stand er vor sich hat (ADR-0005).
+ * Der `vermerk` steht zweimal darauf: im Briefkopf und in der Fußleiste, die
+ * der Browser auf jede gedruckte Seite wiederholt. Ein Empfänger, der nur ein
+ * Blatt aus der Mitte in die Hand nimmt, muss trotzdem erkennen können, welchen
+ * Stand er vor sich hat — bei der Jahresabrechnung ist das ihre Fassungsnummer
+ * (ADR-0005). Er fehlt, wo es nichts zu unterscheiden gibt: der Wirtschaftsplan
+ * kennt keine Fassungen, und ein erfundener Vermerk versprach eine
+ * Zuordenbarkeit, die es nicht gibt (ADR-0008).
  */
 export function blatt(eigenschaften: {
   readonly titel: string
   readonly untertitel: string
-  readonly fassung: number
+  readonly vermerk?: string
   readonly absender: Absender
   readonly empfaenger?: Empfaenger
   readonly anschreiben?: string
   readonly fusszeile: string
   readonly abschnitte: readonly string[]
 }): string {
-  const { titel, untertitel, fassung, absender, empfaenger, anschreiben, fusszeile } = eigenschaften
-  const fassungsvermerk = `Fassung ${fassung}`
+  const { titel, untertitel, vermerk, absender, empfaenger, anschreiben, fusszeile } = eigenschaften
 
   /**
    * Ein Anschriftenblock. Postleitzahl und Ort stehen in einer Zeile, wie auf
@@ -189,8 +223,7 @@ ${stil}
         ? ''
         : `\n    <p class="kopfzeile">${text(absender.kopfzeile)}</p>`
     }
-  </div>
-  <p class="fassungsvermerk">${text(fassungsvermerk)}</p>
+  </div>${vermerk === undefined ? '' : `\n  <p class="fassungsvermerk">${text(vermerk)}</p>`}
 </header>
 
 ${
@@ -208,12 +241,32 @@ ${anschreiben === undefined || anschreiben.trim() === '' ? '' : `<section class=
 ${eigenschaften.abschnitte.join('\n\n')}
 
 <footer class="fussleiste">
-  <span>${text(`${titel} · ${fassungsvermerk}`)}</span>
+  <span>${text(vermerk === undefined ? titel : `${titel} · ${vermerk}`)}</span>
   ${fusszeile === '' ? '' : `<span>${text(fusszeile)}</span>`}
 </footer>
 </body>
 </html>
 `
+}
+
+/**
+ * Ein Dateiname, den jedes Dateisystem annimmt und ein Mensch wiedererkennt.
+ * Er ist ein Vorschlag und keine Kennung — zugeordnet wird über das, was im
+ * Dokument selbst steht.
+ */
+export function dateiname(teile: readonly string[]): string {
+  return teile
+    .join('-')
+    .replaceAll('ä', 'ae')
+    .replaceAll('ö', 'oe')
+    .replaceAll('ü', 'ue')
+    .replaceAll('Ä', 'Ae')
+    .replaceAll('Ö', 'Oe')
+    .replaceAll('Ü', 'Ue')
+    .replaceAll('ß', 'ss')
+    .replaceAll(/[^A-Za-z0-9-]+/g, '-')
+    .replaceAll(/-+/g, '-')
+    .replace(/^-|-$/g, '')
 }
 
 /**

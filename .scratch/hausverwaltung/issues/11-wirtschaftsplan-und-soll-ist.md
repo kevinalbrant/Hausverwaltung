@@ -8,11 +8,11 @@ Kein Mahnwesen — der Rückstand wird angezeigt, nicht verfolgt.
 
 **Blocked by:** 06, 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Geplante Kosten sind je Kostenart und Wirtschaftsperiode erfass- und änderbar
-- [ ] Der Vorschuss je Einheit wird aus den geplanten Kosten nach den Umlageschlüsseln derselben Periode berechnet
-- [ ] Der Wirtschaftsplan ist je Eigentümer als PDF erzeugbar
-- [ ] Eine Übersicht zeigt je Eigentümer den geplanten Vorschuss, die tatsächlich geleisteten Zahlungen und die Differenz
-- [ ] Die Rückstandsanzeige ist jederzeit während der laufenden Periode abrufbar
-- [ ] Die Summe der Vorschüsse aller Einheiten entspricht exakt der Summe der geplanten Kosten
+- [x] Geplante Kosten sind je Kostenart und Wirtschaftsperiode erfass- und änderbar
+- [x] Der Vorschuss je Einheit wird aus den geplanten Kosten nach den Umlageschlüsseln derselben Periode berechnet
+- [x] Der Wirtschaftsplan ist je Eigentümer als PDF erzeugbar
+- [x] Eine Übersicht zeigt je Eigentümer den geplanten Vorschuss, die tatsächlich geleisteten Zahlungen und die Differenz
+- [x] Die Rückstandsanzeige ist jederzeit während der laufenden Periode abrufbar
+- [x] Die Summe der Vorschüsse aller Einheiten entspricht exakt der Summe der geplanten Kosten

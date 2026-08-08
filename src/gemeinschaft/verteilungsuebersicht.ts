@@ -2,19 +2,15 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import {
-  schluesselVorbelegung,
   zufuehrungErhaltungsruecklage,
   type Einheit,
-  type Posten,
-  type Schluesseltyp,
   type Verteilungsposten,
   type Verteilungsuebersicht,
 } from './begriffe.ts'
 import { uebersicht as einheitenuebersicht } from './einheiten.ts'
-import { liste as kostenartenliste } from './kostenarten.ts'
 import { zufuehrungCent } from './umbuchungen.ts'
-import { gespeicherteAnteile, gespeicherteSchluessel, personenzahlen } from './umlageschluessel.ts'
-import { verteile } from './verteilung.ts'
+import { personenzahlen } from './umlageschluessel.ts'
+import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
 import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
@@ -39,22 +35,17 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   pruefeAngelegt(datenbank, gezeigt)
 
   const erfasstePersonenzahlen = personenzahlen(datenbank, gezeigt)
-  const schluessel = gespeicherteSchluessel(datenbank, gezeigt)
-  const anteile = gespeicherteAnteile(datenbank, gezeigt)
   const betraege = umlagerelevanteBetraege(datenbank, gezeigt)
   const nachEinheit = new Map(
     erfasstePersonenzahlen.map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
   )
 
   const posten = [
-    ...kostenartenliste(datenbank).map((kostenart) =>
-      zuPosten(
-        { kostenart, bezeichnung: kostenart.bezeichnung },
-        schluessel.get(kostenart.id) ?? schluesselVorbelegung,
-        betraege.get(kostenart.id) ?? 0,
-        einheiten,
-        gewichtsquellen(nachEinheit, anteile.get(kostenart.id)),
-      ),
+    ...postenJeKostenart(
+      datenbank,
+      gezeigt,
+      einheiten,
+      (kostenart) => betraege.get(kostenart.id) ?? 0,
     ),
     ...zufuehrungsposten(datenbank, gezeigt, einheiten, nachEinheit),
   ]
@@ -66,24 +57,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
     personenzahlen: erfasstePersonenzahlen,
     posten,
     summeCent: posten.reduce((bisher, eintrag) => bisher + eintrag.betragCent, 0),
-  }
-}
-
-/** Das Gewicht je Einheit — für jeden Schlüsseltyp die Größe, die er meint. */
-type Gewichtsquelle = (einheit: Einheit) => number
-
-function gewichtsquellen(
-  personenzahlen: ReadonlyMap<number, number>,
-  festeAnteile: ReadonlyMap<number, number> | undefined,
-): Record<Schluesseltyp, Gewichtsquelle> {
-  return {
-    miteigentumsanteil: (einheit) => einheit.miteigentumsanteil,
-    wohnflaeche: (einheit) => einheit.wohnflaecheQuadratdezimeter,
-    einheitenzahl: () => 1,
-    // Nicht erfasst heißt null und nicht eins: eine geratene Person verteilte
-    // Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
-    personenzahl: (einheit) => personenzahlen.get(einheit.id) ?? 0,
-    festeAnteile: (einheit) => festeAnteile?.get(einheit.id) ?? 0,
   }
 }
 
@@ -112,7 +85,7 @@ function zufuehrungsposten(
   const zugefuehrt = zufuehrungCent(datenbank, jahr)
 
   return [
-    zuPosten(
+    verteilePosten(
       { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
       // Fest und nicht wählbar: der Umlageschlüssel wird je Kostenart und
       // Periode festgelegt, und dieser Posten hat keine Kostenart.
@@ -120,33 +93,10 @@ function zufuehrungsposten(
       zugefuehrt === 0 ? 0 : -zugefuehrt,
       einheiten,
       // Feste Anteile gibt es hier nicht; die übrigen Quellen stehen bereit,
-      // weil `zuPosten` sich seine nach dem Schlüssel aussucht.
+      // weil `verteilePosten` sich seine nach dem Schlüssel aussucht.
       gewichtsquellen(personenzahlen, undefined),
     ),
   ]
-}
-
-function zuPosten(
-  posten: Posten,
-  schluessel: Schluesseltyp,
-  betragCent: number,
-  einheiten: readonly Einheit[],
-  quellen: Record<Schluesseltyp, Gewichtsquelle>,
-): Verteilungsposten {
-  const gewichte = einheiten.map(quellen[schluessel])
-  const verteilt = verteile(betragCent, gewichte)
-
-  return {
-    ...posten,
-    schluessel,
-    betragCent,
-    anteile: einheiten.map((einheit, stelle) => ({
-      einheitId: einheit.id,
-      gewicht: gewichte[stelle] ?? 0,
-      betragCent: verteilt?.[stelle] ?? 0,
-    })),
-    verteilbar: verteilt !== null,
-  }
 }
 
 /**

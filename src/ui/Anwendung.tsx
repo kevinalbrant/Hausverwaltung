@@ -7,6 +7,7 @@ import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
 import { VerteilungSeite } from './VerteilungSeite.tsx'
 import { VorschuesseSeite } from './VorschuesseSeite.tsx'
+import { WirtschaftsplanSeite } from './WirtschaftsplanSeite.tsx'
 
 const seiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
@@ -14,6 +15,7 @@ const seiten = {
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
   buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
   verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
+  wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },
   jahresabrechnung: { beschriftung: 'Jahresabrechnung', inhalt: JahresabrechnungSeite },
 } as const

@@ -44,6 +44,28 @@ export function alsAbrechnungsspitze(betragCent: number): string {
   return betragCent < 0 ? `${alsEuro(-betragCent)} Nachzahlung` : `${alsEuro(betragCent)} Guthaben`
 }
 
+/**
+ * Der Rückstand als Differenz zwischen geplantem Vorschuss und Zahlungseingang,
+ * mit dem Wort, das sie meint. Wie bei der Abrechnungsspitze genügt das
+ * Vorzeichen nicht: „Rückstand" ist die Auskunft, um derentwillen die Zeile
+ * gelesen wird.
+ */
+export function alsRueckstand(betragCent: number): string {
+  if (betragCent === 0) return alsEuro(0)
+  return betragCent < 0 ? `${alsEuro(-betragCent)} Rückstand` : `${alsEuro(betragCent)} im Voraus`
+}
+
+/**
+ * Was an einem Posten steht, dessen Schlüssel kein Gewicht hergibt.
+ *
+ * Einmal formuliert und nicht je Aufstellung: der Satz steht an vier Stellen —
+ * Verteilung und Wirtschaftsplan, jeweils am Bildschirm und auf dem Blatt —,
+ * und vier Fassungen davon wären vier Gelegenheiten, dass dieselbe Lage
+ * verschieden benannt wird.
+ */
+export const unverteiltWeilOhneGewicht =
+  'Kein Gewicht erfasst — dieser Betrag bleibt unverteilt.'
+
 /** Was eine Fußzeile zusammenzählt. */
 export function summe(betraege: readonly number[]): number {
   return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
