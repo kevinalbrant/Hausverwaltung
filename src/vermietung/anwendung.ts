@@ -1,7 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
-import type { MietverhaeltnisEingabe, Mietverhaeltnisuebersicht } from './begriffe.ts'
+import type {
+  HeizkostenbetragEingabe,
+  Heizkostenuebersicht,
+  Heizkostenziel,
+  MietverhaeltnisEingabe,
+  Mietverhaeltnisuebersicht,
+} from './begriffe.ts'
+import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
@@ -9,7 +16,12 @@ export { Eingabefehler } from '../eingaben/pruefung.ts'
 export type {
   Anschrift,
   Einheit,
+  Einheitsheizkosten,
   Einheitsvermietung,
+  HeizkostenbetragEingabe,
+  Heizkostenuebersicht,
+  Heizkostenzeitraum,
+  Heizkostenziel,
   Mieter,
   Mietverhaeltnis,
   MietverhaeltnisEingabe,
@@ -17,6 +29,7 @@ export type {
   Nutzungszeitraum,
   Periodenmietverhaeltnis,
   Ueberschneidung,
+  VerwaisterHeizkostenbetrag,
 } from './begriffe.ts'
 
 /**
@@ -56,6 +69,31 @@ export type VermietungAnwendung = {
    */
   mietverhaeltnisse(jahr?: number): Mietverhaeltnisuebersicht
 
+  /**
+   * Übernimmt den Heizkostenbetrag, den der Ablesedienst für einen Zeitraum
+   * ausgewiesen hat — oder ersetzt den, der schon dasteht.
+   *
+   * Übernimmt, nicht rechnet: die Heizkostenverordnung wird hier nicht
+   * nachvollzogen. Das Ziel muss ein Zeitraum sein, den die Periode kennt;
+   * alles andere ist ein `Eingabefehler`, weil ein Betrag, den keine
+   * Aufstellung zeigt, als erfasst gälte, ohne es zu sein.
+   */
+  heizkostenbetragErfassen(eingabe: HeizkostenbetragEingabe): void
+  /**
+   * Nimmt den Betrag eines Zeitraums zurück, sodass er wieder als unerfasst
+   * gilt — anders als ein Betrag von null, der eine Angabe ist. Wo nichts
+   * steht, geschieht nichts.
+   */
+  heizkostenbetragEntfernen(jahr: number, ziel: Heizkostenziel): void
+  /**
+   * Die Zeiträume einer Periode je Einheit, jeder mit seinem Betrag, dazu die
+   * Summe je Einheit und für die Periode.
+   *
+   * Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist ein
+   * `Eingabefehler`. Ohne jede angelegte Periode eine leere Auskunft.
+   */
+  heizkosten(jahr?: number): Heizkostenuebersicht
+
   schliessen(): void
 }
 
@@ -77,6 +115,10 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     mietverhaeltnisAendern: (id, eingabe) => mietverhaeltnisse.aendern(datenbank, id, eingabe),
     mietverhaeltnisBeenden: (id, zum) => mietverhaeltnisse.beenden(datenbank, id, zum),
     mietverhaeltnisse: (jahr) => mietverhaeltnisse.uebersicht(datenbank, jahr),
+
+    heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),
+    heizkostenbetragEntfernen: (jahr, ziel) => heizkosten.entfernen(datenbank, jahr, ziel),
+    heizkosten: (jahr) => heizkosten.uebersicht(datenbank, jahr),
 
     schliessen: () => datenbank.close(),
   }

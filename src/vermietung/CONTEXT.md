@@ -43,5 +43,13 @@ Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähige
 _Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
 
 **Heizkostenbetrag**:
-Der für eine Einheit und einen Nutzungszeitraum extern ermittelte Heizkostenanteil. Wird händisch erfasst; das System rechnet die Heizkostenverordnung nicht selbst nach.
+Der für eine Einheit und einen Nutzungszeitraum extern ermittelte Heizkostenanteil, ganzzahlig in Cent und je Wirtschaftsperiode. Wird händisch erfasst; das System rechnet die Heizkostenverordnung nicht selbst nach. Er hängt an genau einer Nutzung: an einem Mietverhältnis oder — für die Tage ohne Mieter — an der Einheit selbst. Kein erfasster Betrag ist etwas anderes als ein Betrag von null: das eine ist eine fehlende Angabe, das andere eine des Ablesedienstes.
 _Vermeiden_: Heizkostenabrechnung (das ist das Dokument des Ablesedienstes), Verbrauch, Zählerstand
+
+**Nutzung**:
+Wem ein Heizkostenbetrag zufällt: einem Mietverhältnis oder — für die Tage ohne Mieter — der Einheit selbst. Im Code `Heizkostenziel`. Der zugehörige `Heizkostenzeitraum` ist bewusst **kein** Nutzungszeitraum: für die Einheit zählt er nur die Tage der Lücken und deckt damit nicht jeden Tag zwischen seinem ersten und seinem letzten.
+_Vermeiden_: Partei, Zuordnung, Bezugsobjekt
+
+**Tage ohne Mietverhältnis**:
+Der Teil einer Wirtschaftsperiode, in dem eine Einheit nicht vermietet war — die Nutzung durch den Eigentümer selbst. Liegt sie in mehreren Lücken, ist sie trotzdem **eine** Nutzung mit einem Betrag: der Ablesedienst weist dem Eigentümer eine Zahl aus und nicht eine je Lücke.
+_Vermeiden_: Leerstand (die Einheit ist meist nicht leer, sondern selbst bewohnt), Eigennutzung

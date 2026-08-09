@@ -381,4 +381,47 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX mietverhaeltnis_einheit ON mietverhaeltnis (einheit_id, beginn);
     `,
   },
+  {
+    version: 13,
+    name: 'heizkostenbetraege',
+    sql: `
+      -- Der Heizkostenanteil, den der Ablesedienst für eine Nutzung einer
+      -- Einheit ausweist — händisch übertragen. Das System rechnet die
+      -- Heizkostenverordnung nicht nach: es gibt hier keine Zähler, keine
+      -- Ablesungen und keine Aufteilung in Grund- und Verbrauchskosten, weil
+      -- der Betrag fertig hereinkommt und woher er stammt gleichgültig ist.
+      --
+      -- Er hängt an genau einem von beidem: an einem Mietverhältnis, dessen
+      -- Nutzungszeitraum in der Periode liegt, oder — für die Tage ohne Mieter
+      -- — an der Einheit selbst. Zwei Spalten und nicht eine mit Sonderwert,
+      -- damit der Fremdschlüssel in beiden Fällen greift; die Bedingung sagt,
+      -- dass immer genau eine von ihnen gesetzt ist.
+      --
+      -- Die Einheit steht nicht neben dem Mietverhältnis: welche vermietet
+      -- ist, weiß dieses selbst, und ein Vertrag, der nachträglich der
+      -- richtigen Wohnung zugeordnet wird, ließe eine zweite Fassung dieser
+      -- Angabe hier stehen.
+      --
+      -- Das Jahr gehört zum Schlüssel: derselbe Mieter bekommt für jede
+      -- Wirtschaftsperiode eine eigene Heizkostenabrechnung.
+      CREATE TABLE heizkostenbetrag (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER REFERENCES mietverhaeltnis (id) ON DELETE CASCADE,
+        einheit_id INTEGER REFERENCES einheit (id),
+        -- Ganzzahlig in Cent, wie jeder Geldbetrag in diesem System, und ohne
+        -- Vorzeichen: ein Heizkostenanteil fällt an, er fließt nicht zurück.
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        CHECK ((mietverhaeltnis_id IS NULL) <> (einheit_id IS NULL))
+      );
+
+      -- Je Periode ein Betrag je Nutzung. Zwei Teilindizes statt eines
+      -- Primärschlüssels über beide Spalten: in SQLite gelten zwei NULL als
+      -- verschieden, und ein gemeinsamer Index ließe denselben Zeitraum
+      -- beliebig oft zu.
+      CREATE UNIQUE INDEX heizkostenbetrag_mietverhaeltnis
+        ON heizkostenbetrag (jahr, mietverhaeltnis_id) WHERE mietverhaeltnis_id IS NOT NULL;
+      CREATE UNIQUE INDEX heizkostenbetrag_einheit
+        ON heizkostenbetrag (jahr, einheit_id) WHERE einheit_id IS NOT NULL;
+    `,
+  },
 ]

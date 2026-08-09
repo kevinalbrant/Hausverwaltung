@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BuchungenSeite } from './BuchungenSeite.tsx'
 import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
+import { HeizkostenSeite } from './HeizkostenSeite.tsx'
 import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
 import { MietverhaeltnisseSeite } from './MietverhaeltnisseSeite.tsx'
@@ -22,6 +23,7 @@ const seiten = {
   // Ab hier der Kontext Vermietung: dieselbe Oberfläche, aber die Abrechnung
   // eines vermietenden Eigentümers gegenüber seinem Mieter (ADR-0002).
   mietverhaeltnisse: { beschriftung: 'Mietverhältnisse', inhalt: MietverhaeltnisseSeite },
+  heizkosten: { beschriftung: 'Heizkosten', inhalt: HeizkostenSeite },
 } as const
 
 type Seite = keyof typeof seiten

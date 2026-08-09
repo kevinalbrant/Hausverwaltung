@@ -147,6 +147,123 @@ export type Ueberschneidung = {
 }
 
 /**
+ * Woran ein Heizkostenbetrag hängt — die eine Nutzung, für die der Ablesedienst
+ * ihn ausgewiesen hat.
+ *
+ * Entweder ein Mietverhältnis oder die Einheit selbst, nie beides: solange
+ * jemand mietet, ist er der Nutzer; für die Tage ohne Mieter ist es der
+ * Eigentümer, und der ist in diesem Kontext niemand außer seiner Einheit.
+ */
+export type Heizkostenziel =
+  | { readonly art: 'mietverhaeltnis'; readonly mietverhaeltnisId: number }
+  | { readonly art: 'einheit'; readonly einheitId: number }
+
+/**
+ * Ein Heizkostenbetrag, wie er erfasst wird: für eine Wirtschaftsperiode und
+ * eine Nutzung darin.
+ *
+ * Das Jahr gehört dazu und folgt nicht aus dem Ziel: ein Mietverhältnis läuft
+ * über den Jahreswechsel, die Heizkostenabrechnung tut es nie.
+ */
+export type HeizkostenbetragEingabe = {
+  readonly jahr: number
+  readonly ziel: Heizkostenziel
+  /**
+   * Der Betrag, ganzzahlig in Cent. Er wird übernommen und nicht nachgerechnet
+   * — woher er stammt, ist dem System gleichgültig.
+   */
+  readonly betragCent: number
+}
+
+/**
+ * Ein Zeitraum einer Periode, für den ein Heizkostenbetrag erfasst werden kann
+ * — und der Betrag, falls er schon erfasst ist.
+ *
+ * Die Aufstellung nennt die Zeiträume und nicht die Beträge: die verwaltende
+ * Person überträgt ein Dokument des Ablesedienstes, und was sie dabei sucht,
+ * ist die Zeile, in die der nächste Betrag gehört.
+ */
+export type Heizkostenzeitraum = {
+  readonly ziel: Heizkostenziel
+  /** Der Mieter des Zeitraums — `null` für die Tage ohne Mietverhältnis. */
+  readonly mieter: Mieter | null
+  /** Der erste Tag als `JJJJ-MM-TT`, einschließlich. */
+  readonly von: string
+  /** Der letzte Tag als `JJJJ-MM-TT`, einschließlich. */
+  readonly bis: string
+  /**
+   * Die Tage, die dieser Nutzung zufallen.
+   *
+   * Für ein Mietverhältnis die Tage seines Nutzungszeitraums. Für die Einheit
+   * die Tage ohne Mieter — liegen sie in mehreren Lücken, ist das ihre Summe
+   * und damit weniger als der Abstand von `von` bis `bis`: der Eigentümer ist
+   * über das Jahr ein Nutzer, und der Ablesedienst weist ihm einen Betrag aus
+   * und nicht einen je Lücke.
+   */
+  readonly tage: number
+  /** Der erfasste Betrag in Cent, oder `null`, solange keiner erfasst ist. */
+  readonly betragCent: number | null
+}
+
+/** Die Heizkostenbeträge einer Einheit in einer Periode. */
+export type Einheitsheizkosten = {
+  readonly einheit: Einheit
+  /** Die Zeiträume der Periode, nach ihrem ersten Tag geordnet. */
+  readonly zeitraeume: readonly Heizkostenzeitraum[]
+  /** Was für diese Einheit erfasst ist. Noch nicht Erfasstes zählt als nichts. */
+  readonly summeCent: number
+}
+
+/**
+ * Ein erfasster Betrag, dessen Zeitraum es in der Periode nicht mehr gibt.
+ *
+ * Er entsteht, wenn ein Mietverhältnis nachträglich aus dem Jahr wandert oder
+ * ein neues die letzte Lücke einer Einheit schließt. Wie eine Überschneidung
+ * wird er angezeigt und nicht stillschweigend verworfen: es ist Geld, das
+ * jemand erfasst hat, und es aus der Aufstellung verschwinden zu lassen wäre
+ * genau der Fehler, den niemand mehr fände.
+ */
+export type VerwaisterHeizkostenbetrag = {
+  readonly ziel: Heizkostenziel
+  readonly betragCent: number
+}
+
+/**
+ * Die Heizkostenbeträge einer Wirtschaftsperiode, je Einheit.
+ *
+ * Wie die Mietverhältnisaufstellung: ohne Jahresangabe die jüngste Periode,
+ * ohne jede Periode eine leere Auskunft.
+ */
+export type Heizkostenuebersicht = {
+  /** Die gezeigte Periode, oder `null`, solange keine angelegt ist. */
+  readonly jahr: number | null
+  /** Alle Perioden, jüngste zuerst. */
+  readonly jahre: readonly number[]
+  /** Jede Einheit eine Zeile, in stabiler Reihenfolge — auch die unvermietete. */
+  readonly jeEinheit: readonly Einheitsheizkosten[]
+  /**
+   * Was in der Periode insgesamt erfasst ist — die Zahl, die sich mit der
+   * Gesamtsumme des Ablesedienstes vergleichen lässt. Das ist der eine Griff,
+   * mit dem ein Übertragungsfehler auffällt.
+   */
+  readonly summeCent: number
+  /**
+   * Wie viele Zeiträume noch keinen Betrag tragen.
+   *
+   * Sie steht neben der Summe, weil die Summe sie sonst verschwiege: ein
+   * fehlender Betrag und ein Betrag von null ergeben dieselbe Summe, und wer
+   * sie mit dem Dokument des Ablesedienstes vergleicht, soll den Unterschied
+   * sehen.
+   */
+  readonly offeneZeitraeume: number
+  /**
+   * Beträge, deren Zeitraum es in dieser Periode nicht mehr gibt. Sie gehen in
+   * keine Summe ein — sie sind das, was zu berichtigen ist.
+   */
+  readonly verwaisteBetraege: readonly VerwaisterHeizkostenbetrag[]
+}
+
+/**
  * Die Mietverhältnisse einer Wirtschaftsperiode, je Einheit.
  *
  * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere Auskunft,

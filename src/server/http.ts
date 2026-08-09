@@ -22,6 +22,8 @@ import {
   type VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import type {
+  HeizkostenbetragEingabe,
+  Heizkostenziel,
   MietverhaeltnisEingabe,
   VermietungAnwendung,
 } from '../vermietung/anwendung.ts'
@@ -348,6 +350,35 @@ async function beantworteApi(
     const { ende } = (await liesJson(anfrage)) as { ende: string }
     vermietung.mietverhaeltnisBeenden(Number(kennung), ende)
     sendeJson(antwort, 200, vermietungsstand())
+    return
+  }
+
+  // Die Heizkostenbeträge hängen an denselben Perioden wie die
+  // Mietverhältnisse und werden wie sie immer für ein Jahr gezeigt.
+  const heizkostenstand = () => ({ uebersicht: vermietung.heizkosten(zahl(adresse, 'jahr')) })
+
+  if (bereich === 'heizkosten' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, heizkostenstand())
+    return
+  }
+
+  // Ein Pfad für Erfassen und Ändern: welcher Zeitraum gemeint ist, steht im
+  // Ziel und nicht in einer Kennung — ein Betrag ohne Ziel gäbe es nicht.
+  //
+  // Die Periode kommt aus der Abfrage und nicht aus dem Körper, wie überall
+  // sonst: sonst könnte geschrieben werden, was danach nicht zurückkommt, und
+  // die Anzeige zeigte die Änderung als verloren an.
+  if (bereich === 'heizkosten' && methode === 'PUT' && ohneKennung) {
+    const { ziel, betragCent } = (await liesJson(anfrage)) as HeizkostenbetragEingabe
+    vermietung.heizkostenbetragErfassen({ jahr: jahrangabe(adresse), ziel, betragCent })
+    sendeJson(antwort, 200, heizkostenstand())
+    return
+  }
+
+  if (bereich === 'heizkosten' && methode === 'DELETE' && ohneKennung) {
+    const { ziel } = (await liesJson(anfrage)) as { ziel: Heizkostenziel }
+    vermietung.heizkostenbetragEntfernen(jahrangabe(adresse), ziel)
+    sendeJson(antwort, 200, heizkostenstand())
     return
   }
 

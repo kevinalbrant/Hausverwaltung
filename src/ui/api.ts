@@ -7,7 +7,7 @@ import type {
   Vorschussuebersicht,
   Wirtschaftsplan,
 } from '../gemeinschaft/anwendung.ts'
-import type { Mietverhaeltnisuebersicht } from '../vermietung/anwendung.ts'
+import type { Heizkostenuebersicht, Mietverhaeltnisuebersicht } from '../vermietung/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
 export type Uebersichtsantwort = {
@@ -41,6 +41,11 @@ export type Vorschussantwort = {
  */
 export type Mietverhaeltnisantwort = {
   readonly uebersicht: Mietverhaeltnisuebersicht
+}
+
+/** Was jeder Aufruf rund um die Heizkostenbeträge zurückgibt: den vollständigen Stand. */
+export type Heizkostenantwort = {
+  readonly uebersicht: Heizkostenuebersicht
 }
 
 /** Was jeder Aufruf rund um den Wirtschaftsplan zurückgibt: den vollständigen Stand. */

@@ -17,6 +17,7 @@ import type {
   Periodenmietverhaeltnis,
   Ueberschneidung,
 } from './begriffe.ts'
+import { tage } from './kalender.ts'
 
 /**
  * Die Mietverhältnisse der Einheiten — der Bestand, auf dem jede
@@ -159,20 +160,6 @@ function inPeriode(
 
 function nutzungszeitraum(von: string, bis: string): Nutzungszeitraum {
   return { von, bis, tage: tage(von, bis) }
-}
-
-const einTagInMillisekunden = 24 * 60 * 60 * 1000
-
-/**
- * Die Zahl der Tage von einem Tag bis zum anderen, beide mitgezählt.
- *
- * Gerechnet in UTC und nicht in der Zeitzone des Rechners: dort verschiebt die
- * Sommerzeit zweimal im Jahr einen Tag um eine Stunde, und die Division ergäbe
- * dann 30,96 Tage statt 31.
- */
-function tage(von: string, bis: string): number {
-  const abstand = Date.parse(`${bis}T00:00:00Z`) - Date.parse(`${von}T00:00:00Z`)
-  return Math.round(abstand / einTagInMillisekunden) + 1
 }
 
 /**
