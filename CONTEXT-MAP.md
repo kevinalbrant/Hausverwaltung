@@ -13,8 +13,11 @@ Gesetzliche Regeln (WEG, HeizkostenV, BetrKV) sind im Modell **Voreinstellungen,
 - [Gemeinschaft](./src/gemeinschaft/CONTEXT.md) — führt das Geld der Gemeinschaft, verteilt die Kosten auf die Einheiten und rechnet gegenüber den Eigentümern ab
 - [Vermietung](./src/vermietung/CONTEXT.md) — rechnet für vermietende Eigentümer die umlagefähigen Kosten gegenüber deren Mietern ab
 
+Daneben steht, was keinem der beiden gehört: `src/eingaben/` prüft die Form einer Eingabe und trägt den `Eingabefehler`, mit dem beide eine unbrauchbare Angabe abweisen. `src/datenbank/`, `src/dokumente/`, `src/darstellung/`, `src/server/` und `src/ui/` bedienen ebenfalls beide Kontexte.
+
 ## Beziehungen
 
 - **Gemeinschaft → Vermietung**: einseitig. Die Vermietung liest je Einheit und Wirtschaftsperiode die verteilten Kosten samt Kostenart und deren Umlagefähigkeit auf Mieter. Sie schreibt nichts zurück, und die Gemeinschaft kennt weder Mieter noch Mietverhältnisse.
+- **Die Grenze ist ein Modul**: `src/gemeinschaft/leseschnittstelle.ts`. Was dort nicht steht, fließt nicht hinüber — und weil es ein benanntes Modul ist statt verstreuter Importe, ist der Durchgriff so umständlich, wie ADR-0002 ihn haben will.
 - **Gemeinsame Begriffe**: `Einheit` und `Wirtschaftsperiode` werden von beiden Kontexten referenziert und gehören der Gemeinschaft.
 - **Verteilung ist kaskadiert**: die Gemeinschaft verteilt auf die Einheit, die Vermietung reicht den Einheitsbetrag an den Mieter weiter. Die Vermietung greift nie direkt auf Gesamtsummen zu.

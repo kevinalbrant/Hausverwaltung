@@ -21,14 +21,22 @@ import {
   type UmlageschluesselEingabe,
   type VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
+import type {
+  MietverhaeltnisEingabe,
+  VermietungAnwendung,
+} from '../vermietung/anwendung.ts'
 
 /**
  * Die HTTP-Schicht ist ein dünner Adapter: sie nimmt entgegen, ruft die
  * Anwendungsschnittstelle auf, gibt zurück. Sie trifft keine fachlichen
  * Entscheidungen und rechnet nichts.
+ *
+ * Sie kennt beide Kontexte und hält sie auseinander: ein Pfad führt entweder
+ * zur Gemeinschaft oder zur Vermietung, nie zu beiden (ADR-0002).
  */
 export function erzeugeServer(
   anwendung: GemeinschaftAnwendung,
+  vermietung: VermietungAnwendung,
   oberflaechenverzeichnis: string,
 ): Server {
   return createServer((anfrage, antwort) => {
@@ -36,7 +44,7 @@ export function erzeugeServer(
     const pfad = adresse.pathname
 
     if (pfad.startsWith('/api/')) {
-      beantworteApi(anwendung, anfrage, antwort, adresse).catch((fehler: unknown) => {
+      beantworteApi(anwendung, vermietung, anfrage, antwort, adresse).catch((fehler: unknown) => {
         const status = fehler instanceof Eingabefehler || fehler instanceof SyntaxError ? 400 : 500
         sendeJson(antwort, status, { fehler: fehler instanceof Error ? fehler.message : String(fehler) })
       })
@@ -49,6 +57,7 @@ export function erzeugeServer(
 
 async function beantworteApi(
   anwendung: GemeinschaftAnwendung,
+  vermietung: VermietungAnwendung,
   anfrage: IncomingMessage,
   antwort: ServerResponse,
   adresse: URL,
@@ -304,6 +313,41 @@ async function beantworteApi(
     const { kommentar } = (await liesJson(anfrage)) as { kommentar: string }
     anwendung.wirtschaftsperiodeOeffnen(jahrangabe(adresse), kommentar)
     sendeJson(antwort, 200, abrechnungsstand())
+    return
+  }
+
+  // Von hier an spricht der Adapter mit der Vermietung. Die Mietverhältnisse
+  // werden wie die Verteilung immer für ein Jahr gezeigt.
+  const vermietungsstand = () => ({
+    uebersicht: vermietung.mietverhaeltnisse(zahl(adresse, 'jahr')),
+  })
+
+  if (bereich === 'mietverhaeltnisse' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, vermietungsstand())
+    return
+  }
+
+  if (bereich === 'mietverhaeltnisse' && methode === 'POST' && ohneKennung) {
+    const id = vermietung.mietverhaeltnisAnlegen((await liesJson(anfrage)) as MietverhaeltnisEingabe)
+    sendeJson(antwort, 200, { id, ...vermietungsstand() })
+    return
+  }
+
+  if (bereich === 'mietverhaeltnisse' && methode === 'PUT' && mitKennung) {
+    vermietung.mietverhaeltnisAendern(
+      Number(kennung),
+      (await liesJson(anfrage)) as MietverhaeltnisEingabe,
+    )
+    sendeJson(antwort, 200, vermietungsstand())
+    return
+  }
+
+  // Das Beenden ist ein eigener Pfad und kein Sonderfall des Änderns: es setzt
+  // einen Tag und rührt nichts sonst an.
+  if (bereich === 'mietverhaeltnisse' && methode === 'PUT' && rest === 'ende') {
+    const { ende } = (await liesJson(anfrage)) as { ende: string }
+    vermietung.mietverhaeltnisBeenden(Number(kennung), ende)
+    sendeJson(antwort, 200, vermietungsstand())
     return
   }
 

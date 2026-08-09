@@ -333,4 +333,52 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE einheit DROP COLUMN eigentuemer_id;
     `,
   },
+  {
+    version: 12,
+    name: 'mietverhaeltnisse',
+    sql: `
+      -- Die zeitlich begrenzte Überlassung einer Einheit an einen Mieter — der
+      -- erste Bestand des Kontexts Vermietung.
+      --
+      -- Der Mieter steht in dieser Tabelle und nicht in einer eigenen: er ist
+      -- in diesem System nur als Partei eines Mietverhältnisses vorhanden, und
+      -- derselbe Name in einem zweiten Vertrag ist ein zweites Mietverhältnis
+      -- und keine Fortsetzung des ersten. Eine eigene Tabelle verspräche eine
+      -- Person, die über ihre Verträge hinaus geführt wird — die gibt es hier
+      -- nicht.
+      --
+      -- Die Gemeinschaft rührt diese Tabelle nie an (ADR-0002): sie kennt
+      -- weder Mieter noch Mietverhältnisse, und personenbezogene Mieterdaten
+      -- können damit nicht in die Jahresabrechnung geraten.
+      CREATE TABLE mietverhaeltnis (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        mieter_name TEXT NOT NULL,
+        mieter_strasse TEXT NOT NULL,
+        mieter_plz TEXT NOT NULL,
+        mieter_ort TEXT NOT NULL,
+        -- Erster und letzter Tag als JJJJ-MM-TT, beide einschließlich. NULL als
+        -- Ende heißt „läuft noch"; ein erfundener Tag in ferner Zukunft sähe
+        -- aus wie eine Angabe.
+        beginn TEXT NOT NULL,
+        ende TEXT,
+        -- Die Personenzahl des Mietverhältnisses — nicht die der Gemeinschaft.
+        -- Die zählt je Einheit und Periode für deren Umlageschlüssel, diese
+        -- wechselt mit dem Mieter.
+        personenzahl INTEGER NOT NULL CHECK (personenzahl >= 0),
+        -- Monatliche Beträge, ganzzahlig in Cent: so stehen sie im Mietvertrag.
+        -- Was in einer Periode zusammenkommt, folgt daraus und wird nicht
+        -- daneben geführt.
+        betriebskosten_vorauszahlung_monatlich_cent INTEGER NOT NULL CHECK (betriebskosten_vorauszahlung_monatlich_cent >= 0),
+        heizkosten_vorauszahlung_monatlich_cent INTEGER NOT NULL CHECK (heizkosten_vorauszahlung_monatlich_cent >= 0),
+        kaltmiete_monatlich_cent INTEGER NOT NULL CHECK (kaltmiete_monatlich_cent >= 0),
+        -- Ein Ende vor dem Beginn ist kein Zeitraum. Dass sich zwei
+        -- Mietverhältnisse derselben Einheit überschneiden, steht hier
+        -- dagegen bewusst nicht: das wird angezeigt und nicht verhindert.
+        CHECK (ende IS NULL OR ende >= beginn)
+      );
+
+      CREATE INDEX mietverhaeltnis_einheit ON mietverhaeltnis (einheit_id, beginn);
+    `,
+  },
 ]

@@ -10,6 +10,10 @@ import {
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
 } from '../../src/gemeinschaft/anwendung.ts'
+import {
+  vermietungAnwendung,
+  type VermietungAnwendung,
+} from '../../src/vermietung/anwendung.ts'
 
 /**
  * Die Stammdaten der Gemeinschaft, mit denen jeder Test aufbaut, der sie
@@ -175,4 +179,28 @@ export function frischeDatenbankdatei(): string {
   const verzeichnis = mkdtempSync(join(tmpdir(), 'hausverwaltung-'))
   after(() => rmSync(verzeichnis, { recursive: true, force: true }))
   return join(verzeichnis, 'hausverwaltung.sqlite')
+}
+
+/**
+ * Beide Kontexte auf einer Datenbank — der Regelfall für einen Test an Seam B.
+ *
+ * Seam B läuft gegen die echte Gemeinschaft und nicht gegen eine Attrappe: die
+ * Vermietung referenziert deren Einheiten und Wirtschaftsperioden, und dass
+ * beide dieselben meinen, ist genau das, was geprüft werden soll.
+ *
+ * Deshalb eine Datei und nicht `:memory:` — eine Datenbank im Speicher gehört
+ * ihrer Verbindung allein, und die beiden Anwendungen sähen einander nicht.
+ */
+export function frischeKontexte(): {
+  readonly gemeinschaft: GemeinschaftAnwendung
+  readonly vermietung: VermietungAnwendung
+} {
+  const datei = frischeDatenbankdatei()
+  const gemeinschaft = gemeinschaftAnwendung(datei)
+  const vermietung = vermietungAnwendung(datei)
+  after(() => {
+    gemeinschaft.schliessen()
+    vermietung.schliessen()
+  })
+  return { gemeinschaft, vermietung }
 }

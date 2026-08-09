@@ -12,12 +12,12 @@ Der Kontext Vermietung liest von der Gemeinschaft, schreibt nie zurück (ADR-000
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Es existiert die Anwendungsschnittstelle des Kontexts Vermietung als eigener Testeinstieg (Seam B)
-- [ ] Mietverhältnisse sind je Einheit mit Mieter, Beginn, Ende, Personenzahl, beiden Vorauszahlungen und Kaltmiete erfass-, änder- und beendbar
-- [ ] Mehrere aufeinanderfolgende Mietverhältnisse je Einheit und Periode sind möglich
-- [ ] Sich überlappende Mietverhältnisse derselben Einheit werden erkannt und angezeigt
-- [ ] Nicht jede Einheit muss ein Mietverhältnis haben
-- [ ] Die Mietverhältnisse einer Einheit und Periode sind auflistbar
-- [ ] Im Kontext Gemeinschaft ist kein Mieter und kein Mietverhältnis sichtbar
+- [x] Es existiert die Anwendungsschnittstelle des Kontexts Vermietung als eigener Testeinstieg (Seam B)
+- [x] Mietverhältnisse sind je Einheit mit Mieter, Beginn, Ende, Personenzahl, beiden Vorauszahlungen und Kaltmiete erfass-, änder- und beendbar
+- [x] Mehrere aufeinanderfolgende Mietverhältnisse je Einheit und Periode sind möglich
+- [x] Sich überlappende Mietverhältnisse derselben Einheit werden erkannt und angezeigt
+- [x] Nicht jede Einheit muss ein Mietverhältnis haben
+- [x] Die Mietverhältnisse einer Einheit und Periode sind auflistbar
+- [x] Im Kontext Gemeinschaft ist kein Mieter und kein Mietverhältnis sichtbar

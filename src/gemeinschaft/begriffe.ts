@@ -8,10 +8,15 @@
  */
 
 /**
- * Eine Eingabe erfüllt nicht die Form, die die Anwendung erwartet. Die Prüfung
- * gehört hierher und nicht in die HTTP-Schicht, die nichts entscheidet.
+ * Die Formprüfung gehört keinem Kontext und steht deshalb daneben
+ * (`src/eingaben/pruefung.ts`). Sie wird hier weitergereicht, damit die Module
+ * dieses Kontexts wie bisher eine Anlaufstelle für ihre Sprache haben.
  */
-export class Eingabefehler extends Error {}
+export {
+  Eingabefehler,
+  pruefeForm,
+  pruefeJaNeinFallsAngegeben,
+} from '../eingaben/pruefung.ts'
 
 export type Anschrift = {
   readonly strasse: string
@@ -859,56 +864,3 @@ export function verwiesen<T>(eintraege: ReadonlyMap<number, T>, id: number, was:
   return eintrag
 }
 
-type Feldart = 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
-
-/**
- * Prüft nur die Form, nicht den Inhalt: welche Angaben fachlich zwingend sind,
- * entscheidet die verwaltende Person beim Ausfüllen — ein leeres Textfeld ist
- * erlaubt, ein fehlendes Feld ist ein Fehler des Aufrufers.
- */
-export function pruefeForm(
-  was: string,
-  felder: ReadonlyArray<readonly [string, unknown, Feldart]>,
-): void {
-  const maengel = felder
-    .filter(([, wert, art]) => !istForm(wert, art))
-    .map(([feld]) => feld)
-
-  if (maengel.length > 0) {
-    throw new Eingabefehler(`${was}: unbrauchbare Angaben in ${maengel.join(', ')}`)
-  }
-}
-
-/**
- * Prüft eine Angabe, die auch fehlen darf: Fehlen ist eine Aussage — „nimm die
- * Vorbelegung" oder „lass den gespeicherten Wert stehen" —, aber alles andere
- * als ja oder nein ist es nicht. Ohne diese Prüfung würde ein `"nein"` aus
- * einer fremden Quelle stillschweigend zu einem Ja.
- */
-export function pruefeJaNeinFallsAngegeben(
-  was: string,
-  feld: string,
-  wert: boolean | undefined,
-): void {
-  if (wert === undefined) return
-  pruefeForm(was, [[feld, wert, 'jaNein']])
-}
-
-function istForm(wert: unknown, art: Feldart): boolean {
-  if (art === 'text') return typeof wert === 'string'
-  if (art === 'jaNein') return typeof wert === 'boolean'
-  if (art === 'datum') return istDatum(wert)
-  if (art === 'ganzzahl') return typeof wert === 'number' && Number.isInteger(wert)
-  return typeof wert === 'number' && Number.isInteger(wert) && wert >= 0
-}
-
-/**
- * Ein Tag in der Form `JJJJ-MM-TT`, der es auch gibt. Der Umweg über den
- * zurückgerechneten Text weist den 30. Februar ab, den `Date` sonst
- * stillschweigend zum 2. März machte.
- */
-function istDatum(wert: unknown): boolean {
-  if (typeof wert !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(wert)) return false
-  const tag = new Date(`${wert}T00:00:00Z`)
-  return !Number.isNaN(tag.getTime()) && tag.toISOString().startsWith(wert)
-}

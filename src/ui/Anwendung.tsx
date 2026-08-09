@@ -5,6 +5,7 @@ import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
 import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
+import { MietverhaeltnisseSeite } from './MietverhaeltnisseSeite.tsx'
 import { VerteilungSeite } from './VerteilungSeite.tsx'
 import { VorschuesseSeite } from './VorschuesseSeite.tsx'
 import { WirtschaftsplanSeite } from './WirtschaftsplanSeite.tsx'
@@ -18,6 +19,9 @@ const seiten = {
   wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },
   jahresabrechnung: { beschriftung: 'Jahresabrechnung', inhalt: JahresabrechnungSeite },
+  // Ab hier der Kontext Vermietung: dieselbe Oberfläche, aber die Abrechnung
+  // eines vermietenden Eigentümers gegenüber seinem Mieter (ADR-0002).
+  mietverhaeltnisse: { beschriftung: 'Mietverhältnisse', inhalt: MietverhaeltnisseSeite },
 } as const
 
 type Seite = keyof typeof seiten

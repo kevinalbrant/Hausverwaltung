@@ -7,6 +7,7 @@ import type {
   Vorschussuebersicht,
   Wirtschaftsplan,
 } from '../gemeinschaft/anwendung.ts'
+import type { Mietverhaeltnisuebersicht } from '../vermietung/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
 export type Uebersichtsantwort = {
@@ -31,6 +32,15 @@ export type Verteilungsantwort = {
 /** Was jeder Aufruf rund um die Vorschüsse zurückgibt: den vollständigen Stand. */
 export type Vorschussantwort = {
   readonly uebersicht: Vorschussuebersicht
+}
+
+/**
+ * Was jeder Aufruf rund um die Mietverhältnisse zurückgibt: den vollständigen
+ * Stand. Er kommt aus dem Kontext Vermietung und nicht aus der Gemeinschaft —
+ * die kennt weder Mieter noch Mietverhältnisse.
+ */
+export type Mietverhaeltnisantwort = {
+  readonly uebersicht: Mietverhaeltnisuebersicht
 }
 
 /** Was jeder Aufruf rund um den Wirtschaftsplan zurückgibt: den vollständigen Stand. */

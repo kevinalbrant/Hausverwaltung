@@ -105,7 +105,9 @@ Die Zahl, mit der eine Einheit an einer Verteilung teilnimmt — je nach Umlages
 _Vermeiden_: Faktor, Quote, Anteil (das ist das Ergebnis, nicht der Maßstab)
 
 **Personenzahl**:
-Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. Ein Datum der **Gemeinschaft**, nicht der Vermietung: sie braucht es für den gleichnamigen Umlageschlüssel und kennt keine Mieter. Je Einheit und Periode erfasst, weil es sich mit den Jahren ändert und eine abgerechnete Periode davon nichts merken darf. Nicht erfasst heißt null und nicht eins — eine geratene Person verteilte Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
+Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. Dieses Datum gehört der **Gemeinschaft**: sie braucht es für den gleichnamigen Umlageschlüssel und kennt dabei keine Mieter. Je Einheit und Periode erfasst, weil es sich mit den Jahren ändert und eine abgerechnete Periode davon nichts merken darf. Nicht erfasst heißt null und nicht eins — eine geratene Person verteilte Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
+
+Die Vermietung führt eine eigene, gleichnamige Zahl am Mietverhältnis. Das sind zwei Angaben und nicht eine: diese hier gilt für die ganze Periode, jene wechselt mit dem Mieter — bei einem Mieterwechsel im laufenden Jahr hat dieselbe Einheit dort zwei Zahlen und hier eine.
 _Vermeiden_: Bewohnerzahl, Kopfzahl, Belegung
 
 **Wirtschaftsperiode**:
