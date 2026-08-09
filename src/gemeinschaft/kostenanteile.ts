@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { Eingabefehler, type Kostenanteile } from './begriffe.ts'
+import { Eingabefehler, schluesselVorbelegung, type Kostenanteile } from './begriffe.ts'
 import { geltendeFassung, zahlen } from './fassungen.ts'
 import { liste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
@@ -53,6 +53,17 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
     throw new Error(`Die Fassung ${fassung} der Wirtschaftsperiode ${jahr} fehlt, obwohl sie gilt`)
   }
 
+  // Der Umlageschlüssel steht in der Gesamtaufstellung derselben Fassung und
+  // nicht am einzelnen Anteil. Über die Kostenart zusammengeführt und nicht
+  // über die Stelle in der Liste: dass beide in derselben Reihenfolge stehen,
+  // ist eine Zusicherung der Aufstellung und keine, an der eine Zuordnung
+  // hängen sollte.
+  const schluessel = new Map(
+    stand.gesamtaufstellung.flatMap((posten) =>
+      posten.kostenart === null ? [] : [[posten.kostenart.id, posten.schluessel] as const],
+    ),
+  )
+
   return {
     jahr,
     fassung,
@@ -64,7 +75,13 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
       anteile: einzelabrechnung.anteile.flatMap((anteil) =>
         anteil.kostenart === null
           ? []
-          : [{ kostenart: anteil.kostenart, betragCent: anteil.betragCent }],
+          : [
+              {
+                kostenart: anteil.kostenart,
+                schluessel: schluessel.get(anteil.kostenart.id) ?? schluesselVorbelegung,
+                betragCent: anteil.betragCent,
+              },
+            ],
       ),
     })),
   }

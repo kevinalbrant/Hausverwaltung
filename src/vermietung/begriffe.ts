@@ -7,9 +7,9 @@
  * Erläuterung der Begriffe: `CONTEXT.md`.
  */
 
-import type { Einheit } from '../gemeinschaft/begriffe.ts'
+import type { Einheit, Schluesseltyp } from '../gemeinschaft/leseschnittstelle.ts'
 
-export type { Einheit } from '../gemeinschaft/begriffe.ts'
+export type { Einheit, Schluesseltyp } from '../gemeinschaft/leseschnittstelle.ts'
 
 /**
  * Die Anschrift eines Mieters.
@@ -276,6 +276,16 @@ export type Abrechnungsposition = {
   /** Wie die Kostenart heißt — die Kennung bleibt in der Gemeinschaft. */
   readonly bezeichnung: string
   /**
+   * Wonach die Gemeinschaft diese Kostenart auf die Einheiten verteilt hat —
+   * der eine Teil des Maßstabs, der sich je Position unterscheidet.
+   *
+   * Die Vermietung verteilt danach nichts; sie benennt ihn. Zusammen mit den
+   * Tagen des Nutzungszeitraums sagt er, wie aus dem Aufwand der Gemeinschaft
+   * der Anteil dieses Mieters wurde: erst nach dem Schlüssel auf die Wohnung,
+   * dann nach der Zeit auf ihn.
+   */
+  readonly schluessel: Schluesseltyp
+  /**
    * Was in der Periode auf die Einheit entfiel, vorzeichenbehaftet wie in der
    * Jahresabrechnung: Kosten sind negativ.
    */
@@ -303,6 +313,17 @@ export type Betriebskostenabrechnung = {
    * den abgerechnet wird, und der Mieter, an den die Abrechnung geht.
    */
   readonly mietverhaeltnis: Periodenmietverhaeltnis
+  /**
+   * Die Tage der Periode insgesamt — der Nenner des Maßstabs, nach dem sich der
+   * Mieteranteil aus dem Einheitsbetrag ergibt.
+   *
+   * Er steht dabei, weil erst er die Abrechnung nachvollziehbar macht: „181 von
+   * 365 Tagen" ist die Auskunft, die ein Mieter braucht, und die Tage seines
+   * Nutzungszeitraums allein sagen sie nicht. Es sind die Tage **aller**
+   * Nutzungen der Einheit und damit die des Jahres — auch die ohne
+   * Mietverhältnis, die dem Eigentümer zufallen.
+   */
+  readonly periodentage: number
   /**
    * Je umlagefähiger Kostenart eine Zeile — auch die mit dem Betrag null. Nicht
    * umlagefähige Kostenarten fehlen ganz: sie gehen den Mieter nichts an, und

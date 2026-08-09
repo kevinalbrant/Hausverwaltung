@@ -1,11 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { Eingabefehler, type Einheit, type Kostenanteile } from './begriffe.ts'
+import {
+  Eingabefehler,
+  type Dokumentangaben,
+  type Einheit,
+  type Kostenanteile,
+} from './begriffe.ts'
 import { einheitenDerPeriode as einheitenAmPeriodenende } from './einheiten.ts'
 import {
   abgeschlossenePerioden,
   kostenanteile as anteileDerEinheiten,
 } from './kostenanteile.ts'
+import { lesen as stammdatenLesen } from './stammdaten.ts'
 import {
   grenzen,
   istKalenderjahr,
@@ -33,7 +39,38 @@ import {
  * Betriebskostenabrechnung entsteht.
  */
 
-export type { Kostenanteile, Einheitskostenanteil, Einheitskostenanteile } from './begriffe.ts'
+/**
+ * Die Begriffe, in denen die Auskünfte dieses Moduls sprechen.
+ *
+ * `Schluesseltyp` steht darunter, seit die Betriebskostenabrechnung den
+ * Umlageschlüssel ausweist — nicht damit die Vermietung nach ihm verteilte,
+ * sondern damit sie ihn benennen kann.
+ */
+export type {
+  Einheit,
+  Einheitskostenanteil,
+  Einheitskostenanteile,
+  Kostenanteile,
+  Schluesseltyp,
+} from './begriffe.ts'
+
+/**
+ * Kopfzeile, Fußzeile und Anschreibentexte der erzeugten Dokumente — oder
+ * `null`, solange keine Stammdaten erfasst sind.
+ *
+ * Sie fließen über die Grenze, weil auch die Betriebskostenabrechnung auf dem
+ * Briefbogen steht, den die verwaltende Person pflegt: sie erzeugt das
+ * Dokument, und zwei Fassungen desselben Briefbogens wären zwei Gelegenheiten,
+ * dass die Post derselben Verwaltung verschieden aussieht.
+ *
+ * Es sind die Angaben **über** die Dokumente und keine Zahlen der Gemeinschaft.
+ * Deren Name und Anschrift bleiben drüben: Absender einer
+ * Betriebskostenabrechnung ist der vermietende Eigentümer, und zu der
+ * Gemeinschaft steht ein Mieter in keinem Verhältnis.
+ */
+export function dokumentangaben(datenbank: DatabaseSync): Dokumentangaben | null {
+  return stammdatenLesen(datenbank)?.dokument ?? null
+}
 
 /** Die angelegten Wirtschaftsperioden, jüngste zuerst. */
 export function wirtschaftsperioden(datenbank: DatabaseSync): readonly number[] {

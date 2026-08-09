@@ -151,6 +151,7 @@ function abrechnungenDerEinheit(
 
     const positionen: readonly Abrechnungsposition[] = umlagefaehig.map((anteil, position) => ({
       bezeichnung: anteil.kostenart.bezeichnung,
+      schluessel: anteil.schluessel,
       einheitsbetragCent: anteil.betragCent,
       betragCent: verteilungen[position]?.[stelle] ?? 0,
     }))
@@ -182,6 +183,9 @@ function abrechnungenDerEinheit(
         fassung: periode.fassung,
         einheit: zeile.einheit,
         mietverhaeltnis,
+        // Die Gewichtssumme und nicht die Länge des Jahres: der Maßstab soll
+        // die Zahl nennen, mit der tatsächlich geteilt wurde.
+        periodentage: summe(gewichte),
         positionen,
         betriebskostenCent,
         heizkostenCent,

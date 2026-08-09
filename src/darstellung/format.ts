@@ -57,6 +57,18 @@ export function alsTag(datum: string): string {
 }
 
 /**
+ * Der Maßstab, nach dem ein Mieteranteil aus dem Einheitsbetrag folgt: `181 von
+ * 365 Tagen`.
+ *
+ * Beide Zahlen und nicht der Bruch: „49,59 %" ließe sich nicht nachrechnen,
+ * ohne die Tage zu kennen, und gerundet stimmte er ohnehin nicht mit dem Cent
+ * überein, der danebensteht.
+ */
+export function alsZeitanteil(tage: number, vonTagen: number): string {
+  return `${tage} von ${vonTagen} Tagen`
+}
+
+/**
  * Die Abrechnungsspitze mit dem Wort, das sie meint. Das Vorzeichen allein
  * genügt nicht: „Nachzahlung" oder „Guthaben" ist die Auskunft, um
  * derentwillen die Zeile gelesen wird.

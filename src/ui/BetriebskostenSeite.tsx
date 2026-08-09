@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Betriebskostenabrechnung, Betriebskostenuebersicht } from '../vermietung/anwendung.ts'
-import { alsAbrechnungsspitze, alsEuro, alsTag } from './anzeige.ts'
+import { alsAbrechnungsspitze, alsEuro, alsTag, alsZeitanteil, schluesselwort } from './anzeige.ts'
 import { sendeAnfrage, type Betriebskostenantwort } from './api.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -105,15 +105,17 @@ export function BetriebskostenSeite() {
 /**
  * Die Abrechnung eines Mietverhältnisses.
  *
- * Je Position stehen der Einheitsbetrag und der Mieteranteil nebeneinander:
- * erst beide zusammen machen die Zeile nachvollziehbar — der Anteil folgt aus
- * dem, was auf die Einheit entfiel, und nicht aus der Gesamtsumme der
- * Gemeinschaft.
+ * Je Position stehen Einheitsbetrag, Maßstab und Mieteranteil nebeneinander:
+ * erst alle drei zusammen machen die Zeile nachvollziehbar — der Anteil folgt
+ * aus dem, was auf die Einheit entfiel, nach den Tagen dieses Mieters, und
+ * nicht aus der Gesamtsumme der Gemeinschaft. Es sind dieselben drei Spalten
+ * wie im erzeugten Dokument: was der Mieter liest, soll hier zu sehen sein.
  */
 function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung }) {
   const { abrechnung } = eigenschaften
   const { mietverhaeltnis, einheit } = abrechnung
   const { nutzungszeitraum } = mietverhaeltnis
+  const massstab = alsZeitanteil(nutzungszeitraum.tage, abrechnung.periodentage)
 
   return (
     <div className="karte">
@@ -132,6 +134,7 @@ function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung 
             <th scope="col" className="zahl">
               Einheitsbetrag
             </th>
+            <th scope="col">Maßstab</th>
             <th scope="col" className="zahl">
               Mieteranteil
             </th>
@@ -142,12 +145,17 @@ function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung 
             <tr key={position.bezeichnung}>
               <td>{position.bezeichnung}</td>
               <td className="zahl">{alsEuro(position.einheitsbetragCent)}</td>
+              <td>
+                {schluesselwort[position.schluessel]}
+                <span className="nebenbei">{massstab}</span>
+              </td>
               <td className="zahl">{alsEuro(position.betragCent)}</td>
             </tr>
           ))}
           <tr>
             <td>Heizkosten</td>
             <td className="zahl nebenbei">nach Ablesedienst</td>
+            <td className="nebenbei">für den Nutzungszeitraum abgelesen</td>
             <td className="zahl">
               {abrechnung.heizkostenCent === null ? (
                 <span className="abweichung">nicht erfasst</span>
@@ -159,22 +167,45 @@ function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung 
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={2}>Kosten insgesamt</td>
+            <td colSpan={3}>Kosten insgesamt</td>
             <td className="zahl">{alsEuro(abrechnung.kostenCent)}</td>
           </tr>
           <tr>
-            <td colSpan={2}>
+            <td colSpan={3}>
               Vorauszahlungen ({alsEuro(abrechnung.betriebskostenvorauszahlungCent)} Betriebskosten,{' '}
               {alsEuro(abrechnung.heizkostenvorauszahlungCent)} Heizkosten)
             </td>
             <td className="zahl">{alsEuro(abrechnung.vorauszahlungenCent)}</td>
           </tr>
           <tr>
-            <td colSpan={2}>Saldo</td>
+            <td colSpan={3}>Saldo</td>
             <td className="zahl">{alsAbrechnungsspitze(abrechnung.saldoCent)}</td>
           </tr>
         </tfoot>
       </table>
+
+      {/*
+        Das Dokument entsteht nur vollständig: ohne Heizkostenbetrag verschwiege
+        sein Saldo den halben Aufwand. Der Knopf steht deshalb gar nicht erst da
+        — mit der Auskunft, was fehlt, statt einer Fehlermeldung nach dem Klick.
+      */}
+      {abrechnung.heizkostenCent === null ? (
+        <p className="nebenbei">
+          Ein Dokument entsteht erst mit dem Heizkostenbetrag dieses Nutzungszeitraums — bitte im
+          Bereich Heizkosten übertragen. Wo keine Heizkosten anfallen, ist null Euro die Angabe.
+        </p>
+      ) : (
+        <p>
+          <a
+            className="knopf"
+            href={`/api/dokumente/betriebskostenabrechnung/${mietverhaeltnis.id}?jahr=${abrechnung.jahr}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            PDF öffnen
+          </a>
+        </p>
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ export {
   alsQuadratmeter,
   alsRueckstand,
   alsTag,
+  alsZeitanteil,
   schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,

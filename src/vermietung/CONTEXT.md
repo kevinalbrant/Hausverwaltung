@@ -39,8 +39,12 @@ Das Merkmal einer Kostenart, ob ein Vermieter die Kosten an seinen Mieter weiter
 _Vermeiden_: Umlage (das ist die Verteilung selbst), Abwälzbarkeit
 
 **Betriebskostenabrechnung**:
-Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Zahlen, sondern nur, was bisher erfasst ist. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern.
+Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Zahlen, sondern nur, was bisher erfasst ist. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern. Als **Dokument** kommt sie vom Vermieter und nicht von der Gemeinschaft (ADR-0010) und entsteht nur vollständig: solange der **Heizkostenbetrag** des Nutzungszeitraums fehlt, gibt es am Bildschirm eine Abrechnung, aber kein Blatt — dort wäre der fehlende Betrag nicht zu sehen, und der Saldo verschwiege den halben Aufwand.
 _Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
+
+**Maßstab**:
+Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Sie hat **zwei** Teile, weil die Verteilung kaskadiert ist (ADR-0002): der **Umlageschlüssel** der Gemeinschaft sagt, wie aus deren Aufwand der **Einheitsbetrag** wurde, und er unterscheidet sich je Kostenart; die Tage des Nutzungszeitraums gegen die Tage der Periode — „181 von 365 Tagen" — sagen, welcher Teil davon in die Zeit dieses Mieters fällt. Der Umlageschlüssel wird dabei nur benannt und nicht angewandt: verteilt hat ihn die Gemeinschaft, und er kommt mit dem Einheitsbetrag aus der Fassung.
+_Vermeiden_: Verteilerschlüssel, Quote, Zeitanteil (das ist nur der zweite Teil)
 
 **Einheitsbetrag**:
 Was die Gemeinschaft in einer abgeschlossenen Periode an einer Kostenart auf eine Einheit verteilt hat — die eine Zahl, aus der ein Mieteranteil hervorgeht. Sie wird gelesen und nicht nachgerechnet: derselbe Betrag steht in der Einzelabrechnung derselben Fassung, und daran lassen sich die beiden Abrechnungen gegeneinander prüfen (ADR-0002). Aus einer Gesamtsumme der Gemeinschaft wird nie gerechnet; sie fließt gar nicht erst über die Grenze.

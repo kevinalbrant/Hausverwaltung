@@ -58,6 +58,13 @@ export type Dokumentangaben = {
    * Abrechnung über ein vergangenes.
    */
   readonly anschreibenWirtschaftsplan: string
+  /**
+   * Der Text des Anschreibens zur Betriebskostenabrechnung. Er ist der einzige,
+   * der einen **Mieter** anspricht: das Dokument geht nicht an einen
+   * Eigentümer, und was diesem über das Vermögen seiner Gemeinschaft zu sagen
+   * ist, geht jenen nichts an.
+   */
+  readonly anschreibenBetriebskostenabrechnung: string
 }
 
 export type GemeinschaftStammdaten = {
@@ -835,6 +842,15 @@ export type Jahresabrechnung = {
  */
 export type Einheitskostenanteil = {
   readonly kostenart: Kostenart
+  /**
+   * Wonach die Gemeinschaft diese Kostenart auf die Einheiten verteilt hat.
+   *
+   * Er reist mit, weil die Betriebskostenabrechnung ihn ausweisen muss: er ist
+   * der Maßstab, nach dem der Einheitsbetrag zustande kam, und ohne ihn stünde
+   * dort eine Zahl ohne Herkunft. Aus der Fassung und damit in dem Stand, der
+   * beim Abschluss galt — wie die Umlagefähigkeit daneben.
+   */
+  readonly schluessel: Schluesseltyp
   /**
    * Der Anteil dieser Einheit, vorzeichenbehaftet wie in der Einzelabrechnung:
    * Kosten sind negativ. Dieselbe Zahl, die dort steht — und nicht eine zweite

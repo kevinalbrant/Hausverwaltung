@@ -36,6 +36,8 @@ export const beispielStammdaten: GemeinschaftStammdaten = {
       'anbei erhalten Sie die Abrechnung über das vergangene Wirtschaftsjahr.',
     anschreibenWirtschaftsplan:
       'anbei erhalten Sie den Wirtschaftsplan für das kommende Wirtschaftsjahr.',
+    anschreibenBetriebskostenabrechnung:
+      'anbei erhalten Sie die Abrechnung über die Betriebskosten Ihrer Wohnung.',
   },
 }
 

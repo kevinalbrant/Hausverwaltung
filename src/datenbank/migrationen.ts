@@ -424,4 +424,15 @@ export const migrationen: readonly Migration[] = [
         ON heizkostenbetrag (jahr, einheit_id) WHERE einheit_id IS NOT NULL;
     `,
   },
+  {
+    version: 14,
+    name: 'anschreiben_betriebskostenabrechnung',
+    sql: `
+      -- Der Anschreibentext der Betriebskostenabrechnung. Je Dokumentart ein
+      -- eigener: dieses hier spricht als einziges einen Mieter an, und was
+      -- einem Eigentümer über das Vermögen seiner Gemeinschaft zu sagen ist,
+      -- geht ihn nichts an.
+      ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_betriebskostenabrechnung TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]

@@ -1,6 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import * as dokumente from '../dokumente/betriebskostenabrechnung.ts'
+import type { Dokument } from '../dokumente/blatt.ts'
+import { dokumentangaben } from '../gemeinschaft/leseschnittstelle.ts'
 import type {
   Betriebskostenabrechnung,
   Betriebskostenuebersicht,
@@ -15,6 +18,8 @@ import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
+
+export type { Dokument } from '../dokumente/blatt.ts'
 
 export type {
   Abrechnungsposition,
@@ -119,6 +124,15 @@ export type VermietungAnwendung = {
    * `Eingabefehler`.
    */
   betriebskostenabrechnung(mietverhaeltnisId: number, jahr?: number): Betriebskostenabrechnung
+  /**
+   * Dieselbe Abrechnung als Dokument — das Blatt, das der vermietende
+   * Eigentümer unverändert an seinen Mieter weitergibt.
+   *
+   * Es entsteht nur vollständig: fehlt der Heizkostenbetrag des
+   * Nutzungszeitraums oder fehlen die Stammdaten, ist das ein `Eingabefehler`.
+   * Am Bildschirm darf eine Abrechnung unfertig dastehen, in der Post nicht.
+   */
+  betriebskostenabrechnungDokument(mietverhaeltnisId: number, jahr?: number): Dokument
 
   schliessen(): void
 }
@@ -149,6 +163,11 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>
       betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
+    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr) =>
+      dokumente.betriebskostenabrechnung(
+        betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
+        dokumentangaben(datenbank),
+      ),
 
     schliessen: () => datenbank.close(),
   }

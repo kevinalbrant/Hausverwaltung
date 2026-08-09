@@ -25,6 +25,11 @@ export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammda
       stammdaten?.dokument?.anschreibenWirtschaftsplan,
       'text',
     ],
+    [
+      'dokument.anschreibenBetriebskostenabrechnung',
+      stammdaten?.dokument?.anschreibenBetriebskostenabrechnung,
+      'text',
+    ],
   ])
 
   datenbank
@@ -32,9 +37,9 @@ export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammda
       `INSERT INTO gemeinschaft (
          id, name, strasse, plz, ort, kreditinstitut, iban, bic, miteigentumsanteile_gesamt,
          dokument_kopfzeile, dokument_fusszeile, dokument_anschreiben_jahresabrechnung,
-         dokument_anschreiben_wirtschaftsplan
+         dokument_anschreiben_wirtschaftsplan, dokument_anschreiben_betriebskostenabrechnung
        )
-       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET
          name = excluded.name,
          strasse = excluded.strasse,
@@ -47,7 +52,9 @@ export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammda
          dokument_kopfzeile = excluded.dokument_kopfzeile,
          dokument_fusszeile = excluded.dokument_fusszeile,
          dokument_anschreiben_jahresabrechnung = excluded.dokument_anschreiben_jahresabrechnung,
-         dokument_anschreiben_wirtschaftsplan = excluded.dokument_anschreiben_wirtschaftsplan`,
+         dokument_anschreiben_wirtschaftsplan = excluded.dokument_anschreiben_wirtschaftsplan,
+         dokument_anschreiben_betriebskostenabrechnung =
+           excluded.dokument_anschreiben_betriebskostenabrechnung`,
     )
     .run(
       stammdaten.name,
@@ -62,6 +69,7 @@ export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammda
       stammdaten.dokument.fusszeile,
       stammdaten.dokument.anschreibenJahresabrechnung,
       stammdaten.dokument.anschreibenWirtschaftsplan,
+      stammdaten.dokument.anschreibenBetriebskostenabrechnung,
     )
 }
 
@@ -71,7 +79,8 @@ export function lesen(datenbank: DatabaseSync): GemeinschaftStammdaten | null {
     .prepare(
       `SELECT name, strasse, plz, ort, kreditinstitut, iban, bic, miteigentumsanteile_gesamt,
               dokument_kopfzeile, dokument_fusszeile, dokument_anschreiben_jahresabrechnung,
-              dokument_anschreiben_wirtschaftsplan
+              dokument_anschreiben_wirtschaftsplan,
+              dokument_anschreiben_betriebskostenabrechnung
        FROM gemeinschaft WHERE id = 1`,
     )
     .get()
@@ -95,6 +104,9 @@ export function lesen(datenbank: DatabaseSync): GemeinschaftStammdaten | null {
       fusszeile: String(zeile['dokument_fusszeile']),
       anschreibenJahresabrechnung: String(zeile['dokument_anschreiben_jahresabrechnung']),
       anschreibenWirtschaftsplan: String(zeile['dokument_anschreiben_wirtschaftsplan']),
+      anschreibenBetriebskostenabrechnung: String(
+        zeile['dokument_anschreiben_betriebskostenabrechnung'],
+      ),
     },
   }
 }

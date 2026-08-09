@@ -84,6 +84,10 @@ test('der Mieteranteil leitet sich aus dem Einheitsbetrag ab und nicht aus der G
   const gartenpflege = abrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Gartenpflege')
   assert.equal(gartenpflege?.einheitsbetragCent, -91250)
   assert.equal(gartenpflege?.betragCent, -91250)
+  // Der Umlageschlüssel kommt mit dem Einheitsbetrag herüber: er ist der eine
+  // Teil des Maßstabs, den die Abrechnung ausweisen muss — wonach die
+  // Gemeinschaft verteilt hat, bevor die Zeit ins Spiel kam.
+  assert.equal(gartenpflege?.schluessel, 'einheitenzahl')
   assert.equal(abrechnung.jahr, 2026)
   assert.equal(abrechnung.fassung, 1)
   assert.equal(abrechnung.einheit.id, einheitId)

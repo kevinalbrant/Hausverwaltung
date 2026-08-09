@@ -15,6 +15,7 @@ const leer: GemeinschaftStammdaten = {
     fusszeile: '',
     anschreibenJahresabrechnung: '',
     anschreibenWirtschaftsplan: '',
+    anschreibenBetriebskostenabrechnung: '',
   },
 }
 
@@ -136,6 +137,11 @@ export function GemeinschaftFormular() {
             beschriftung="Anschreiben zum Wirtschaftsplan"
             zeilen={6}
             {...dokument('anschreibenWirtschaftsplan')}
+          />
+          <Textfeld
+            beschriftung="Anschreiben zur Betriebskostenabrechnung"
+            zeilen={6}
+            {...dokument('anschreibenBetriebskostenabrechnung')}
           />
         </fieldset>
 

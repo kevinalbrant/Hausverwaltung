@@ -1,0 +1,304 @@
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import test from 'node:test'
+
+import type { GemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
+import {
+  Eingabefehler,
+  type MietverhaeltnisEingabe,
+  type VermietungAnwendung,
+} from '../../src/vermietung/anwendung.ts'
+import {
+  beispielBankkonto,
+  beispielStammdaten,
+  frischeKontexte,
+  legeAchtEinheitenAn,
+} from '../hilfen/anwendung.ts'
+
+/**
+ * Das Dokument, das der vermietende Eigentümer an seinen Mieter weitergibt.
+ *
+ * Gerechnet wird wie in `betriebskostenabrechnung.test.ts` mit dem Schlüssel
+ * `einheitenzahl` und 7.300 € je Kostenart: 912,50 € auf jede der acht
+ * Einheiten und damit 2,50 € je Tag eines Jahres mit 365 Tagen. Geprüft wird
+ * hier nicht die Rechnung, sondern was von ihr auf dem Blatt steht.
+ */
+
+/** Ein Mietverhältnis für Tests, die eines brauchen, aber keines prüfen. */
+const beispielmietverhaeltnis = (einheitId: number): MietverhaeltnisEingabe => ({
+  einheitId,
+  mieter: {
+    name: 'Katrin Uhlig',
+    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+  },
+  beginn: '2026-01-01',
+  ende: null,
+  personenzahl: 2,
+  betriebskostenvorauszahlungMonatlichCent: 9000,
+  heizkostenvorauszahlungMonatlichCent: 6500,
+  kaltmieteMonatlichCent: 78000,
+})
+
+type Bestand = {
+  readonly gemeinschaft: GemeinschaftAnwendung
+  readonly vermietung: VermietungAnwendung
+  readonly einheitId: number
+  readonly bankkontoId: number
+}
+
+/** Acht Einheiten, eine Periode, ein Konto — der Aufbau jedes Tests. */
+function bestand(): Bestand {
+  const { gemeinschaft, vermietung } = frischeKontexte()
+  gemeinschaft.stammdatenPflegen(beispielStammdaten)
+  const einheiten = legeAchtEinheitenAn(gemeinschaft)
+  gemeinschaft.wirtschaftsperiodeAnlegen(2026)
+
+  return {
+    gemeinschaft,
+    vermietung,
+    einheitId: einheiten[0] ?? 0,
+    bankkontoId: gemeinschaft.bankkontoAnlegen(beispielBankkonto),
+  }
+}
+
+/** Zwei umlagefähige Kostenarten zu je 7.300 € und der Abschluss der Periode. */
+function buchenUndAbschliessen({ gemeinschaft, bankkontoId }: Bestand): void {
+  for (const bezeichnung of ['Gartenpflege', 'Sach- und Haftpflichtversicherung', 'Verwaltungskosten']) {
+    const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung })
+    gemeinschaft.umlageschluesselFestlegen(2026, kostenartId, { typ: 'einheitenzahl' })
+    gemeinschaft.buchungErfassen({
+      datum: '2026-06-15',
+      betragCent: -730000,
+      bankkontoId,
+      kostenartId,
+      text: bezeichnung,
+    })
+  }
+
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+}
+
+/** Ein ganzes Jahr vermietet, mit erfasstem Heizkostenbetrag — der Regelfall. */
+function ganzesJahr(aufbau: Bestand, betragCent = 84000): number {
+  const id = aufbau.vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
+  buchenUndAbschliessen(aufbau)
+  aufbau.vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent,
+  })
+  return id
+}
+
+test('das Dokument nennt Mieter, Einheit und den abgerechneten Zeitraum', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  assert.match(dokument.html, /Betriebskostenabrechnung 2026/)
+  assert.match(dokument.html, /Katrin Uhlig/)
+  assert.match(dokument.html, /Wohnung 1, Erdgeschoss links/)
+  assert.match(dokument.html, /01\.01\.2026 bis 31\.12\.2026/)
+  // Aus der Fassung und nicht aus einer zweiten Rechnung (ADR-0005): der
+  // Vermerk sagt, welchen Stand der Mieter in der Hand hält.
+  assert.match(dokument.html, /Fassung 1/)
+  assert.match(dokument.html, /anbei erhalten Sie die Abrechnung über die Betriebskosten/)
+})
+
+test('das Dokument kommt vom Vermieter und nicht von der Gemeinschaft', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  // Absender ist der Eigentümer der Einheit: zu der Gemeinschaft steht ein
+  // Mieter in keinem Verhältnis, und ein Brief von ihr behauptete eines.
+  assert.match(dokument.html, /Vera Brandt/)
+  assert.doesNotMatch(dokument.html, /Wohnungseigentümergemeinschaft/)
+  // Kopfzeile und Fußzeile stammen trotzdem aus den Stammdaten — erzeugt hat
+  // das Blatt die verwaltende Person.
+  assert.match(dokument.html, /Selbstverwaltung ohne Verwalter/)
+})
+
+test('je Position stehen Betrag der Einheit, Maßstab und Mieteranteil', () => {
+  const aufbau = bestand()
+  const id = aufbau.vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(aufbau.einheitId),
+    beginn: '2026-04-01',
+  })
+  buchenUndAbschliessen(aufbau)
+  aufbau.vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: 63000,
+  })
+
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  assert.match(dokument.html, /Gartenpflege/)
+  // 912,50 € auf die Einheit, davon 275 von 365 Tagen: 687,50 €.
+  assert.match(dokument.html, /912,50/)
+  assert.match(dokument.html, /275 von 365 Tagen/)
+  assert.match(dokument.html, /687,50/)
+  // Der Maßstab hat zwei Teile: der Umlageschlüssel sagt, wie der Betrag auf
+  // die Wohnung kam, die Tage, wie er von dort zu diesem Mieter kam.
+  assert.match(dokument.html, /Einheitenzahl/)
+  // Was nicht umlagefähig ist, steht nicht darauf — auch nicht mit null Euro.
+  assert.doesNotMatch(dokument.html, /Verwaltungskosten/)
+})
+
+test('die Heizkosten stehen getrennt, Vorauszahlungen und Saldo schließen ab', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  // Die Heizkosten tragen keinen Tagesmaßstab: sie kommen vom Ablesedienst.
+  assert.match(dokument.html, /Heiz- und Warmwasserkosten/)
+  assert.match(dokument.html, /Ablesedienst/)
+  assert.match(dokument.html, /840,00/)
+
+  // Zwei Kostenarten zu je 912,50 € sind 1.825,00 €; 12 × 90 € und 12 × 65 €
+  // an Vorauszahlungen sind 1.080,00 € und 780,00 €. Bleiben 805,00 €.
+  assert.match(dokument.html, /1\.825,00/)
+  assert.match(dokument.html, /1\.080,00/)
+  assert.match(dokument.html, /780,00/)
+  // Mit geschütztem Leerzeichen vor dem Euro, wie die Formatierung es setzt.
+  assert.match(dokument.html, /805,00\s€\sNachzahlung/u)
+})
+
+test('je Mietverhältnis entsteht ein eigenes Dokument mit dem eigenen Zeitraum', () => {
+  const aufbau = bestand()
+  const { vermietung, einheitId } = aufbau
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
+  const nachnutzer = vermietung.mietverhaeltnisAnlegen({
+    ...vorlage,
+    beginn: '2026-07-01',
+    mieter: {
+      name: 'Bernd Sasse',
+      anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+    },
+  })
+  buchenUndAbschliessen(aufbau)
+  for (const mietverhaeltnisId of [vornutzer, nachnutzer]) {
+    vermietung.heizkostenbetragErfassen({
+      jahr: 2026,
+      ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+      betragCent: 42000,
+    })
+  }
+
+  const vorne = vermietung.betriebskostenabrechnungDokument(vornutzer)
+  const hinten = vermietung.betriebskostenabrechnungDokument(nachnutzer)
+
+  assert.match(vorne.html, /01\.01\.2026 bis 30\.06\.2026/)
+  assert.match(vorne.html, /181 von 365 Tagen/)
+  assert.match(vorne.html, /452,50/)
+  assert.doesNotMatch(vorne.html, /Bernd Sasse/)
+
+  assert.match(hinten.html, /01\.07\.2026 bis 31\.12\.2026/)
+  assert.match(hinten.html, /184 von 365 Tagen/)
+  assert.match(hinten.html, /460,00/)
+  assert.doesNotMatch(hinten.html, /Katrin Uhlig/)
+
+  assert.notEqual(vorne.dateiname, hinten.dateiname)
+})
+
+test('ohne erfassten Heizkostenbetrag entsteht kein Dokument', () => {
+  const aufbau = bestand()
+  const id = aufbau.vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
+  buchenUndAbschliessen(aufbau)
+
+  // Am Bildschirm steht die Abrechnung trotzdem — dort ist zu sehen, dass sie
+  // unvollständig ist. Im Brief verschwiege der Saldo den halben Aufwand.
+  assert.equal(aufbau.vermietung.betriebskostenabrechnung(id).heizkostenCent, null)
+  assert.throws(
+    () => aufbau.vermietung.betriebskostenabrechnungDokument(id),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  // Null Euro ist eine Angabe und keine fehlende: wer nicht heizt, rechnet ab.
+  aufbau.vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: 0,
+  })
+  assert.match(aufbau.vermietung.betriebskostenabrechnungDokument(id).html, /Heiz- und Warmwasser/)
+})
+
+test('eine offene Periode und ein fremdes Mietverhältnis geben kein Dokument her', () => {
+  const aufbau = bestand()
+  const id = aufbau.vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
+
+  assert.throws(
+    () => aufbau.vermietung.betriebskostenabrechnungDokument(id, 2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  buchenUndAbschliessen(aufbau)
+  assert.throws(
+    () => aufbau.vermietung.betriebskostenabrechnungDokument(id + 1000, 2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
+  const { gemeinschaft, vermietung } = frischeKontexte()
+  const einheiten = legeAchtEinheitenAn(gemeinschaft)
+  gemeinschaft.wirtschaftsperiodeAnlegen(2026)
+  const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheiten[0] ?? 0))
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: 84000,
+  })
+
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(id),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+test('was aus den Stammdaten in das Dokument gerät, kommt dort als Text an', () => {
+  const aufbau = bestand()
+  const mietverhaeltnisId = aufbau.vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(aufbau.einheitId),
+    mieter: {
+      name: 'Kupfer & Kupfer Wohnen',
+      anschrift: { strasse: 'Kurze Straße 12', plz: '30159', ort: 'Hannover' },
+    },
+  })
+  buchenUndAbschliessen(aufbau)
+  aufbau.vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+    betragCent: 84000,
+  })
+
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(mietverhaeltnisId)
+
+  assert.match(dokument.html, /Kupfer &amp; Kupfer Wohnen/)
+  assert.doesNotMatch(dokument.html, /Kupfer & Kupfer/)
+})
+
+/**
+ * Der Schnappschuss des erzeugten HTML — wie bei den Dokumenten der
+ * Gemeinschaft.
+ *
+ * Er wird nicht gelesen, um zu prüfen, ob eine Zahl stimmt; dafür stehen die
+ * Tests darüber. Er sichert Beträge, Adressat und Zeitraum gegen eine
+ * Layoutänderung ab, bevor sie in einem Brief steht, den ein Mieter bekommt.
+ */
+test('die Betriebskostenabrechnung sieht aus wie festgelegt', (t) => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+
+  t.assert.fileSnapshot(
+    aufbau.vermietung.betriebskostenabrechnungDokument(id).html,
+    join(import.meta.dirname, '..', 'schnappschuesse', 'betriebskostenabrechnung.html'),
+    { serializers: [(wert: unknown) => String(wert)] },
+  )
+})

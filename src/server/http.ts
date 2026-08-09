@@ -425,6 +425,22 @@ async function beantworteApi(
     return
   }
 
+  // Das eine Dokument, das aus der Vermietung kommt: die Kennung dahinter ist
+  // das Mietverhältnis und nicht der Eigentümer — bei einem Mieterwechsel wird
+  // dieselbe Einheit zweimal abgerechnet, gegenüber zwei Mietern.
+  if (
+    bereich === 'dokumente' &&
+    methode === 'GET' &&
+    kennung === 'betriebskostenabrechnung' &&
+    rest !== undefined
+  ) {
+    await sendePdf(
+      antwort,
+      vermietung.betriebskostenabrechnungDokument(Number(rest), zahl(adresse, 'jahr')),
+    )
+    return
+  }
+
   sendeJson(antwort, 404, { fehler: 'Unbekannter Endpunkt' })
 }
 

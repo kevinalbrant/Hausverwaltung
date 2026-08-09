@@ -15,6 +15,7 @@
 import {
   Eingabefehler,
   type Anschrift,
+  type Dokumentangaben,
   type GemeinschaftStammdaten,
 } from '../gemeinschaft/begriffe.ts'
 
@@ -157,6 +158,26 @@ export function erfassteStammdaten(
     )
   }
   return stammdaten
+}
+
+/**
+ * Dieselbe Prüfung für das eine Dokument, das die Gemeinschaft nicht als
+ * Absender trägt: die Betriebskostenabrechnung kommt vom Vermieter (ADR-0010)
+ * und braucht von den Stammdaten nur, was auf dem Briefbogen steht.
+ *
+ * Ohne sie hätte das Blatt kein Anschreiben und keine Rückfrageadresse — der
+ * Mieter wüsste nicht, an wen er sich mit einer Frage wendet.
+ */
+export function erfassteDokumentangaben(
+  angaben: Dokumentangaben | null,
+): Dokumentangaben {
+  if (angaben === null) {
+    throw new Eingabefehler(
+      'Für ein Dokument fehlen die Stammdaten der Gemeinschaft. Ohne sie hätte das Blatt weder ' +
+        'Anschreiben noch Fußzeile — bitte zuerst im Bereich Gemeinschaft erfassen.',
+    )
+  }
+  return angaben
 }
 
 /** Der Absender, wie er über jedem Dokument der Gemeinschaft steht. */

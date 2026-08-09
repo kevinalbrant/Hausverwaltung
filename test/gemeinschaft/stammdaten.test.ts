@@ -44,6 +44,7 @@ test('Kopfzeile, Fußzeile und Anschreiben sind pflegbar und bleiben erhalten', 
       fusszeile: 'Rückfragen an vera.brandt@example.org',
       anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
       anschreibenWirtschaftsplan: 'anbei erhalten Sie Ihren Wirtschaftsplan.',
+      anschreibenBetriebskostenabrechnung: 'anbei erhalten Sie Ihre Betriebskostenabrechnung.',
     },
   })
 
@@ -52,6 +53,7 @@ test('Kopfzeile, Fußzeile und Anschreiben sind pflegbar und bleiben erhalten', 
     fusszeile: 'Rückfragen an vera.brandt@example.org',
     anschreibenJahresabrechnung: 'anbei erhalten Sie Ihre Jahresabrechnung.',
     anschreibenWirtschaftsplan: 'anbei erhalten Sie Ihren Wirtschaftsplan.',
+    anschreibenBetriebskostenabrechnung: 'anbei erhalten Sie Ihre Betriebskostenabrechnung.',
   })
 })
 

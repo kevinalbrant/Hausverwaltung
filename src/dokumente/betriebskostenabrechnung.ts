@@ -1,0 +1,196 @@
+import {
+  alsAbrechnungsspitze,
+  alsEuro,
+  alsTag,
+  alsZeitanteil,
+  schluesselwort,
+} from '../darstellung/format.ts'
+import { Eingabefehler } from '../eingaben/pruefung.ts'
+import type { Dokumentangaben } from '../gemeinschaft/begriffe.ts'
+import type { Betriebskostenabrechnung } from '../vermietung/begriffe.ts'
+import {
+  blatt,
+  dateiname,
+  erfassteDokumentangaben,
+  tabelle,
+  type Dokument,
+} from './blatt.ts'
+
+/**
+ * Das Dokument, das ein Mieter in der Hand hält: was die umlagefähigen Kosten
+ * seiner Wohnung waren, welcher Teil davon auf seine Zeit entfällt, was er
+ * vorausgezahlt hat und was daraus folgt.
+ *
+ * Absender ist der **vermietende Eigentümer** und nicht die Gemeinschaft: der
+ * Mieter steht zu ihr in keinem Verhältnis (ADR-0002), und ein Brief von ihr
+ * behauptete eines. Die verwaltende Person erzeugt das Blatt trotzdem — der
+ * Eigentümer reicht es unverändert weiter —, und deshalb stehen Kopfzeile,
+ * Fußzeile und Anschreiben aus den Stammdaten darauf wie auf jedem anderen
+ * Dokument dieses Programms.
+ *
+ * Gerechnet wird hier nichts. Was auf dem Blatt steht, ist die
+ * Betriebskostenabrechnung, die auch am Bildschirm steht.
+ */
+export function betriebskostenabrechnung(
+  abrechnung: Betriebskostenabrechnung,
+  angaben: Dokumentangaben | null,
+): Dokument {
+  const erfasst = erfassteDokumentangaben(angaben)
+  const heizkostenCent = erfassteHeizkosten(abrechnung)
+
+  const { einheit, mietverhaeltnis, periodentage } = abrechnung
+  const { mieter, nutzungszeitraum } = mietverhaeltnis
+  const zeitraum = `${alsTag(nutzungszeitraum.von)} bis ${alsTag(nutzungszeitraum.bis)}`
+  const titel = `Betriebskostenabrechnung ${abrechnung.jahr}`
+
+  return {
+    titel,
+    dateiname: dateiname([titel, einheit.bezeichnung, mieter.name]),
+    html: blatt({
+      titel,
+      untertitel: `${einheit.bezeichnung} — Nutzungszeitraum ${zeitraum}`,
+      // Wie bei der Jahresabrechnung die Fassung, aus der die Zahlen stammen
+      // (ADR-0005): wird die Periode noch einmal geöffnet und neu
+      // abgeschlossen, unterscheiden sich zwei Abrechnungen desselben Mieters
+      // nur durch diesen Vermerk.
+      vermerk: `Fassung ${abrechnung.fassung}`,
+      absender: {
+        name: einheit.eigentuemer.name,
+        anschrift: einheit.eigentuemer.anschrift,
+        kopfzeile: erfasst.kopfzeile,
+      },
+      empfaenger: { name: mieter.name, anschrift: mieter.anschrift },
+      anschreiben: erfasst.anschreibenBetriebskostenabrechnung,
+      fusszeile: erfasst.fusszeile,
+      abschnitte: [
+        umlagefaehigeKosten(abrechnung),
+        heizkosten(heizkostenCent, zeitraum),
+        abschluss(abrechnung, heizkostenCent),
+      ],
+    }),
+  }
+}
+
+/**
+ * Die Heizkosten des Nutzungszeitraums — oder die Auskunft, dass sie fehlen.
+ *
+ * Ein fehlender Betrag ist kein Betrag von null: am Bildschirm darf die
+ * Abrechnung unvollständig dastehen, denn dort ist zu sehen, dass sie es ist —
+ * die Übersicht zählt daneben, wie viele noch warten. Ein Blatt,
+ * das aus dem Haus geht, darf es nicht — sein Saldo wäre eine Zahl, die der
+ * Mieter für die Abrechnung hält. Wer nicht heizt, erfasst null Euro; das ist
+ * eine Angabe.
+ */
+function erfassteHeizkosten(abrechnung: Betriebskostenabrechnung): number {
+  if (abrechnung.heizkostenCent === null) {
+    throw new Eingabefehler(
+      `Für den Nutzungszeitraum von ${abrechnung.mietverhaeltnis.mieter.name} ist noch kein ` +
+        `Heizkostenbetrag erfasst. Ohne ihn wäre der Saldo der Abrechnung eine Zahl, die den ` +
+        'halben Aufwand verschweigt — bitte den Betrag im Bereich Heizkosten übertragen. Wo ' +
+        'keine Heizkosten anfallen, ist null Euro die Angabe.',
+    )
+  }
+  return abrechnung.heizkostenCent
+}
+
+/**
+ * Die umlagefähigen Kosten, Position für Position.
+ *
+ * Drei Angaben je Zeile, weil erst sie zusammen die Zeile nachvollziehbar
+ * machen: was auf die Wohnung entfiel, nach welchem Maßstab es dorthin und von
+ * dort zu diesem Mieter kam, und was daraus folgt.
+ *
+ * Der Maßstab hat deshalb zwei Teile. Der Umlageschlüssel der Gemeinschaft
+ * unterscheidet sich je Position — die Versicherung nach Miteigentumsanteil,
+ * das Wasser nach Personenzahl — und sagt, wie aus dem Aufwand des Hauses der
+ * Betrag dieser Wohnung wurde. Die Tage sagen, welcher Teil davon in die Zeit
+ * dieses Mieters fällt; sie sind für alle Positionen dieselben und stehen
+ * trotzdem in jeder Zeile, weil die Rechnung, die die Zeile behauptet, ohne sie
+ * nicht aufgeht.
+ */
+function umlagefaehigeKosten(abrechnung: Betriebskostenabrechnung): string {
+  const massstab = alsZeitanteil(
+    abrechnung.mietverhaeltnis.nutzungszeitraum.tage,
+    abrechnung.periodentage,
+  )
+
+  return tabelle({
+    titel: `Umlagefähige Betriebskosten ${abrechnung.jahr}`,
+    spalten: [
+      { kopf: 'Position' },
+      { kopf: 'Ihre Wohnung', zahl: true },
+      { kopf: 'Maßstab' },
+      { kopf: 'Ihr Anteil', zahl: true },
+    ],
+    zeilen: abrechnung.positionen.map((position) => [
+      { wert: position.bezeichnung },
+      { wert: alsEuro(position.einheitsbetragCent) },
+      { wert: schluesselwort[position.schluessel], nebenbei: massstab },
+      { wert: alsEuro(position.betragCent) },
+    ]),
+    fuss:
+      abrechnung.positionen.length === 0
+        ? []
+        : [
+            [
+              { wert: 'Umlagefähige Betriebskosten zusammen', spannt: 3 },
+              { wert: alsEuro(abrechnung.betriebskostenCent) },
+            ],
+          ],
+    leer: 'Keine umlagefähige Kostenart in dieser Wirtschaftsperiode.',
+  })
+}
+
+/**
+ * Die Heizkosten, getrennt von allem übrigen.
+ *
+ * Sie stehen in einem eigenen Abschnitt und nicht als weitere Position: sie
+ * folgen nicht aus einem Einheitsbetrag und nicht aus den Tagen, sondern aus
+ * dem, was der Ablesedienst für diesen Nutzungszeitraum ausgewiesen hat. In der
+ * Aufstellung darüber trügen sie einen Maßstab, den niemand angewandt hat.
+ */
+function heizkosten(betragCent: number, zeitraum: string): string {
+  return tabelle({
+    titel: 'Heizkosten',
+    spalten: [{ kopf: 'Position' }, { kopf: 'Ihr Anteil', zahl: true }],
+    zeilen: [
+      [
+        {
+          wert: 'Heiz- und Warmwasserkosten',
+          nebenbei: `Nach der Abrechnung des Ablesedienstes für den Zeitraum ${zeitraum}.`,
+        },
+        { wert: alsEuro(betragCent) },
+      ],
+    ],
+    ungeteilt: true,
+  })
+}
+
+/**
+ * Der Abschluss des Blattes: beide Kostenblöcke, beide Vorauszahlungen und die
+ * eine Zahl, um derentwillen der Brief geöffnet wird.
+ *
+ * Die Vorauszahlungen stehen getrennt nach Betriebs- und Heizkosten, wie sie im
+ * Mietvertrag vereinbart sind — ein Mieter soll die Zeile in seinem Vertrag
+ * wiederfinden und nicht eine Summe nachrechnen müssen.
+ */
+function abschluss(abrechnung: Betriebskostenabrechnung, heizkostenCent: number): string {
+  return tabelle({
+    titel: 'Vorauszahlungen und Saldo',
+    spalten: [{ kopf: 'Posten' }, { kopf: 'Betrag', zahl: true }],
+    zeilen: [
+      [{ wert: 'Umlagefähige Betriebskosten' }, { wert: alsEuro(abrechnung.betriebskostenCent) }],
+      [{ wert: 'Heizkosten' }, { wert: alsEuro(heizkostenCent) }],
+      [
+        { wert: 'Ihre Vorauszahlungen auf die Betriebskosten' },
+        { wert: alsEuro(abrechnung.betriebskostenvorauszahlungCent) },
+      ],
+      [
+        { wert: 'Ihre Vorauszahlungen auf die Heizkosten' },
+        { wert: alsEuro(abrechnung.heizkostenvorauszahlungCent) },
+      ],
+    ],
+    fuss: [[{ wert: 'Saldo' }, { wert: alsAbrechnungsspitze(abrechnung.saldoCent) }]],
+    ungeteilt: true,
+  })
+}
