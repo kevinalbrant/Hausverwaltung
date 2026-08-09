@@ -1,7 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { Eingabefehler, type Einheit } from './begriffe.ts'
+import { Eingabefehler, type Einheit, type Kostenanteile } from './begriffe.ts'
 import { einheitenDerPeriode as einheitenAmPeriodenende } from './einheiten.ts'
+import {
+  abgeschlossenePerioden,
+  kostenanteile as anteileDerEinheiten,
+} from './kostenanteile.ts'
 import {
   grenzen,
   istKalenderjahr,
@@ -23,15 +27,42 @@ import {
  * Gemeinschaft kennt weder Mieter noch Mietverhältnisse und erfährt auch hier
  * nichts von ihnen.
  *
- * Sie wächst mit den Aufgaben der Vermietung: heute die Einheiten und die
- * Wirtschaftsperioden, die deren Mietverhältnisse einordnen — später die
+ * Sie wächst mit den Aufgaben der Vermietung: die Einheiten und die
+ * Wirtschaftsperioden, die deren Mietverhältnisse einordnen, und die
  * Kostenanteile je Einheit einer abgeschlossenen Periode, aus denen die
  * Betriebskostenabrechnung entsteht.
  */
 
+export type { Kostenanteile, Einheitskostenanteil, Einheitskostenanteile } from './begriffe.ts'
+
 /** Die angelegten Wirtschaftsperioden, jüngste zuerst. */
 export function wirtschaftsperioden(datenbank: DatabaseSync): readonly number[] {
   return liste(datenbank)
+}
+
+/**
+ * Die abgeschlossenen Wirtschaftsperioden, jüngste zuerst — die, für die es
+ * Kostenanteile gibt und damit eine Betriebskostenabrechnung geben kann.
+ */
+export function abgeschlosseneWirtschaftsperioden(datenbank: DatabaseSync): readonly number[] {
+  return abgeschlossenePerioden(datenbank)
+}
+
+/**
+ * Die Kostenanteile aller Einheiten einer abgeschlossenen Periode, je Kostenart
+ * und mit deren Umlagefähigkeit — der Einheitsbetrag, den die Vermietung
+ * weiterreicht (ADR-0002).
+ *
+ * Mehr fließt von den Zahlen der Gemeinschaft nicht hinüber. Insbesondere keine
+ * Gesamtsumme: der Mieteranteil leitet sich aus dem Anteil seiner Einheit ab
+ * und nie unmittelbar aus dem, was die Gemeinschaft insgesamt aufgewandt hat —
+ * nur so lassen sich Jahresabrechnung und Betriebskostenabrechnung
+ * gegeneinander prüfen.
+ *
+ * Eine offene Periode ist ein `Eingabefehler` und kein leeres Ergebnis.
+ */
+export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenanteile {
+  return anteileDerEinheiten(datenbank, jahr)
 }
 
 /**

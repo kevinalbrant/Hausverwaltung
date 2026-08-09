@@ -1,0 +1,235 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
+import {
+  abgeschlosseneWirtschaftsperioden,
+  kostenanteile,
+  type Einheitskostenanteil,
+  type Kostenanteile,
+} from '../gemeinschaft/leseschnittstelle.ts'
+import { verteile } from '../rechnen/verteilung.ts'
+import type {
+  Abrechnungsposition,
+  Betriebskostenabrechnung,
+  Betriebskostenuebersicht,
+  Einheitsheizkosten,
+  Periodenmietverhaeltnis,
+} from './begriffe.ts'
+import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
+import { monate, tage } from './kalender.ts'
+import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
+
+/**
+ * Das rechnende Herz der Vermieterseite: was ein Mieter für eine
+ * Wirtschaftsperiode schuldet oder zurückbekommt.
+ *
+ * Der Weg ist **kaskadiert** (ADR-0002). Die Gemeinschaft hat die Kosten
+ * bereits auf die Einheit verteilt; dieses Modul reicht diesen Einheitsbetrag
+ * weiter und rechnet den Mieteranteil nie aus einer Gesamtsumme. Nur so lassen
+ * sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen: der
+ * Einheitsbetrag steht in beiden, und er steht dort als dieselbe Zahl.
+ *
+ * Aufgeteilt wird **tagesanteilig** auf die Nutzungen der Einheit — mit
+ * derselben Verteilungsfunktion wie in der Gemeinschaft, mit Tagen als
+ * Gewichten, und damit mit derselben Zusicherung, dass die Summe der Anteile
+ * exakt der Ausgangszahl entspricht. Zu den Nutzungen zählen auch die Tage ohne
+ * Mietverhältnis: sie fallen dem Eigentümer zu, und wären sie kein Gewicht,
+ * trüge ein halbes Jahr lang anwesender Mieter die Kosten des ganzen Jahres.
+ *
+ * Diese Nutzungen sind dieselben, an denen die Heizkostenbeträge hängen — und
+ * sie kommen deshalb aus derselben Aufstellung (`heizkosten.ts`) statt aus
+ * einer zweiten Rechnung, die von ihr abweichen könnte.
+ */
+
+/**
+ * Die Betriebskostenabrechnungen einer abgeschlossenen Periode, je
+ * Mietverhältnis.
+ *
+ * Ohne Jahresangabe die jüngste abgeschlossene Periode; ohne jede abgeschlossene
+ * eine leere Auskunft, die die Oberfläche anzeigen kann. Ein Jahr, das offen
+ * oder unbekannt ist, ist ein `Eingabefehler` — die Grenze zur Gemeinschaft
+ * lässt keine vorläufigen Zahlen hinüber.
+ */
+export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskostenuebersicht {
+  const jahre = abgeschlosseneWirtschaftsperioden(datenbank)
+  const gezeigt = jahr ?? jahre[0] ?? null
+
+  if (gezeigt === null) {
+    return { jahr: null, jahre, fassung: null, abrechnungen: [], offeneHeizkosten: 0 }
+  }
+
+  // Der erste Griff über die Grenze prüft zugleich, dass es die Periode gibt
+  // und dass sie abgeschlossen ist.
+  const anteile = kostenanteile(datenbank, gezeigt)
+  const heizkosten = heizkostenuebersicht(datenbank, gezeigt)
+  const vermietung = mietverhaeltnisuebersicht(datenbank, gezeigt)
+
+  const jeEinheit = new Map(anteile.jeEinheit.map((zeile) => [zeile.einheitId, zeile.anteile]))
+  const mietverhaeltnisse = new Map(
+    vermietung.jeEinheit.flatMap((zeile) =>
+      zeile.mietverhaeltnisse.map((mietverhaeltnis) => [mietverhaeltnis.id, mietverhaeltnis] as const),
+    ),
+  )
+
+  const abrechnungen = heizkosten.jeEinheit.flatMap((zeile) =>
+    abrechnungenDerEinheit(zeile, jeEinheit.get(zeile.einheit.id) ?? [], mietverhaeltnisse, anteile),
+  )
+
+  return {
+    jahr: anteile.jahr,
+    jahre,
+    fassung: anteile.fassung,
+    abrechnungen,
+    offeneHeizkosten: abrechnungen.filter((eintrag) => eintrag.heizkostenCent === null).length,
+  }
+}
+
+/**
+ * Die Abrechnung eines einzelnen Mietverhältnisses — das, woraus das Dokument
+ * für seinen Mieter entsteht.
+ *
+ * Ein Mietverhältnis, das in der Periode nicht bestand, ist ein
+ * `Eingabefehler`: für einen Zeitraum, den es nicht gab, gibt es nichts
+ * abzurechnen, und eine leere Abrechnung sähe aus wie eine, in der nichts
+ * angefallen ist.
+ */
+export function abrechnung(
+  datenbank: DatabaseSync,
+  mietverhaeltnisId: number,
+  jahr?: number,
+): Betriebskostenabrechnung {
+  pruefeForm('Betriebskostenabrechnung', [
+    ['mietverhaeltnisId', mietverhaeltnisId, 'ganzzahlAbNull'],
+  ])
+
+  const alle = uebersicht(datenbank, jahr)
+  const gefunden = alle.abrechnungen.find(
+    (eintrag) => eintrag.mietverhaeltnis.id === mietverhaeltnisId,
+  )
+  if (gefunden !== undefined) return gefunden
+
+  throw new Eingabefehler(
+    alle.jahr === null
+      ? 'Betriebskostenabrechnung: es ist noch keine Wirtschaftsperiode abgeschlossen. ' +
+        'Sie entsteht erst danach.'
+      : `Betriebskostenabrechnung: das Mietverhältnis ${mietverhaeltnisId} bestand ${alle.jahr} nicht.`,
+  )
+}
+
+/**
+ * Was auf einer Einheit abzurechnen ist: je Mietverhältnis eine Abrechnung.
+ *
+ * Verteilt wird einmal je Kostenart über alle Nutzungen der Einheit und nicht
+ * je Mietverhältnis neu — nur so geht die Summe der Anteile exakt auf den
+ * Einheitsbetrag auf, und nur so bekommt derselbe Restcent nicht zweimal einen
+ * Empfänger.
+ */
+function abrechnungenDerEinheit(
+  zeile: Einheitsheizkosten,
+  anteile: readonly Einheitskostenanteil[],
+  mietverhaeltnisse: ReadonlyMap<number, Periodenmietverhaeltnis>,
+  periode: Kostenanteile,
+): readonly Betriebskostenabrechnung[] {
+  const gewichte = zeile.zeitraeume.map((zeitraum) => zeitraum.tage)
+  const umlagefaehig = anteile.filter((anteil) => anteil.kostenart.umlagefaehig)
+  const verteilungen = umlagefaehig.map(
+    (anteil) => verteile(anteil.betragCent, gewichte) ?? gewichte.map(() => 0),
+  )
+
+  return zeile.zeitraeume.flatMap((zeitraum, stelle) => {
+    // Die Tage ohne Mietverhältnis tragen ihren Anteil, bekommen aber keine
+    // Abrechnung: sie fallen dem Eigentümer zu, und der ist hier niemand außer
+    // seiner Einheit.
+    if (zeitraum.ziel.art !== 'mietverhaeltnis') return []
+
+    const mietverhaeltnis = mietverhaeltnisse.get(zeitraum.ziel.mietverhaeltnisId)
+    if (mietverhaeltnis === undefined) {
+      throw new Error(
+        `Mietverhältnis ${zeitraum.ziel.mietverhaeltnisId} fehlt, obwohl es einen Zeitraum hat`,
+      )
+    }
+
+    const positionen: readonly Abrechnungsposition[] = umlagefaehig.map((anteil, position) => ({
+      bezeichnung: anteil.kostenart.bezeichnung,
+      einheitsbetragCent: anteil.betragCent,
+      betragCent: verteilungen[position]?.[stelle] ?? 0,
+    }))
+
+    const betriebskostenCent = summe(positionen.map((eintrag) => eintrag.betragCent))
+    // Der Ablesedienst weist einen Betrag ohne Vorzeichen aus; in dieser
+    // Abrechnung ist er Aufwand und trägt damit dasselbe Vorzeichen wie jede
+    // andere Kostenzeile.
+    const heizkostenCent = zeitraum.betragCent === null ? null : -zeitraum.betragCent
+
+    const { von, bis } = mietverhaeltnis.nutzungszeitraum
+    const betriebskostenvorauszahlungCent = vorauszahlung(
+      mietverhaeltnis.betriebskostenvorauszahlungMonatlichCent,
+      von,
+      bis,
+    )
+    const heizkostenvorauszahlungCent = vorauszahlung(
+      mietverhaeltnis.heizkostenvorauszahlungMonatlichCent,
+      von,
+      bis,
+    )
+
+    const kostenCent = betriebskostenCent + (heizkostenCent ?? 0)
+    const vorauszahlungenCent = betriebskostenvorauszahlungCent + heizkostenvorauszahlungCent
+
+    return [
+      {
+        jahr: periode.jahr,
+        fassung: periode.fassung,
+        einheit: zeile.einheit,
+        mietverhaeltnis,
+        positionen,
+        betriebskostenCent,
+        heizkostenCent,
+        kostenCent,
+        betriebskostenvorauszahlungCent,
+        heizkostenvorauszahlungCent,
+        vorauszahlungenCent,
+        // Kosten sind negativ, Vorauszahlungen positiv: die Summe ist damit
+        // schon die Differenz, die der Saldo meint.
+        saldoCent: vorauszahlungenCent + kostenCent,
+      },
+    ]
+  })
+}
+
+/**
+ * Was ein Mieter im Zeitraum vorausgezahlt hat, aus dem monatlichen Betrag
+ * seines Mietvertrags.
+ *
+ * Gerechnet wird Monat für Monat und nicht über das Jahr: ein Mieter zahlt
+ * monatlich, und wer vom 1. April an wohnt, hat neun Vorauszahlungen geleistet
+ * und nicht 275/365 von zwölf. Ein voller Monat zählt voll, nur der
+ * angebrochene wird tagesanteilig geteilt.
+ *
+ * Jedes Mietverhältnis wird dabei für sich gerechnet, und das ist Absicht: es
+ * ist ein eigener Vertrag mit einem eigenen Monatsbetrag, und nicht der Anteil
+ * eines Vor- oder Nachnutzers an einem gemeinsamen Topf. Die Zusicherung der
+ * Verteilung — die Summe geht exakt auf — gilt deshalb hier nicht: teilen sich
+ * zwei Mietverhältnisse einen Monat auf den halben Cent genau, wird beiden
+ * aufgerundet, und ihre Anteile ergeben zusammen einen Cent mehr als ein
+ * Monatsbetrag. Jede der beiden Abrechnungen ist für sich richtig gerundet,
+ * und keine der beiden darf zulasten der anderen abweichen.
+ *
+ * Es ist ein abgeleiteter Betrag und kein erfasster: tatsächliche
+ * Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat,
+ * erscheint hier trotzdem als jemand, der gezahlt hat — die Forderung daraus
+ * verfolgt der Vermieter außerhalb dieses Programms.
+ */
+function vorauszahlung(monatlichCent: number, von: string, bis: string): number {
+  return summe(
+    monate(von, bis).map((monat) => {
+      const imZeitraum = tage(monat.von > von ? monat.von : von, monat.bis < bis ? monat.bis : bis)
+      const verteilt = verteile(monatlichCent, [imZeitraum, tage(monat.von, monat.bis) - imZeitraum])
+      return verteilt?.[0] ?? 0
+    }),
+  )
+}
+
+function summe(betraege: readonly number[]): number {
+  return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
+}

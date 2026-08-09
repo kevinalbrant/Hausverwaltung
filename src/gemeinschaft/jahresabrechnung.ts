@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { verteile } from '../rechnen/verteilung.ts'
 import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
 import {
   Eingabefehler,
@@ -22,7 +23,6 @@ import {
   zahlen as gespeicherteZahlen,
 } from './fassungen.ts'
 import { nachweiseDerPeriode, nachweisschluessel } from './nachweise.ts'
-import { verteile } from './verteilung.ts'
 import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'

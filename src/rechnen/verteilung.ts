@@ -5,6 +5,13 @@
  * etwas auf Einheiten, auf Nutzungszeiträume oder auf sonst etwas aufteilt,
  * benutzt diese Funktion und erbt damit ihre Zusicherungen, statt sie ein
  * zweites Mal zu formulieren.
+ *
+ * Sie steht deshalb neben den Kontexten und nicht in einem von ihnen: die
+ * Gemeinschaft verteilt Kosten auf Einheiten, die Vermietung den Einheitsbetrag
+ * auf Nutzungszeiträume, und dass beide dieselbe Restcent-Zuteilung benutzen,
+ * ist die Zusicherung, um derentwillen es diese Funktion gibt. Läge sie in der
+ * Gemeinschaft, wäre ihre Benutzung ein Durchgriff über die Grenze (ADR-0002) —
+ * und sie trägt nichts über die Grenze, weil sie von nichts weiß.
  */
 
 /**

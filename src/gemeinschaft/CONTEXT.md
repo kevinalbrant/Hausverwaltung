@@ -152,6 +152,10 @@ _Vermeiden_: Einzelaufstellung, Abrechnung des Eigentümers, Teilabrechnung
 Der Teil der Jahresabrechnung, der die Stände aller Bankkonten der Gemeinschaft zum letzten Tag der Periode zeigt — das Bewirtschaftungskonto wie das der Erhaltungsrücklage. Deren Stand wird zusätzlich gesondert ausgewiesen und ist zugleich Teil des Gesamtvermögens: er ist zweckgebunden, aber er gehört der Gemeinschaft. Ein Stichtagswert, nicht der heutige Stand: eine Abrechnung für ein vergangenes Jahr darf nicht zeigen, was inzwischen geschehen ist.
 _Vermeiden_: Vermögensstatus, Kontostände, Bilanz
 
+**Kostenanteile**:
+Was in einer abgeschlossenen Wirtschaftsperiode je Einheit auf jede **Kostenart** entfiel, mit deren **Umlagefähigkeit** — das eine, was die Gemeinschaft der Vermietung über ihre Zahlen sagt (ADR-0002). Es wird nicht gerechnet, sondern aus der geltenden **Fassung** gelesen: es sind dieselben Zahlen, die in der **Einzelabrechnung** stehen, und daran lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen. Aus einer offenen Periode gibt es sie nicht — der Aufruf ist ein Fehler und kein leeres Ergebnis. Die **Zuführung zur Erhaltungsrücklage** gehört nicht dazu: sie hat keine Kostenart und damit keine Umlagefähigkeit.
+_Vermeiden_: Mieterkosten, umlagefähige Kosten (das ist die Auswahl daraus, und sie trifft die Vermietung), Schnittstellendaten
+
 **Abrechnungsspitze**:
 Die Differenz zwischen den auf eine Einheit verteilten Kosten und den in der Periode tatsächlich geleisteten Vorschüssen. Ergibt Nachzahlung oder Guthaben.
 _Vermeiden_: Saldo, Restbetrag, Differenz

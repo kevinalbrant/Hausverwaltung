@@ -382,6 +382,16 @@ async function beantworteApi(
     return
   }
 
+  // Die Betriebskostenabrechnung kennt nur abgeschlossene Perioden; welche das
+  // sind, sagt sie selbst. Ein offenes Jahr endet als Fehlermeldung der
+  // Anwendung — der Adapter entscheidet das nicht.
+  if (bereich === 'betriebskosten' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, {
+      uebersicht: vermietung.betriebskostenabrechnungen(zahl(adresse, 'jahr')),
+    })
+    return
+  }
+
   // Die Dokumente gehen als PDF zurück und nicht als JSON: der Browser zeigt
   // sie an, und die verwaltende Person legt sie ab oder druckt sie. Die
   // Oberfläche verlinkt sie deshalb bloß, statt sie durchzureichen.

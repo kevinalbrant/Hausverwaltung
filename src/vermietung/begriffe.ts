@@ -264,6 +264,111 @@ export type Heizkostenuebersicht = {
 }
 
 /**
+ * Eine Zeile der Betriebskostenabrechnung: eine umlagefähige Kostenart, was von
+ * ihr auf die Einheit entfiel und was davon dem Mieter zufällt.
+ *
+ * Beide Beträge stehen nebeneinander, weil erst das die Zeile nachvollziehbar
+ * macht: der Mieteranteil folgt aus dem Einheitsbetrag und nicht aus dem, was
+ * die Gemeinschaft insgesamt aufgewandt hat (ADR-0002). Wer nachrechnen will,
+ * findet den Einheitsbetrag in der Einzelabrechnung derselben Fassung wieder.
+ */
+export type Abrechnungsposition = {
+  /** Wie die Kostenart heißt — die Kennung bleibt in der Gemeinschaft. */
+  readonly bezeichnung: string
+  /**
+   * Was in der Periode auf die Einheit entfiel, vorzeichenbehaftet wie in der
+   * Jahresabrechnung: Kosten sind negativ.
+   */
+  readonly einheitsbetragCent: number
+  /** Was davon auf den Nutzungszeitraum dieses Mietverhältnisses entfällt. */
+  readonly betragCent: number
+}
+
+/**
+ * Was ein Mieter für eine Wirtschaftsperiode schuldet oder zurückbekommt.
+ *
+ * Sie entsteht erst nach dem Abschluss der Periode und trägt deshalb deren
+ * Fassungsnummer: was ein Mieter in der Hand hält, beruht auf einem
+ * festgeschriebenen Stand und nicht auf vorläufigen Zahlen.
+ */
+export type Betriebskostenabrechnung = {
+  /** Die abgerechnete Periode. */
+  readonly jahr: number
+  /** Die Fassung der Jahresabrechnung, aus der die Einheitsbeträge stammen. */
+  readonly fassung: number
+  /** Die Einheit samt ihrem Eigentümer — dem Vermieter, dessen Abrechnung dies ist. */
+  readonly einheit: Einheit
+  /**
+   * Das Mietverhältnis samt seinem Nutzungszeitraum: der Teil der Periode, für
+   * den abgerechnet wird, und der Mieter, an den die Abrechnung geht.
+   */
+  readonly mietverhaeltnis: Periodenmietverhaeltnis
+  /**
+   * Je umlagefähiger Kostenart eine Zeile — auch die mit dem Betrag null. Nicht
+   * umlagefähige Kostenarten fehlen ganz: sie gehen den Mieter nichts an, und
+   * eine Zeile mit null Euro läse sich, als hätte man sie ihm vorgehalten.
+   */
+  readonly positionen: readonly Abrechnungsposition[]
+  /** Die Summe der Positionen, ohne die Heizkosten. */
+  readonly betriebskostenCent: number
+  /**
+   * Die Heizkosten des Nutzungszeitraums — mit dem Vorzeichen der Abrechnung
+   * und damit negativ, während der Ablesedienst einen Betrag ohne Vorzeichen
+   * ausweist.
+   *
+   * `null`, solange für diesen Zeitraum keiner erfasst ist. Das ist etwas
+   * anderes als null Euro: die Abrechnung ist dann noch nicht vollständig, und
+   * die Summen führen den fehlenden Betrag als nichts, statt ihn zu erfinden.
+   */
+  readonly heizkostenCent: number | null
+  /** Betriebs- und Heizkosten zusammen; ein fehlender Heizkostenbetrag zählt als nichts. */
+  readonly kostenCent: number
+  /** Was der Mieter im Nutzungszeitraum auf die Betriebskosten vorausgezahlt hat. */
+  readonly betriebskostenvorauszahlungCent: number
+  /** Dasselbe für die Heizkosten — getrennt geführt, weil die Abrechnung beides trennt. */
+  readonly heizkostenvorauszahlungCent: number
+  /** Beide Vorauszahlungen zusammen. */
+  readonly vorauszahlungenCent: number
+  /**
+   * Vorauszahlungen und Kosten zusammengenommen, aus Sicht des Mieters: negativ
+   * heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie bei der
+   * Abrechnungsspitze der Jahresabrechnung.
+   */
+  readonly saldoCent: number
+}
+
+/**
+ * Die Betriebskostenabrechnungen einer Wirtschaftsperiode, je Mietverhältnis.
+ *
+ * Anders als jede andere Aufstellung dieses Kontexts kennt sie nur
+ * **abgeschlossene** Perioden: eine offene hat keine Zahlen, aus denen sich
+ * abrechnen ließe. Ohne Jahresangabe deshalb die jüngste abgeschlossene, und
+ * `jahre` zählt auch nur diese auf — eine offene zur Auswahl zu stellen hieße,
+ * eine Auswahl anzubieten, die als Fehler endet.
+ */
+export type Betriebskostenuebersicht = {
+  /** Die gezeigte Periode, oder `null`, solange keine abgeschlossen ist. */
+  readonly jahr: number | null
+  /** Alle abgeschlossenen Perioden, jüngste zuerst. */
+  readonly jahre: readonly number[]
+  /** Die Fassung, aus der die Zahlen stammen, oder `null` ohne gezeigte Periode. */
+  readonly fassung: number | null
+  /**
+   * Je Mietverhältnis der Periode eine Abrechnung, nach Einheit und darin nach
+   * Beginn geordnet. Leer, solange keine Einheit vermietet war.
+   */
+  readonly abrechnungen: readonly Betriebskostenabrechnung[]
+  /**
+   * Wie viele Abrechnungen noch auf einen Heizkostenbetrag warten.
+   *
+   * Sie steht dabei, weil eine unvollständige Abrechnung sonst wie eine fertige
+   * aussähe: die Abrechnung des Ablesedienstes kommt fast immer nach dem
+   * Abschluss der Periode, und bis dahin fehlt die Hälfte.
+   */
+  readonly offeneHeizkosten: number
+}
+
+/**
  * Die Mietverhältnisse einer Wirtschaftsperiode, je Einheit.
  *
  * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere Auskunft,

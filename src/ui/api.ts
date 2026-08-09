@@ -7,7 +7,11 @@ import type {
   Vorschussuebersicht,
   Wirtschaftsplan,
 } from '../gemeinschaft/anwendung.ts'
-import type { Heizkostenuebersicht, Mietverhaeltnisuebersicht } from '../vermietung/anwendung.ts'
+import type {
+  Betriebskostenuebersicht,
+  Heizkostenuebersicht,
+  Mietverhaeltnisuebersicht,
+} from '../vermietung/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
 export type Uebersichtsantwort = {
@@ -46,6 +50,16 @@ export type Mietverhaeltnisantwort = {
 /** Was jeder Aufruf rund um die Heizkostenbeträge zurückgibt: den vollständigen Stand. */
 export type Heizkostenantwort = {
   readonly uebersicht: Heizkostenuebersicht
+}
+
+/**
+ * Was der Abruf der Betriebskostenabrechnungen zurückgibt.
+ *
+ * Sie kennt nur abgeschlossene Perioden: `jahre` zählt deshalb weniger auf als
+ * anderswo, und eine offene Periode kommt hier gar nicht erst als Auswahl an.
+ */
+export type Betriebskostenantwort = {
+  readonly uebersicht: Betriebskostenuebersicht
 }
 
 /** Was jeder Aufruf rund um den Wirtschaftsplan zurückgibt: den vollständigen Stand. */

@@ -2,19 +2,25 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
 import type {
+  Betriebskostenabrechnung,
+  Betriebskostenuebersicht,
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,
   Heizkostenziel,
   MietverhaeltnisEingabe,
   Mietverhaeltnisuebersicht,
 } from './begriffe.ts'
+import * as betriebskosten from './betriebskostenabrechnung.ts'
 import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
 
 export type {
+  Abrechnungsposition,
   Anschrift,
+  Betriebskostenabrechnung,
+  Betriebskostenuebersicht,
   Einheit,
   Einheitsheizkosten,
   Einheitsvermietung,
@@ -94,6 +100,26 @@ export type VermietungAnwendung = {
    */
   heizkosten(jahr?: number): Heizkostenuebersicht
 
+  /**
+   * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode, je
+   * Mietverhältnis.
+   *
+   * Der Mieteranteil folgt aus dem Betrag, den die Gemeinschaft auf die Einheit
+   * verteilt hat, und wird tagesanteilig auf die Nutzungszeiträume aufgeteilt
+   * (ADR-0002). Nur umlagefähige Kostenarten gehen ein.
+   *
+   * Ohne Jahr die jüngste abgeschlossene Periode; ohne jede abgeschlossene eine
+   * leere Auskunft. Ein offenes oder unbekanntes Jahr ist ein `Eingabefehler`:
+   * eine Abrechnung auf vorläufigen Zahlen wäre keine.
+   */
+  betriebskostenabrechnungen(jahr?: number): Betriebskostenuebersicht
+  /**
+   * Die Abrechnung eines einzelnen Mietverhältnisses — das, was sein Mieter
+   * bekommt. Ein Mietverhältnis, das in der Periode nicht bestand, ist ein
+   * `Eingabefehler`.
+   */
+  betriebskostenabrechnung(mietverhaeltnisId: number, jahr?: number): Betriebskostenabrechnung
+
   schliessen(): void
 }
 
@@ -119,6 +145,10 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),
     heizkostenbetragEntfernen: (jahr, ziel) => heizkosten.entfernen(datenbank, jahr, ziel),
     heizkosten: (jahr) => heizkosten.uebersicht(datenbank, jahr),
+
+    betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
+    betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>
+      betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
 
     schliessen: () => datenbank.close(),
   }

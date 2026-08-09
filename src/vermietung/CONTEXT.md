@@ -35,12 +35,24 @@ Die monatliche Miete ohne Betriebs- und Heizkosten. Ein reines Stammdatum: sie g
 _Vermeiden_: Grundmiete, Nettomiete, Nettokaltmiete
 
 **Umlagefähigkeit**:
-Das Merkmal einer Kostenart, ob ein Vermieter die Kosten an seinen Mieter weitergeben darf. Nach Betriebskostenkatalog vorbelegt und überschreibbar.
+Das Merkmal einer Kostenart, ob ein Vermieter die Kosten an seinen Mieter weitergeben darf. Nach Betriebskostenkatalog vorbelegt und überschreibbar. Es kommt mit dem **Einheitsbetrag** aus der Fassung und damit in dem Stand, in dem es beim Abschluss galt: wer eine Kostenart später anders einordnet, ändert keine herausgegebene Abrechnung. Was nicht umlagefähig ist, fehlt in der Abrechnung ganz — eine Zeile mit null Euro läse sich, als hätte man sie dem Mieter vorgehalten.
 _Vermeiden_: Umlage (das ist die Verteilung selbst), Abwälzbarkeit
 
 **Betriebskostenabrechnung**:
-Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode.
+Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Zahlen, sondern nur, was bisher erfasst ist. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern.
 _Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
+
+**Einheitsbetrag**:
+Was die Gemeinschaft in einer abgeschlossenen Periode an einer Kostenart auf eine Einheit verteilt hat — die eine Zahl, aus der ein Mieteranteil hervorgeht. Sie wird gelesen und nicht nachgerechnet: derselbe Betrag steht in der Einzelabrechnung derselben Fassung, und daran lassen sich die beiden Abrechnungen gegeneinander prüfen (ADR-0002). Aus einer Gesamtsumme der Gemeinschaft wird nie gerechnet; sie fließt gar nicht erst über die Grenze.
+_Vermeiden_: Gesamtbetrag, Kostenanteil der Wohnung, Umlagebetrag
+
+**Mieteranteil**:
+Der Teil des **Einheitsbetrags**, der auf einen Nutzungszeitraum entfällt — tagesanteilig, mit derselben Verteilungsfunktion, mit der die Gemeinschaft auf die Einheiten verteilt. Gewichte sind die Tage **aller** Nutzungen der Einheit, die Tage ohne Mietverhältnis eingeschlossen: sie fallen dem Eigentümer zu, und wären sie kein Gewicht, trüge ein halbes Jahr lang anwesender Mieter die Kosten des ganzen Jahres.
+_Vermeiden_: Umlage, Zeitanteil, Mietanteil
+
+**Saldo**:
+Was am Ende einer Betriebskostenabrechnung steht: Vorauszahlungen und Kosten zusammengenommen. Negativ heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie bei der Abrechnungsspitze der Gemeinschaft, damit dieselbe Zahl auf beiden Ebenen dasselbe bedeutet. Die **Vorauszahlung** eines Zeitraums wird dabei aus dem monatlichen Betrag abgeleitet und nicht aus erfassten Zahlungen: ein voller Monat zählt voll, ein angebrochener tagesanteilig, und Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat, erscheint hier deshalb als jemand, der gezahlt hat.
+_Vermeiden_: Abrechnungsspitze (das ist dieselbe Größe gegenüber einem Eigentümer), Differenz, Nachforderung
 
 **Heizkostenbetrag**:
 Der für eine Einheit und einen Nutzungszeitraum extern ermittelte Heizkostenanteil, ganzzahlig in Cent und je Wirtschaftsperiode. Wird händisch erfasst; das System rechnet die Heizkostenverordnung nicht selbst nach. Er hängt an genau einer Nutzung: an einem Mietverhältnis oder — für die Tage ohne Mieter — an der Einheit selbst. Kein erfasster Betrag ist etwas anderes als ein Betrag von null: das eine ist eine fehlende Angabe, das andere eine des Ablesedienstes.

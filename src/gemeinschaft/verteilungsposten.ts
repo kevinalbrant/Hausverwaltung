@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { verteile } from '../rechnen/verteilung.ts'
 import {
   schluesselVorbelegung,
   type Einheit,
@@ -10,7 +11,6 @@ import {
 } from './begriffe.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { gespeicherteAnteile, gespeicherteSchluessel, personenzahlen } from './umlageschluessel.ts'
-import { verteile } from './verteilung.ts'
 
 /**
  * Die eine Stelle, an der ein Umlageschlüssel angewandt wird.
