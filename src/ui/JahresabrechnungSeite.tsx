@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type {
+  Abrechnungsposten,
   Einzelabrechnung,
   Jahresabrechnung,
   Vermoegensuebersicht,
@@ -8,6 +9,7 @@ import type {
 import {
   alsAbrechnungsspitze,
   alsEuro,
+  alsGewicht,
   alsTag,
   alsZeitpunkt,
   postenschluessel,
@@ -36,6 +38,10 @@ export function JahresabrechnungSeite() {
   // Leer heißt „die geltende Fassung", und ohne eine: die neu gerechneten Zahlen.
   const [fassung, setFassung] = useState('')
   const [oeffnung, setOeffnung] = useState(false)
+  // Die Stelle des Postens, dessen Nachweis offen ist — nicht der Posten
+  // selbst: er wandert mit jedem Abruf neu ein, und eine festgehaltene Kopie
+  // zeigte irgendwann etwas anderes als die Tabelle darunter.
+  const [nachweisstelle, setNachweisstelle] = useState<number | null>(null)
   const [hinweis, setHinweis] = useState('')
 
   const abfrage = [
@@ -45,6 +51,10 @@ export function JahresabrechnungSeite() {
   const angehaengt = abfrage.length === 0 ? '' : `?${abfrage.join('&')}`
 
   useEffect(() => {
+    // Ein offener Nachweis gehört dem Stand, aus dem er stammt: eine andere
+    // Periode oder Fassung sortiert ihre Posten anders, und dieselbe Stelle
+    // meinte dort eine andere Kostenart.
+    setNachweisstelle(null)
     void sendeAnfrage<Jahresabrechnungsantwort>(`/api/jahresabrechnung${angehaengt}`)
       .then((antwort) => setAbrechnung(antwort.abrechnung))
       .catch(() => setHinweis('Die Jahresabrechnung konnte nicht berechnet werden.'))
@@ -60,6 +70,7 @@ export function JahresabrechnungSeite() {
     try {
       const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(pfad, 'POST', koerper)
       setFassung('')
+      setNachweisstelle(null)
       setAbrechnung(antwort.abrechnung)
       return true
     } catch (fehler) {
@@ -85,6 +96,10 @@ export function JahresabrechnungSeite() {
   }
 
   const gezeigtesJahr = abrechnung.jahr
+  // Der Posten, dessen Nachweis gefragt ist. Seine Stelle reist mit, denn die
+  // Anteile der Einzelabrechnungen stehen in der Reihenfolge der Aufstellung.
+  const nachgefragterPosten =
+    nachweisstelle === null ? undefined : abrechnung.gesamtaufstellung[nachweisstelle]
 
   return (
     <>
@@ -120,10 +135,23 @@ export function JahresabrechnungSeite() {
             }}
           />
           <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
-          <Gesamtaufstellung abrechnung={abrechnung} />
-          <Einzelabrechnungen abrechnung={abrechnung} />
+          <Gesamtaufstellung abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
+          <Einzelabrechnungen abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
         </>
+      )}
+
+      {nachgefragterPosten !== undefined && nachweisstelle !== null && (
+        <Dialog
+          titel={`Nachweis: ${nachgefragterPosten.bezeichnung} ${gezeigtesJahr ?? ''}`}
+          schliessen={() => setNachweisstelle(null)}
+        >
+          <Nachweis
+            abrechnung={abrechnung}
+            posten={nachgefragterPosten}
+            stelle={nachweisstelle}
+          />
+        </Dialog>
       )}
 
       {oeffnung && gezeigtesJahr !== null && abrechnung.fassung !== null && (
@@ -385,8 +413,15 @@ function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }
  * Blieb ein Posten unverteilt, steht die verteilte Summe als zweite Zeile
  * darunter. Die Abweichung ist die Nachricht: sie soll dort auffallen, wo die
  * Gesamtsumme steht, und nicht erst dem, der zwei Tabellen nebeneinanderhält.
+ *
+ * Jeder Betrag ist zugleich der Griff zu seinem Nachweis — dort und nicht in
+ * einer eigenen Spalte, weil genau er es ist, den ein Eigentümer am Telefon
+ * nennt.
  */
-function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
+function Gesamtaufstellung(eigenschaften: {
+  abrechnung: Jahresabrechnung
+  zeigeNachweis: (stelle: number) => void
+}) {
   const { gesamtaufstellung, kostenCent, verteiltCent, jahr } = eigenschaften.abrechnung
 
   return (
@@ -403,7 +438,7 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
           </tr>
         </thead>
         <tbody>
-          {gesamtaufstellung.map((posten) => (
+          {gesamtaufstellung.map((posten, stelle) => (
             <tr key={postenschluessel(posten)}>
               <td>
                 {posten.bezeichnung}
@@ -420,7 +455,16 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
                   <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
                 )}
               </td>
-              <td className="zahl">{alsEuro(posten.betragCent)}</td>
+              <td className="zahl">
+                <button
+                  type="button"
+                  className="leise"
+                  aria-label={`Nachweis zu ${posten.bezeichnung}`}
+                  onClick={() => eigenschaften.zeigeNachweis(stelle)}
+                >
+                  {alsEuro(posten.betragCent)}
+                </button>
+              </td>
             </tr>
           ))}
           {gesamtaufstellung.length === 0 && (
@@ -462,8 +506,16 @@ function Gesamtaufstellung(eigenschaften: { abrechnung: Jahresabrechnung }) {
  * verglichen, und die Fußzeilen zeigen dabei, dass die Verteilung auf den Cent
  * aufgeht. Die Auftrennung in einen Brief je Eigentümer ist Sache der
  * PDF-Ausgabe.
+ *
+ * Der Weg zum Nachweis führt über den Spaltenkopf und nicht über jede Zelle:
+ * eine Spalte ist eine Kostenart, und der Nachweis, den sie öffnet, zeigt jeden
+ * Anteil dieser Spalte neben dem Gewicht, aus dem er folgt. Ein Griff je Zelle
+ * führte achtmal an denselben Ort und machte die Tabelle unlesbar.
  */
-function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
+function Einzelabrechnungen(eigenschaften: {
+  abrechnung: Jahresabrechnung
+  zeigeNachweis: (stelle: number) => void
+}) {
   const { einzelabrechnungen, gesamtaufstellung, jahr, nichtZugeordneteVorschuesseCent } =
     eigenschaften.abrechnung
 
@@ -536,9 +588,16 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
           <thead>
             <tr>
               <th scope="col">Einheit</th>
-              {gesamtaufstellung.map((posten) => (
+              {gesamtaufstellung.map((posten, stelle) => (
                 <th key={postenschluessel(posten)} scope="col" className="zahl">
-                  {posten.bezeichnung}
+                  <button
+                    type="button"
+                    className="leise"
+                    aria-label={`Nachweis zu ${posten.bezeichnung}`}
+                    onClick={() => eigenschaften.zeigeNachweis(stelle)}
+                  >
+                    {posten.bezeichnung}
+                  </button>
                 </th>
               ))}
               <th scope="col" className="zahl">
@@ -576,6 +635,159 @@ function Einzelabrechnungen(eigenschaften: { abrechnung: Jahresabrechnung }) {
           </tfoot>
         </table>
       </div>
+    </>
+  )
+}
+
+/**
+ * Woher ein Betrag kommt und wonach er verteilt wurde — die Antwort auf die
+ * häufigste Rückfrage im Betrieb.
+ *
+ * Zwei Tabellen, weil es zwei Fragen sind: „warum ist das so viel?" beantworten
+ * die Buchungen, „warum entfällt auf mich so viel?" die Gewichte. Sie stehen in
+ * einem Fenster, weil am Telefon beide nacheinander kommen.
+ *
+ * Gezeigt wird, was die gerade gelesene Fassung mitgeschrieben hat, und nicht,
+ * was heute erfasst ist: eine drei Jahre alte Abrechnung erklärt sich mit ihren
+ * eigenen Zahlen (ADR-0009).
+ */
+function Nachweis(eigenschaften: {
+  abrechnung: Jahresabrechnung
+  posten: Abrechnungsposten
+  stelle: number
+}) {
+  const { einzelabrechnungen, fassung } = eigenschaften.abrechnung
+  const { posten } = eigenschaften
+  const { nachweis } = posten
+  const gewichte = new Map(
+    nachweis?.gewichte.map((eintrag) => [eintrag.einheitId, eintrag.gewicht]) ?? [],
+  )
+
+  // Je Einheit einmal zusammengestellt, statt an zwei Stellen dieselbe Stelle
+  // in dieselbe Liste zu greifen. Die Anteile stehen in der Reihenfolge der
+  // Gesamtaufstellung — deshalb überhaupt eine Stelle.
+  const jeEinheit = einzelabrechnungen.map((eintrag) => ({
+    einheit: eintrag.einheit,
+    gewicht: nachweis === null ? null : (gewichte.get(eintrag.einheit.id) ?? 0),
+    betragCent: eintrag.anteile[eigenschaften.stelle]?.betragCent ?? 0,
+  }))
+
+  return (
+    <>
+      {nachweis === null ? (
+        // Die Gewichte fehlen mit dem Nachweis, der Schlüssel und die Anteile
+        // nicht: sie stehen in den Zahlen der Fassung selbst. Gezeigt wird
+        // deshalb, was sie festhält, und benannt, was sie nicht festhält.
+        <p role="status" className="abweichung">
+          Fassung {fassung} wurde abgeschlossen, bevor die Nachweise mitgeschrieben wurden. Ihre
+          Zahlen gelten unverändert — die Buchungen dahinter und die Gewichte hält sie aber nicht
+          fest, und aus dem heutigen Bestand ließe sich das nur behaupten.
+        </p>
+      ) : (
+        <>
+          <table>
+            <caption>{posten.kostenart === null ? 'Umbuchungen' : 'Buchungen'}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Datum</th>
+                {/*
+                  Das Bankkonto steht unter dem Text und nicht in einer eigenen
+                  Spalte: vier Spalten passen nicht ins Fenster, und von den
+                  vieren ist es die, die man liest, nachdem man den Text gelesen
+                  hat.
+                */}
+                <th scope="col">Vorgang</th>
+                <th scope="col" className="zahl">
+                  Betrag
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {nachweis.bewegungen.map((bewegung, stelle) => (
+                // Die Stelle als Schlüssel: eine Bewegung reist ohne ihre
+                // Kennung hierher, und die Liste steht fest — sie ist
+                // eingefroren oder wird mit der ganzen Abrechnung neu geholt.
+                <tr key={stelle}>
+                  <td>{alsTag(bewegung.datum)}</td>
+                  <td>
+                    {bewegung.text}
+                    <span className="nebenbei">{bewegung.bankkonto}</span>
+                  </td>
+                  <td className="zahl">{alsEuro(bewegung.betragCent)}</td>
+                </tr>
+              ))}
+              {nachweis.bewegungen.length === 0 && (
+                <tr>
+                  <td colSpan={3} className="leer">
+                    Nichts, was in diesen Betrag eingegangen ist.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                {/*
+                  Hier gezählt und nicht aus dem Posten übernommen: gerade dass
+                  die Zeilen darüber sich zu seinem Betrag addieren, ist die
+                  Auskunft, die diese Zeile gibt.
+                */}
+                <td colSpan={2}>Summe</td>
+                <td className="zahl">
+                  {alsEuro(summe(nachweis.bewegungen.map((bewegung) => bewegung.betragCent)))}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <p className="nebenbei">
+            Aufgeführt ist, was in diesen Betrag eingegangen ist. Was aus der Erhaltungsrücklage
+            bezahlt wurde, ist bereits aufgebracht und wirkt allein in der Vermögensübersicht.
+          </p>
+        </>
+      )}
+
+      <table>
+        <caption>Verteilt nach {schluesselwort[posten.schluessel]}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Einheit</th>
+            <th scope="col" className="zahl">
+              Gewicht
+            </th>
+            <th scope="col" className="zahl">
+              Anteil
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {jeEinheit.map((zeile) => (
+            <tr key={zeile.einheit.id}>
+              <td>{zeile.einheit.bezeichnung}</td>
+              <td className="zahl">
+                {zeile.gewicht === null ? '—' : alsGewicht(posten.schluessel, zeile.gewicht)}
+              </td>
+              <td className="zahl">{alsEuro(zeile.betragCent)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Summe</td>
+            <td className="zahl">
+              {nachweis === null
+                ? '—'
+                : alsGewicht(posten.schluessel, summe(jeEinheit.map((zeile) => zeile.gewicht ?? 0)))}
+            </td>
+            <td className="zahl">{alsEuro(summe(jeEinheit.map((zeile) => zeile.betragCent)))}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      {!posten.verteilbar && posten.betragCent !== 0 && (
+        <p className="abweichung" role="status">
+          {unverteiltWeilOhneGewicht}
+        </p>
+      )}
     </>
   )
 }

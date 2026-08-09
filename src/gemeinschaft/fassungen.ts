@@ -194,7 +194,29 @@ export function zahlen(
     .prepare('SELECT zahlen FROM fassung WHERE jahr = ? AND nummer = ?')
     .get(jahr, nummer)
 
-  return zeile === undefined ? null : (JSON.parse(String(zeile['zahlen'])) as Abrechnungszahlen)
+  if (zeile === undefined) return null
+  return vollstaendig(JSON.parse(String(zeile['zahlen'])) as Abrechnungszahlen)
+}
+
+/**
+ * Ergänzt, was eine ältere Fassung noch nicht mitgeschrieben hat.
+ *
+ * Der gespeicherte Stand ist JSON und wächst mit dem Modell; eine Fassung von
+ * damals kennt die Felder von heute nicht. Sie deshalb nicht mehr lesen zu
+ * können, wäre das Gegenteil dessen, wozu es sie gibt.
+ *
+ * Ergänzt wird dabei nur die Auskunft, dass die Angabe fehlt — nie ein Wert.
+ * Ein aus dem heutigen Bestand nachgereichter Nachweis erklärte eine alte
+ * Fassung mit fremden Zahlen (ADR-0009).
+ */
+function vollstaendig(zahlen: Abrechnungszahlen): Abrechnungszahlen {
+  return {
+    ...zahlen,
+    gesamtaufstellung: zahlen.gesamtaufstellung.map((posten) => ({
+      ...posten,
+      nachweis: posten.nachweis ?? null,
+    })),
+  }
 }
 
 /** Die höchste bisher vergebene Nummer, oder `null`, wenn noch keine vergeben ist. */

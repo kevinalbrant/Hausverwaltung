@@ -136,6 +136,12 @@ _Vermeiden_: Kostenaufstellung, Gesamtkosten — und **Gesamtabrechnung**, die d
 Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zuführung zur Erhaltungsrücklage**, die keine ist. Jeder Posten hat einen Umlageschlüssel, einen Betrag und je Einheit einen Anteil.
 _Vermeiden_: Position, Zeile, Kostenblock
 
+**Nachweis**:
+Woraus der Betrag eines **Postens** entstanden ist und wonach er verteilt wurde: die einzelnen Buchungen mit Datum, Text und Bankkonto — bei der Zuführung zur Erhaltungsrücklage die Umbuchungen —, dazu das **Gewicht** je Einheit im Umlageschlüssel dieses Postens. Die Summe der aufgeführten Bewegungen ist der Betrag des Postens, weil beide aus derselben Auswahl stammen und nicht aus zwei Abfragen, die dasselbe meinen sollen. Was nicht in den Betrag eingegangen ist, steht auch nicht darin, sonst ginge die Zahl nicht auf.
+
+Er wird mit der **Fassung** eingefroren und nicht bei jeder Rückfrage neu gesammelt (ADR-0009): eine wieder geöffnete und erneut abgeschlossene Periode hat andere Buchungen, und eine ältere Fassung, die mit ihnen erklärt würde, erklärte nicht ihre eigenen Zahlen. Eine Fassung aus der Zeit vor den Nachweisen hat keinen — sie bleibt lesbar, und dass der Weg zu ihren Buchungen fehlt, wird gesagt statt behauptet.
+_Vermeiden_: Beleg (das ist das Papier draußen), Herkunft, Drill-down, Protokoll
+
 **Einzelabrechnung**:
 Der Teil der Jahresabrechnung, der einer Einheit gehört: ihre Anteile an jeder Kostenart, die für sie geleisteten Vorschüsse und die daraus folgende Abrechnungsspitze. Je Einheit eine — und nicht je Eigentümer, auch wenn ihm mehrere gehören.
 _Vermeiden_: Einzelaufstellung, Abrechnung des Eigentümers, Teilabrechnung

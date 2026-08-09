@@ -623,6 +623,79 @@ export type Einzelanteil = Posten & {
 }
 
 /**
+ * Eine Geldbewegung, die zum Betrag eines Postens beigetragen hat — bei einer
+ * Kostenart eine **Buchung**, bei der Zuführung zur Erhaltungsrücklage eine
+ * **Umbuchung**. Der gemeinsame Oberbegriff steht im Namen, weil die beiden
+ * eben nicht dasselbe sind: eine Umbuchung ist keine Buchung.
+ *
+ * Flach und nicht als `Buchung`: eine Buchung trägt ihr Bankkonto mitsamt
+ * dessen heutigem Stand, und ein in eine Fassung eingefrorener Kontostand wäre
+ * eine Zahl, die alt wird, ohne dass es ihr jemand ansieht. Aufgeschrieben wird
+ * deshalb, was die Frage beantwortet, um derentwillen der Nachweis gelesen
+ * wird: wann, wofür, von welchem Konto und wie viel.
+ */
+export type Nachweisbewegung = {
+  readonly datum: string
+  /**
+   * Ganzzahlig in Cent und mit dem Vorzeichen, mit dem die Zeile in den Posten
+   * eingeht — Kosten sind negativ. Bei der Zuführung ist das nicht das
+   * Vorzeichen der Umbuchung, die keines hat: was in die Rücklage geht, ist für
+   * die Eigentümer ein Aufwand, was zurückgeholt wird, mindert ihn.
+   */
+  readonly betragCent: number
+  /** Wofür — in den Worten der verwaltenden Person. */
+  readonly text: string
+  /**
+   * Das Bankkonto in Worten und nicht als Kennung: der Nachweis wird gelesen
+   * und nicht weiterverfolgt. Bei der Zuführung ist es das Rücklagenkonto — von
+   * welchem Konto das Geld kam, sagt der Text, und die Richtung das Vorzeichen.
+   */
+  readonly bankkonto: string
+}
+
+/**
+ * Woraus ein Betrag der Gesamtaufstellung entstanden ist und wonach er verteilt
+ * wurde.
+ *
+ * Er wird mit der Fassung eingefroren und nicht bei jeder Rückfrage neu
+ * gesammelt (ADR-0009): eine wieder geöffnete und erneut abgeschlossene Periode
+ * hat andere Buchungen, und eine ältere Fassung, die mit ihnen erklärt würde,
+ * erklärte nicht ihre eigenen Zahlen.
+ */
+export type Postennachweis = {
+  /**
+   * Die Bewegungen, die den Betrag ergeben, nach Datum geordnet. Ihre Summe ist
+   * der Betrag des Postens — nicht als Verabredung, sondern weil beide aus
+   * derselben Auswahl stammen (`nachweise.ts`).
+   *
+   * Nur, was in den Betrag eingegangen ist: eine nicht umlagerelevante Buchung
+   * hat zu ihm nichts beigetragen und stünde hier als Zahl, die nicht aufgeht.
+   * Sichtbar wird sie in der Vermögensübersicht.
+   */
+  readonly bewegungen: readonly Nachweisbewegung[]
+  /**
+   * Je Einheit ihr Gewicht im Umlageschlüssel dieses Postens, in der
+   * Reihenfolge der Einheiten. Der Schlüssel sagt, wonach verteilt wurde; erst
+   * die Gewichte sagen, warum auf diese Einheit dieser Anteil entfiel.
+   */
+  readonly gewichte: readonly Einheitsgewicht[]
+}
+
+/**
+ * Ein Posten der Gesamtaufstellung samt dem Weg zu dem, woraus er entstanden
+ * ist.
+ *
+ * `nachweis` ist `null` bei einer Fassung, die abgeschlossen wurde, bevor die
+ * Nachweise mitgeschrieben wurden. Sie bleibt lesbar, und ihre Zahlen sind
+ * unberührt — nur der Weg zu ihren Buchungen fehlt. Ihn aus dem heutigen
+ * Bestand nachzureichen hieße, eine alte Fassung mit fremden Zahlen zu
+ * erklären.
+ */
+export type Abrechnungsposten = Gesamtposten & {
+  readonly nachweis: Postennachweis | null
+}
+
+/**
  * Was eine Einheit die Periode gekostet hat, was für sie gezahlt wurde und was
  * daraus folgt.
  */
@@ -701,8 +774,11 @@ export type Jahresabrechnung = {
   readonly jahr: number | null
   /** Alle Perioden, jüngste zuerst — die Auswahl gehört in dieselbe Auskunft. */
   readonly jahre: readonly number[]
-  /** Je Kostenart ein Posten — auch die, auf die nichts gebucht ist. */
-  readonly gesamtaufstellung: readonly Gesamtposten[]
+  /**
+   * Je Kostenart ein Posten — auch die, auf die nichts gebucht ist —, jeder mit
+   * dem Nachweis, aus dem sein Betrag folgt.
+   */
+  readonly gesamtaufstellung: readonly Abrechnungsposten[]
   /** Was in der Periode angefallen ist: die Summe der Gesamtaufstellung. */
   readonly kostenCent: number
   /**

@@ -42,6 +42,7 @@ import * as wirtschaftsplan from './wirtschaftsplan.ts'
 
 export {
   Eingabefehler,
+  type Abrechnungsposten,
   type Abrechnungszahlen,
   type Anschrift,
   type Bankkonto,
@@ -72,10 +73,12 @@ export {
   type KostenartEingabe,
   type Kostenartenuebersicht,
   type Einheitsgewicht,
+  type Nachweisbewegung,
   type Oeffnung,
   type Personenzahl,
   type Planvorschuss,
   type Posten,
+  type Postennachweis,
   type Rueckstandszeile,
   type Schluesseltyp,
   type Umbuchung,

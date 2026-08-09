@@ -8,10 +8,10 @@ import {
   type Verteilungsuebersicht,
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
-import { zufuehrungCent } from './umbuchungen.ts'
+import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
 import { personenzahlen } from './umlageschluessel.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
-import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
+import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
  * Die Verteilung einer Periode: je Kostenart, was auf sie gebucht wurde, nach
@@ -37,19 +37,20 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   pruefeAngelegt(datenbank, gezeigt)
 
   const erfasstePersonenzahlen = personenzahlen(datenbank, gezeigt)
-  const betraege = umlagerelevanteBetraege(datenbank, gezeigt)
+  // Was auf einen Posten entfällt, ist die Summe der Bewegungen, die ihn
+  // ergeben — dieselben, die der Nachweis der Jahresabrechnung aufführt. Eine
+  // eigene Summenabfrage daneben wäre eine zweite Bedingung dafür, was
+  // dazugehört, und die beiden liefen irgendwann auseinander.
+  const nachweise = nachweiseDerPeriode(datenbank, gezeigt)
   const nachEinheit = new Map(
     erfasstePersonenzahlen.map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
   )
 
   const posten = [
-    ...postenJeKostenart(
-      datenbank,
-      gezeigt,
-      einheiten,
-      (kostenart) => betraege.get(kostenart.id) ?? 0,
+    ...postenJeKostenart(datenbank, gezeigt, einheiten, (kostenart) =>
+      summeCent(nachweise.get(kostenart.id) ?? []),
     ),
-    ...zufuehrungsposten(datenbank, gezeigt, einheiten, nachEinheit),
+    ...zufuehrungsposten(datenbank, einheiten, nachEinheit, summeCent(nachweise.get(null) ?? [])),
   ]
 
   return {
@@ -71,20 +72,18 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
  * Zusicherung, dass die Summe der Anteile den Betrag trifft. Eine zweite
  * Rechnung neben dieser wäre genau die, die irgendwann abwiche.
  *
- * Zugeführtes Geld ist für die Eigentümer ein Aufwand und trägt deshalb das
- * Vorzeichen der Kosten.
+ * Der Betrag kommt fertig herein und trägt schon das Vorzeichen der Kosten:
+ * zugeführtes Geld ist für die Eigentümer ein Aufwand. Welche Umbuchungen ihn
+ * ergeben, entscheidet `nachweise.ts` — dieselbe Auswahl, die der Nachweis der
+ * Abrechnung aufführt.
  */
 function zufuehrungsposten(
   datenbank: DatabaseSync,
-  jahr: number,
   einheiten: readonly Einheit[],
   personenzahlen: ReadonlyMap<number, number>,
+  betragCent: number,
 ): readonly Verteilungsposten[] {
   if (!fuehrtErhaltungsruecklage(datenbank)) return []
-
-  // Die Null bekommt kein Vorzeichen: ein Jahr ohne Zuführung stünde sonst als
-  // „-0,00 €" da — die eine Zahl, über die niemand hinwegliest.
-  const zugefuehrt = zufuehrungCent(datenbank, jahr)
 
   return [
     verteilePosten(
@@ -92,34 +91,11 @@ function zufuehrungsposten(
       // Fest und nicht wählbar: der Umlageschlüssel wird je Kostenart und
       // Periode festgelegt, und dieser Posten hat keine Kostenart.
       'miteigentumsanteil',
-      zugefuehrt === 0 ? 0 : -zugefuehrt,
+      betragCent,
       einheiten,
       // Feste Anteile gibt es hier nicht; die übrigen Quellen stehen bereit,
       // weil `verteilePosten` sich seine nach dem Schlüssel aussucht.
       gewichtsquellen(personenzahlen, undefined),
     ),
   ]
-}
-
-/**
- * Was in dieser Periode auf jede Kostenart entfallen ist — nur aus Buchungen,
- * die in die Verteilung eingehen. Eine aus der Erhaltungsrücklage bezahlte
- * Ausgabe ist bereits aufgebracht und ginge sonst ein zweites Mal auf die
- * Eigentümer.
- */
-function umlagerelevanteBetraege(
-  datenbank: DatabaseSync,
-  jahr: number,
-): ReadonlyMap<number, number> {
-  return new Map(
-    datenbank
-      .prepare(
-        `SELECT kostenart_id, SUM(betrag_cent) AS betrag_cent
-         FROM buchung
-         WHERE umlagerelevant = 1 AND datum >= ? AND datum <= ?
-         GROUP BY kostenart_id`,
-      )
-      .all(...grenzen(jahr))
-      .map((zeile) => [Number(zeile['kostenart_id']), Number(zeile['betrag_cent'])]),
-  )
 }

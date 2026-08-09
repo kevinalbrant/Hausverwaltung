@@ -11,7 +11,6 @@ import {
   type UmbuchungEingabe,
 } from './begriffe.ts'
 import { pruefeOffenAm } from './fassungen.ts'
-import { grenzen } from './wirtschaftsperioden.ts'
 
 export function erfassen(datenbank: DatabaseSync, eingabe: UmbuchungEingabe): number {
   pruefeUmbuchung(datenbank, eingabe)
@@ -125,45 +124,6 @@ export function liste(
       nach: verwiesen(nachKennung, Number(zeile['nach_bankkonto_id']), 'Bankkonto'),
       text: String(zeile['buchungstext']),
     }))
-}
-
-/**
- * Was die Periode netto in die Erhaltungsrücklage gebracht hat, in Cent und
- * ohne Vorzeichen der Buchhaltung: positiv heißt zugeführt.
- *
- * Gezählt wird, was auf ein Rücklagenkonto zugeflossen ist, abzüglich dessen,
- * was von einem abgeflossen ist. Eine Umbuchung zwischen zwei Rücklagenkonten
- * hebt sich dabei von selbst auf, und eine im selben Jahr zurückgeholte
- * Zuführung mindert die des Jahres, statt als zweiter Posten dazustehen. Über
- * die Jahresgrenze hinweg tut sie das nicht: eine 2027 zurückgeholte Zuführung
- * mindert 2027 und nicht 2026 — die Abrechnung ist eine Ist-Rechnung nach
- * Zufluss und Abfluss (ADR-0001), und das gilt hier wie überall.
- *
- * Der Zweck der Konten wird dabei **jetzt** gelesen und nicht bei der Erfassung
- * festgehalten — anders als die Umlagerelevanz einer Buchung. Der Unterschied
- * hat einen Grund: jene ist überschreibbar, und ein gespeicherter Wert schützt
- * dort die bewusste Abweichung der verwaltenden Person davor, von einem
- * späteren Zweckwechsel stillschweigend zurückgenommen zu werden. Hier gibt es
- * keine Abweichung zu schützen. Wer den Zweck eines Kontos ändert, berichtigt
- * ein Stammdatum, und dann ist die berichtigte Zuführung die richtige. Dass
- * eine bereits herausgegebene Abrechnung davon unberührt bleibt, leistet nicht
- * dieses Modul, sondern die Fassung (Ticket 09).
- */
-export function zufuehrungCent(datenbank: DatabaseSync, jahr: number): number {
-  const zeile = datenbank
-    .prepare(
-      `SELECT COALESCE(SUM(
-                CASE WHEN nach.zweck = 'erhaltungsruecklage' THEN umbuchung.betrag_cent ELSE 0 END
-              - CASE WHEN von.zweck = 'erhaltungsruecklage' THEN umbuchung.betrag_cent ELSE 0 END
-              ), 0) AS netto_cent
-       FROM umbuchung
-       JOIN bankkonto AS von ON von.id = umbuchung.von_bankkonto_id
-       JOIN bankkonto AS nach ON nach.id = umbuchung.nach_bankkonto_id
-       WHERE umbuchung.datum >= ? AND umbuchung.datum <= ?`,
-    )
-    .get(...grenzen(jahr))
-
-  return Number(zeile?.['netto_cent'] ?? 0)
 }
 
 function pruefeKennung(id: number): void {

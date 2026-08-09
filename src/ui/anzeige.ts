@@ -11,6 +11,8 @@ import type { Posten } from '../gemeinschaft/anwendung.ts'
 export {
   alsAbrechnungsspitze,
   alsEuro,
+  alsGewicht,
+  alsQuadratmeter,
   alsRueckstand,
   alsTag,
   schluesselwort,

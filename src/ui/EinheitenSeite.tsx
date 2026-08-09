@@ -8,6 +8,7 @@ import type {
   EinheitEingabe,
   Einheitenuebersicht,
 } from '../gemeinschaft/anwendung.ts'
+import { alsQuadratmeter } from './anzeige.ts'
 import { sendeAnfrage, type Uebersichtsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
@@ -281,15 +282,6 @@ function Anteilsabgleich(eigenschaften: { uebersicht: Einheitenuebersicht }) {
       {miteigentumsanteileWeichenAb && ' — die Summe weicht vom hinterlegten Gesamtwert ab.'}
     </p>
   )
-}
-
-const quadratmeter = new Intl.NumberFormat('de-DE', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
-function alsQuadratmeter(quadratdezimeter: number): string {
-  return `${quadratmeter.format(quadratdezimeter / 100)} m²`
 }
 
 function alsZeile({ anschrift }: Eigentuemer): string {

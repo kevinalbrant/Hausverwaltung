@@ -23,6 +23,28 @@ export const schluesselwort: Record<Schluesseltyp, string> = {
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 
+const quadratmeter = new Intl.NumberFormat('de-DE', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Eine Wohnfläche aus Quadratdezimetern: 7245 wird zu `72,45 m²`. */
+export function alsQuadratmeter(quadratdezimeter: number): string {
+  return `${quadratmeter.format(quadratdezimeter / 100)} m²`
+}
+
+/**
+ * Das Gewicht einer Einheit in der Einheit, in der ihr Schlüssel es meint.
+ *
+ * Die nackte Zahl genügte nicht: die Wohnfläche steht als Quadratdezimeter im
+ * System, und „5000" neben einer Wohnung läse sich als Fläche, die es nicht
+ * gibt. Die übrigen Schlüssel zählen, was sie zählen — Anteile, Einheiten,
+ * Personen —, und tragen deshalb keine Maßangabe.
+ */
+export function alsGewicht(schluessel: Schluesseltyp, gewicht: number): string {
+  return schluessel === 'wohnflaeche' ? alsQuadratmeter(gewicht) : String(gewicht)
+}
+
 /** Ein Betrag in Cent als Euro-Angabe. */
 export function alsEuro(cent: number): string {
   return euro.format(cent / 100)

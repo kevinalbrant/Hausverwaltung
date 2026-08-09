@@ -3,11 +3,12 @@ import type { DatabaseSync } from 'node:sqlite'
 import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
 import {
   Eingabefehler,
+  type Abrechnungsposten,
   type Abrechnungszahlen,
   type Einheit,
   type Einzelabrechnung,
-  type Gesamtposten,
   type Jahresabrechnung,
+  type Nachweisbewegung,
   type Vermoegensuebersicht,
   type Verteilungsposten,
   type Verteilungsuebersicht,
@@ -20,6 +21,7 @@ import {
   speichern,
   zahlen as gespeicherteZahlen,
 } from './fassungen.ts'
+import { nachweiseDerPeriode, nachweisschluessel } from './nachweise.ts'
 import { verteile } from './verteilung.ts'
 import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
@@ -121,6 +123,7 @@ function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
   const vorschuesse = vorschussuebersicht(datenbank, verteilung.jahr)
   const kosten = kostenJeEinheit(verteilung)
   const gezahlt = vorschuesseJeEinheit(verteilung.einheiten, kosten, vorschuesse.jeEigentuemer)
+  const nachweise = nachweiseDerPeriode(datenbank, verteilung.jahr)
 
   const einzelabrechnungen = verteilung.einheiten.map((einheit, stelle) =>
     zuEinzelabrechnung(einheit, stelle, verteilung, gezahlt.jeEinheit.get(einheit.id) ?? 0),
@@ -128,7 +131,9 @@ function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
 
   return {
     jahr: verteilung.jahr,
-    gesamtaufstellung: verteilung.posten.map(zuGesamtposten),
+    gesamtaufstellung: verteilung.posten.map((posten) =>
+      zuAbrechnungsposten(posten, nachweise.get(nachweisschluessel(posten)) ?? []),
+    ),
     kostenCent: verteilung.summeCent,
     verteiltCent: summe(einzelabrechnungen.map((eintrag) => eintrag.kostenCent)),
     einzelabrechnungen,
@@ -138,14 +143,32 @@ function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
   }
 }
 
-/** Der Posten ohne die Aufschlüsselung, die die Einzelabrechnungen tragen. */
-function zuGesamtposten(posten: Verteilungsposten): Gesamtposten {
+/**
+ * Der Posten ohne die Anteile, die die Einzelabrechnungen tragen — und dafür
+ * mit dem Nachweis, aus dem sein Betrag folgt.
+ *
+ * Die Gewichte bleiben, wo die Anteile gehen: sie erklären nicht, was auf eine
+ * Einheit entfiel, sondern warum. Sie stehen deshalb am Posten und nicht an der
+ * Einzelabrechnung, die den Anteil einer einzelnen Einheit zeigt und das
+ * Verhältnis der Einheiten untereinander gerade nicht.
+ */
+function zuAbrechnungsposten(
+  posten: Verteilungsposten,
+  bewegungen: readonly Nachweisbewegung[],
+): Abrechnungsposten {
   return {
     kostenart: posten.kostenart,
     bezeichnung: posten.bezeichnung,
     schluessel: posten.schluessel,
     betragCent: posten.betragCent,
     verteilbar: posten.verteilbar,
+    nachweis: {
+      bewegungen,
+      gewichte: posten.anteile.map((anteil) => ({
+        einheitId: anteil.einheitId,
+        gewicht: anteil.gewicht,
+      })),
+    },
   }
 }
 
