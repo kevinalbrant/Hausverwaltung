@@ -13,6 +13,7 @@ import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
 import { alsEuro, postenschluessel, schluesselwort, summe } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
+import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { PeriodeFormular } from './PeriodeFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
@@ -24,41 +25,18 @@ type Bearbeitung =
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
-  const [uebersicht, setUebersicht] = useState<Verteilungsuebersicht | null>(null)
+  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
+    useFormular<Verteilungsantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
-  const [bearbeitung, setBearbeitung] = useState<Bearbeitung | null>(null)
-  const [hinweis, setHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
     void sendeAnfrage<Verteilungsantwort>(`/api/verteilung${abfrage}`)
-      .then((antwort) => setUebersicht(antwort.uebersicht))
-      .catch(() => setHinweis('Die Verteilung konnte nicht geladen werden.'))
+      .then((antwort) => uebernimm(antwort.uebersicht))
+      .catch(() => melde('Die Verteilung konnte nicht geladen werden.'))
   }, [abfrage])
-
-  /**
-   * Jede Änderung gibt den vollständigen Stand zurück; die Anzeige folgt ihm.
-   * Was schiefging, steht als Hinweis da und lässt das Formular offen — die
-   * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
-   */
-  async function aendere(auftrag: Promise<Verteilungsantwort>): Promise<boolean> {
-    setHinweis('')
-    try {
-      setUebersicht((await auftrag).uebersicht)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      return false
-    }
-  }
-
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
-  function schliessen(): void {
-    setBearbeitung(null)
-    setHinweis('')
-  }
 
   async function periodeAnlegen(neuesJahr: number): Promise<void> {
     if (await aendere(sendeAnfrage('/api/verteilung', 'POST', { jahr: neuesJahr }))) {
@@ -135,7 +113,7 @@ export function VerteilungSeite() {
         gewaehlt={jahr}
         waehlen={setJahr}
       >
-        <button type="button" onClick={() => setBearbeitung({ art: 'periode' })}>
+        <button type="button" onClick={() => bearbeite({ art: 'periode' })}>
           Wirtschaftsperiode anlegen
         </button>
       </Periodenauswahl>
@@ -150,13 +128,13 @@ export function VerteilungSeite() {
           <Umlageschluessel
             uebersicht={uebersicht}
             waehlen={schluesselWaehlen}
-            anteileAendern={(posten) => setBearbeitung({ art: 'festeAnteile', posten })}
+            anteileAendern={(posten) => bearbeite({ art: 'festeAnteile', posten })}
           />
           <Anteile uebersicht={uebersicht} />
           <Personenzahlen
             uebersicht={uebersicht}
             personenzahlen={personenzahlen}
-            aendern={() => setBearbeitung({ art: 'personenzahlen' })}
+            aendern={() => bearbeite({ art: 'personenzahlen' })}
           />
         </>
       )}

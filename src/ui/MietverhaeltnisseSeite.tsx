@@ -11,9 +11,22 @@ import { alsEuro, alsTag } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Mietverhaeltnisantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Feld } from './Feld.tsx'
+import { useFormular } from './formular.ts'
 import { MietverhaeltnisFormular } from './MietverhaeltnisFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+
+/**
+ * Die beiden Fenster dieser Seite als eine Aufzählung: nur eines ist offen, und
+ * zwei getrennte Zustände könnten sich beide für offen halten.
+ */
+type Bearbeitung =
+  | {
+      readonly art: 'mietverhaeltnis'
+      readonly mietverhaeltnis: Mietverhaeltnis | null
+      readonly einheitId: number | null
+    }
+  | { readonly art: 'beendigung'; readonly mietverhaeltnis: Periodenmietverhaeltnis }
 
 /**
  * Die Mietverhältnisse je Einheit — der Einstieg in den Kontext Vermietung.
@@ -23,46 +36,18 @@ import { Seitenkopf } from './Seitenkopf.tsx'
  * ausschließlich auf dem Rechner der verwaltenden Person läuft.
  */
 export function MietverhaeltnisseSeite() {
-  const [uebersicht, setUebersicht] = useState<Mietverhaeltnisuebersicht | null>(null)
+  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
+    useFormular<Mietverhaeltnisantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
-  const [bearbeitung, setBearbeitung] = useState<{
-    mietverhaeltnis: Mietverhaeltnis | null
-    einheitId: number | null
-  } | null>(null)
-  const [beendigung, setBeendigung] = useState<Periodenmietverhaeltnis | null>(null)
-  const [hinweis, setHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
     void sendeAnfrage<Mietverhaeltnisantwort>(`/api/mietverhaeltnisse${abfrage}`)
-      .then((antwort) => setUebersicht(antwort.uebersicht))
-      .catch(() => setHinweis('Die Mietverhältnisse konnten nicht geladen werden.'))
+      .then((antwort) => uebernimm(antwort.uebersicht))
+      .catch(() => melde('Die Mietverhältnisse konnten nicht geladen werden.'))
   }, [abfrage])
-
-  /**
-   * Jede Änderung gibt den vollständigen Stand zurück; die Anzeige folgt ihm.
-   * Was schiefging, steht als Hinweis da und lässt das Formular offen — die
-   * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
-   */
-  async function aendere(auftrag: Promise<Mietverhaeltnisantwort>): Promise<boolean> {
-    setHinweis('')
-    try {
-      setUebersicht((await auftrag).uebersicht)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      return false
-    }
-  }
-
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
-  function schliessen(): void {
-    setBearbeitung(null)
-    setBeendigung(null)
-    setHinweis('')
-  }
 
   async function speichern(id: number | null, eingabe: MietverhaeltnisEingabe): Promise<void> {
     const angefragt = jahrAbfrage(uebersicht)
@@ -119,9 +104,17 @@ export function MietverhaeltnisseSeite() {
           <Einheitskarte
             key={zeile.einheit.id}
             zeile={zeile}
-            erfassen={() => setBearbeitung({ mietverhaeltnis: null, einheitId: zeile.einheit.id })}
-            aendern={(mietverhaeltnis) => setBearbeitung({ mietverhaeltnis, einheitId: null })}
-            beenden={setBeendigung}
+            erfassen={() =>
+              bearbeite({
+                art: 'mietverhaeltnis',
+                mietverhaeltnis: null,
+                einheitId: zeile.einheit.id,
+              })
+            }
+            aendern={(mietverhaeltnis) =>
+              bearbeite({ art: 'mietverhaeltnis', mietverhaeltnis, einheitId: null })
+            }
+            beenden={(mietverhaeltnis) => bearbeite({ art: 'beendigung', mietverhaeltnis })}
           />
         ))
       )}
@@ -132,7 +125,7 @@ export function MietverhaeltnisseSeite() {
         </p>
       )}
 
-      {bearbeitung !== null && (
+      {bearbeitung?.art === 'mietverhaeltnis' && (
         <Dialog
           titel={
             bearbeitung.mietverhaeltnis === null ? 'Neues Mietverhältnis' : 'Mietverhältnis ändern'
@@ -151,19 +144,17 @@ export function MietverhaeltnisseSeite() {
         </Dialog>
       )}
 
-      {beendigung !== null && (
+      {bearbeitung?.art === 'beendigung' && (
         <Dialog titel="Mietverhältnis beenden" hinweis={hinweis} schliessen={schliessen}>
           <Beendigungsformular
-            mietverhaeltnis={beendigung}
-            beenden={(ende) => beenden(beendigung.id, ende)}
+            mietverhaeltnis={bearbeitung.mietverhaeltnis}
+            beenden={(ende) => beenden(bearbeitung.mietverhaeltnis.id, ende)}
             abbrechen={schliessen}
           />
         </Dialog>
       )}
 
-      {bearbeitung === null && beendigung === null && hinweis !== '' && (
-        <p role="status">{hinweis}</p>
-      )}
+      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
     </>
   )
 }

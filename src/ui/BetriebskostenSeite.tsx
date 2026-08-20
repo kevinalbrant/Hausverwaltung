@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import type { Betriebskostenabrechnung, Betriebskostenuebersicht } from '../vermietung/anwendung.ts'
+import type { Betriebskostenabrechnung } from '../vermietung/anwendung.ts'
 import { alsAbrechnungsspitze, alsEuro, alsTag, alsZeitanteil, schluesselwort } from './anzeige.ts'
 import { sendeAnfrage, type Betriebskostenantwort } from './api.ts'
+import { useFormular } from './formular.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
@@ -19,22 +20,21 @@ import { Seitenkopf } from './Seitenkopf.tsx'
  * eine Auswahl anzubieten, die als Fehlermeldung endet.
  */
 export function BetriebskostenSeite() {
-  const [uebersicht, setUebersicht] = useState<Betriebskostenuebersicht | null>(null)
+  const { uebersicht, hinweis, melde, uebernimm } = useFormular<Betriebskostenantwort>()
   // Leer heißt „die jüngste abgeschlossene Periode" — welche das ist, weiß die
   // Anwendung.
   const [jahr, setJahr] = useState('')
-  const [hinweis, setHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
     void sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`)
       .then((antwort) => {
-        setHinweis('')
-        setUebersicht(antwort.uebersicht)
+        melde('')
+        uebernimm(antwort.uebersicht)
       })
       .catch((fehler: unknown) =>
-        setHinweis(
+        melde(
           fehler instanceof Error
             ? fehler.message
             : 'Die Betriebskostenabrechnungen konnten nicht berechnet werden.',
