@@ -7,7 +7,12 @@ import {
   type GemeinschaftAnwendung,
   type Rueckstandszeile,
 } from '../../src/gemeinschaft/anwendung.ts'
-import { beispielEigentuemer, frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
+import {
+  beispielBankkonto,
+  beispielEigentuemer,
+  frischeAnwendung,
+  frischeDatenbankdatei,
+} from '../hilfen/anwendung.ts'
 
 /**
  * Zwei Eigentümer, zwei Einheiten, zwei Kostenarten — und Miteigentumsanteile
@@ -39,10 +44,11 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
 
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
   const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+  const giro = anwendung.bankkontoAnlegen(beispielBankkonto)
 
   anwendung.wirtschaftsperiodeAnlegen(2027)
 
-  return { vera, marlene, wohnung1, wohnung2, versicherung, hausreinigung }
+  return { vera, marlene, wohnung1, wohnung2, versicherung, hausreinigung, giro }
 }
 
 /** Was ein Eigentümer nach dem Plan aufzubringen hat und was von ihm kam. */
@@ -182,12 +188,23 @@ test('die Übersicht stellt je Eigentümer den Plan den Zahlungseingängen gegen
   anwendung.wirtschaftsplanFestlegen(2027, [
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
-  anwendung.vorschussErfassen({ datum: '2027-01-05', betragCent: 30000, eigentuemerId: teile.vera })
-  anwendung.vorschussErfassen({ datum: '2027-02-05', betragCent: 10000, eigentuemerId: teile.vera })
+  anwendung.vorschussErfassen({
+    datum: '2027-01-05',
+    betragCent: 30000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+  anwendung.vorschussErfassen({
+    datum: '2027-02-05',
+    betragCent: 10000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
   anwendung.vorschussErfassen({
     datum: '2027-01-05',
     betragCent: 50000,
     eigentuemerId: teile.marlene,
+    bankkontoId: teile.giro,
   })
 
   // Vera hat ihre 400 € in zwei Raten vollständig gezahlt; Marlene fehlen 100 €
@@ -227,7 +244,12 @@ test('der Rückstand ist während der laufenden Periode abrufbar', () => {
     [-48000, -72000],
   )
 
-  anwendung.vorschussErfassen({ datum: '2027-03-01', betragCent: 48000, eigentuemerId: teile.vera })
+  anwendung.vorschussErfassen({
+    datum: '2027-03-01',
+    betragCent: 48000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
   assert.equal(zeile(anwendung, 2027, teile.vera).differenzCent, 0)
 })
 
@@ -242,7 +264,12 @@ test('ein Eigentümer ohne Einheit fällt mit seiner Zahlung auf', () => {
   anwendung.wirtschaftsplanFestlegen(2027, [
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
-  anwendung.vorschussErfassen({ datum: '2027-01-05', betragCent: 5000, eigentuemerId: ohneEinheit })
+  anwendung.vorschussErfassen({
+    datum: '2027-01-05',
+    betragCent: 5000,
+    eigentuemerId: ohneEinheit,
+    bankkontoId: teile.giro,
+  })
 
   // Eingegangenes Geld, dem kein Plan gegenübersteht, ist ein Fehler in den
   // Stammdaten und soll auffallen, statt aus der Aufstellung zu verschwinden.

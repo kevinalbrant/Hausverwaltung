@@ -1,6 +1,11 @@
 import { useState } from 'react'
 
-import type { Eigentuemer, Vorschuss, VorschussEingabe } from '../gemeinschaft/anwendung.ts'
+import type {
+  Bankkonto,
+  Eigentuemer,
+  Vorschuss,
+  VorschussEingabe,
+} from '../gemeinschaft/anwendung.ts'
 import { heute } from './anzeige.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
@@ -9,10 +14,15 @@ import { Feld, Zahlenfeld } from './Feld.tsx'
  *
  * Kein Feld für die Richtung wie beim Erfassen einer Buchung: ein Vorschuss
  * fließt der Gemeinschaft zu, und mehr ist hier nicht zu entscheiden.
+ *
+ * Das Bankkonto ist Pflicht: der Vorschuss ist die Geldbewegung selbst und
+ * zählt auf dessen Stand (ADR-0011). Dieselbe Zahlung daneben noch als Buchung
+ * zu erfassen, wäre sie doppelt.
  */
 export function VorschussFormular(eigenschaften: {
   vorschuss: Vorschuss | null
   eigentuemer: readonly Eigentuemer[]
+  bankkonten: readonly Bankkonto[]
   /**
    * Die gezeigte Periode. Sie belegt das Datum vor, wenn ein anderes Jahr
    * abgerechnet wird als das laufende — sonst landete jede Nacherfassung
@@ -22,7 +32,7 @@ export function VorschussFormular(eigenschaften: {
   speichern: (eingabe: VorschussEingabe) => Promise<void>
   abbrechen: () => void
 }) {
-  const { vorschuss, eigentuemer } = eigenschaften
+  const { vorschuss, eigentuemer, bankkonten } = eigenschaften
 
   const [datum, setDatum] = useState(vorschuss?.datum ?? erstesFeldDatum(eigenschaften.jahr))
   // Null hieße „unlesbar" und färbte das Feld rot, ehe jemand es angefasst hat.
@@ -30,15 +40,19 @@ export function VorschussFormular(eigenschaften: {
   const [eigentuemerId, setEigentuemerId] = useState(
     vorschuss?.eigentuemerId ?? eigentuemer[0]?.id ?? 0,
   )
+  const [bankkontoId, setBankkontoId] = useState(
+    vorschuss?.bankkontoId ?? bankkonten[0]?.id ?? 0,
+  )
 
-  const vollstaendig = betragCent !== null && datum !== '' && eigentuemer.length > 0
+  const vollstaendig =
+    betragCent !== null && datum !== '' && eigentuemer.length > 0 && bankkonten.length > 0
 
   return (
     <form
       onSubmit={(ereignis) => {
         ereignis.preventDefault()
         if (betragCent === null) return
-        void eigenschaften.speichern({ datum, betragCent, eigentuemerId })
+        void eigenschaften.speichern({ datum, betragCent, eigentuemerId, bankkontoId })
       }}
     >
       <fieldset className="blank">
@@ -71,9 +85,31 @@ export function VorschussFormular(eigenschaften: {
           nachkommastellen={2}
         />
 
+        <label>
+          Bankkonto
+          <select
+            value={bankkontoId}
+            onChange={(ereignis) => setBankkontoId(Number(ereignis.target.value))}
+          >
+            {bankkonten.map((konto) => (
+              <option key={konto.id} value={konto.id}>
+                {konto.bezeichnung}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <p className="nebenbei">
-          Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt.
+          Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und erhöht
+          den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht.
         </p>
+
+        {bankkonten.length === 0 && (
+          <p className="abweichung" role="status">
+            Ohne Bankkonto lässt sich kein Vorschuss erfassen. Legen Sie im Bereich Buchungen zuerst
+            eines an.
+          </p>
+        )}
       </fieldset>
 
       <div className="knopfreihe abschluss">

@@ -54,7 +54,12 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     kostenartId: versicherung,
     text: 'Gebäudeversicherung 2026',
   })
-  anwendung.vorschussErfassen({ datum: '2026-01-05', betragCent: 40000, eigentuemerId: vera })
+  anwendung.vorschussErfassen({
+    datum: '2026-01-05',
+    betragCent: 40000,
+    eigentuemerId: vera,
+    bankkontoId: giro,
+  })
 
   return { vera, hendrik, einheiten, giro, versicherung }
 }
@@ -126,6 +131,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
     datum: '2026-02-01',
     betragCent: 1000,
     eigentuemerId: teile.hendrik,
+    bankkontoId: teile.giro,
   })
   const zweitesKonto = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
@@ -152,7 +158,12 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   assert.throws(() => anwendung.buchungAendern(buchung, buchungseingabe), Eingabefehler)
   assert.throws(() => anwendung.buchungLoeschen(buchung), Eingabefehler)
 
-  const vorschusseingabe = { datum: '2026-02-01', betragCent: 2000, eigentuemerId: teile.hendrik }
+  const vorschusseingabe = {
+    datum: '2026-02-01',
+    betragCent: 2000,
+    eigentuemerId: teile.hendrik,
+    bankkontoId: teile.giro,
+  }
   assert.throws(() => anwendung.vorschussErfassen(vorschusseingabe), Eingabefehler)
   assert.throws(() => anwendung.vorschussAendern(vorschuss, vorschusseingabe), Eingabefehler)
   assert.throws(() => anwendung.vorschussLoeschen(vorschuss), Eingabefehler)

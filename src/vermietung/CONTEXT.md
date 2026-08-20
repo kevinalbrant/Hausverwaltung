@@ -27,8 +27,22 @@ Zwei Mietverhältnisse derselben Einheit, die zugleich bestanden. Ein Erfassungs
 _Vermeiden_: Konflikt, Kollision, Doppelbelegung
 
 **Vorauszahlung**:
-Die laufende Zahlung eines Mieters auf die zu erwartenden Betriebs- und Heizkosten. Getrennt nach Betriebskosten und Heizkosten geführt, als **monatlicher** Betrag — so steht sie im Mietvertrag. Was in einer Periode zusammenkommt, folgt daraus und wird nicht daneben geführt.
+Die laufende Zahlung eines Mieters auf die zu erwartenden Betriebs- und Heizkosten. Getrennt nach Betriebskosten und Heizkosten geführt, als **monatlicher** Betrag — so steht sie im Mietvertrag.
+
+Sie hat zwei Gestalten, und die Abrechnung muss sagen, welche sie ausweist. Die **vereinbarte Vorauszahlung** folgt aus dem Monatsbetrag und dem Zeitraum; sie ist gerechnet und sagt, was geschuldet war. Die **geleistete Vorauszahlung** wird je Mietverhältnis, Wirtschaftsperiode und Art erfasst und sagt, was ankam. Ist keine erfasst, gilt die vereinbarte.
 _Vermeiden_: Nebenkostenvorauszahlung, Abschlag, Pauschale (eine Pauschale wird gerade nicht abgerechnet)
+
+**Geleistete Vorauszahlung**:
+Die in einer Wirtschaftsperiode tatsächlich eingegangene Summe der **Vorauszahlungen** eines Mietverhältnisses, getrennt nach Betriebs- und Heizkosten. Eine Angabe von außen, wie der **Heizkostenbetrag**: das System nimmt sie entgegen und rechnet sie nicht nach. Kein erfasster Wert ist etwas anderes als null — das eine heißt „es gilt die vereinbarte", das andere „es kam nichts an".
+
+Sie ist kein Zahlungsjournal: erfasst wird eine Jahressumme und keine einzelne Zahlung, und aus einem Fehlbetrag folgt hier keine Forderung. Er erscheint auf der Abrechnung nur darin, dass die ausgewiesene Zahl die geleistete ist und nicht die vereinbarte.
+_Vermeiden_: Ist-Vorauszahlung, Zahlungseingang, Mietzahlung (die gibt es in diesem System nicht)
+
+**Personenzahlvorschlag**:
+Die Antwort der Vermietung auf die Frage, welche **Personenzahl** die Mietverhältnisse einer Einheit für eine Wirtschaftsperiode nahelegen. Eindeutig nur bei genau einem Mietverhältnis; bei mehreren nennt er die Zeiträume mit ihren Zahlen und schlägt nichts vor — welche Zahl fürs Jahr gilt, ist eine Entscheidung der verwaltenden Person und keine Rechnung (ADR-0012).
+
+Er trägt keine Zahlen der Gemeinschaft und schreibt nichts dorthin. Er ist eine Auskunft; das Festlegen bleibt ein Befehl der Gemeinschaft.
+_Vermeiden_: Personenzahl (das ist die der Gemeinschaft), Vorbelegung, Übernahme
 
 **Kaltmiete**:
 Die monatliche Miete ohne Betriebs- und Heizkosten. Ein reines Stammdatum: sie geht in keine Abrechnung ein, weil Mietzahlungen nicht Gegenstand dieses Kontexts sind.
@@ -60,6 +74,8 @@ _Vermeiden_: Abrechnungsspitze (das ist dieselbe Größe gegenüber einem Eigent
 
 **Heizkostenbetrag**:
 Der für eine Einheit und einen Nutzungszeitraum extern ermittelte Heizkostenanteil, ganzzahlig in Cent und je Wirtschaftsperiode. Wird händisch erfasst; das System rechnet die Heizkostenverordnung nicht selbst nach. Er hängt an genau einer Nutzung: an einem Mietverhältnis oder — für die Tage ohne Mieter — an der Einheit selbst. Kein erfasster Betrag ist etwas anderes als ein Betrag von null: das eine ist eine fehlende Angabe, das andere eine des Ablesedienstes.
+
+Er darf negativ sein: der Ablesedienst schreibt gut, meist für eine bereits abgeschlossene Periode. Ein negativer Betrag ist eine Angabe wie jede andere und macht die Abrechnung nicht unvollständig. Der sauberere Weg bleibt, die betroffene Periode zu öffnen und zu berichtigen; das System legt ihn nahe und erzwingt ihn nicht.
 _Vermeiden_: Heizkostenabrechnung (das ist das Dokument des Ablesedienstes), Verbrauch, Zählerstand
 
 **Nutzung**:

@@ -45,3 +45,41 @@ test('bereits angewendete Migrationen laufen kein zweites Mal', () => {
   // und scheitern, wenn die Buchführung über schema_migrationen nicht griffe.
   assert.doesNotThrow(() => oeffneDatenbank(datei, erweitert).close())
 })
+
+test('die Migration weist vorhandenen Vorschüssen das erste Bankkonto zu', () => {
+  const datei = frischeDatenbankdatei()
+
+  // Der Stand vor Ticket 19: ein Vorschuss ohne Bankkonto. Hier ausnahmsweise
+  // über das Schema erfasst — die Anwendungsschnittstelle kennt diesen Stand
+  // nicht mehr, und geprüft wird gerade der Übergang.
+  const alt = oeffneDatenbank(
+    datei,
+    migrationen.filter((migration) => migration.version < 15),
+  )
+  alt.exec(`
+    INSERT INTO bankkonto (bezeichnung, zweck) VALUES ('Girokonto WEG', 'bewirtschaftung');
+    INSERT INTO eigentuemer (name, strasse, plz, ort)
+      VALUES ('Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2026);
+    INSERT INTO vorschuss (datum, betrag_cent, eigentuemer_id)
+      VALUES ('2026-01-03', 24000, 1);
+  `)
+  alt.close()
+
+  const anwendung = gemeinschaftAnwendung(datei)
+  try {
+    const uebersicht = anwendung.vorschuesse(2026)
+    const [konto] = uebersicht.bankkonten
+    assert.ok(konto !== undefined)
+    assert.deepEqual(
+      uebersicht.jeEigentuemer
+        .flatMap((zeile) => zeile.vorschuesse)
+        .map((eintrag) => eintrag.bankkontoId),
+      [konto.id],
+    )
+    // Und der Stand zählt ihn von da an mit.
+    assert.equal(konto.standCent, 24000)
+  } finally {
+    anwendung.schliessen()
+  }
+})

@@ -67,8 +67,14 @@ Das Merkmal einer **Buchung**, ob sie in die Verteilung auf die Einheiten eingeh
 _Vermeiden_: umlagefähig (das ist das Merkmal der Kostenart), verteilungsrelevant, Umlagekennzeichen
 
 **Vorschuss**:
-Die laufende Zahlung eines Eigentümers an die Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Datum und Betrag erfasst.
+Eine Geldbewegung zwischen einem Eigentümer und der Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Datum, Betrag und **Bankkonto** erfasst und zählt wie die **Umbuchung** auf den Kontostand — dasselbe Geld wird nicht zweimal eingetippt. Trägt weder Kostenart noch Umlagerelevanz: er ist kein Aufwand und kann deshalb nie in die Kostenverteilung geraten.
+
+Der Regelfall ist die laufende Zahlung an die Gemeinschaft. Die Gegenrichtung ist die **Erstattung** und wird als negativer Betrag erfasst; sie ist derselbe Vorgang mit umgekehrtem Vorzeichen und keine eigene Sache.
 _Vermeiden_: Hausgeld, Wohngeld, Beitrag, Miete
+
+**Erstattung**:
+Die Rückzahlung eines Guthabens an einen Eigentümer — meist die Abrechnungsspitze einer abgeschlossenen Periode, ausgezahlt in der folgenden. Ein **Vorschuss** mit negativem Betrag: sie mindert den Kontostand und das, was in ihrer Periode von diesem Eigentümer eingegangen ist. Der **Rückstand** zählt sie bewusst nicht mit — wer sein Guthaben zurückbekommt, hat nichts versäumt.
+_Vermeiden_: Rückzahlung an sich (mehrdeutig — auch der Mieter bekommt zurück), Gutschrift (das ist die des Ablesedienstes), Auszahlung
 
 **Erhaltungsrücklage**:
 Der zweckgebundene Vermögensbestand der Gemeinschaft für künftige Erhaltungsmaßnahmen. Geführt auf einem eigenen Bankkonto, aber Teil der Gesamtdarstellung des Vermögens.
@@ -107,7 +113,7 @@ _Vermeiden_: Faktor, Quote, Anteil (das ist das Ergebnis, nicht der Maßstab)
 **Personenzahl**:
 Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. Dieses Datum gehört der **Gemeinschaft**: sie braucht es für den gleichnamigen Umlageschlüssel und kennt dabei keine Mieter. Je Einheit und Periode erfasst, weil es sich mit den Jahren ändert und eine abgerechnete Periode davon nichts merken darf. Nicht erfasst heißt null und nicht eins — eine geratene Person verteilte Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
 
-Die Vermietung führt eine eigene, gleichnamige Zahl am Mietverhältnis. Das sind zwei Angaben und nicht eine: diese hier gilt für die ganze Periode, jene wechselt mit dem Mieter — bei einem Mieterwechsel im laufenden Jahr hat dieselbe Einheit dort zwei Zahlen und hier eine.
+Die Vermietung führt eine eigene, gleichnamige Zahl am Mietverhältnis. Das sind zwei Angaben und nicht eine: diese hier gilt für die ganze Periode, jene wechselt mit dem Mieter — bei einem Mieterwechsel im laufenden Jahr hat dieselbe Einheit dort zwei Zahlen und hier eine. Die Vermietung kann daraus einen **Personenzahlvorschlag** geben; übernommen wird er durch die verwaltende Person, nicht durch das System.
 _Vermeiden_: Bewohnerzahl, Kopfzahl, Belegung
 
 **Wirtschaftsperiode**:
@@ -124,6 +130,8 @@ _Vermeiden_: Planbetrag, Ansatz, Budgetposition
 
 **Rückstand**:
 Was ein Eigentümer, gemessen am Wirtschaftsplan, noch nicht gezahlt hat: die Differenz zwischen seinem geplanten Vorschuss und dem, was von ihm tatsächlich eingegangen ist. Keine Buchung und keine Sollstellung (ADR-0001) — er wird gerechnet, sooft er gefragt wird, und jederzeit während der laufenden Periode. Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging; eine zeitanteilige Fälligkeit setzte einen Zahlungsplan voraus, den es hier nicht gibt. Angezeigt, nicht verfolgt: ein Mahnwesen ist ausdrücklich nicht Teil dieses Systems.
+
+Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt außen vor. Wer im März sein Guthaben des Vorjahres zurückbekommt und danach seinen vollen Vorschuss zahlt, hat nichts versäumt und darf hier nicht als säumig erscheinen. Die Abrechnungsspitze zählt beide Richtungen; nur diese Anzeige sieht weg, und sie sagt es dazu.
 _Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:

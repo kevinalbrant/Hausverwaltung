@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { liste as bankkontenliste, zweck } from './bankkonten.ts'
 import {
   Eingabefehler,
   pruefeForm,
@@ -25,14 +26,20 @@ import {
  * Ist-Rechnung nach Zufluss und Abfluss (ADR-0001). Auch die Periode wird nicht
  * mitgeschrieben — sie folgt aus dem Zahlungsdatum und würde als zweite Angabe
  * nur von ihm abweichen können.
+ *
+ * Der Vorschuss trägt das Bankkonto, auf dem die Zahlung einging, und zählt auf
+ * dessen Stand (ADR-0011) — eine Buchung erzeugt er dabei nicht.
  */
 export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): number {
   pruefeVorschuss(datenbank, eingabe)
   pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
 
   const ergebnis = datenbank
-    .prepare('INSERT INTO vorschuss (datum, betrag_cent, eigentuemer_id) VALUES (?, ?, ?)')
-    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId)
+    .prepare(
+      `INSERT INTO vorschuss (datum, betrag_cent, eigentuemer_id, bankkonto_id)
+       VALUES (?, ?, ?, ?)`,
+    )
+    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, eingabe.bankkontoId)
 
   return Number(ergebnis.lastInsertRowid)
 }
@@ -51,8 +58,12 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussE
   pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
 
   datenbank
-    .prepare('UPDATE vorschuss SET datum = ?, betrag_cent = ?, eigentuemer_id = ? WHERE id = ?')
-    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, id)
+    .prepare(
+      `UPDATE vorschuss
+       SET datum = ?, betrag_cent = ?, eigentuemer_id = ?, bankkonto_id = ?
+       WHERE id = ?`,
+    )
+    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, eingabe.bankkontoId, id)
 }
 
 /** Löscht einen Vorschuss. Ein Tippfehler soll kein Ereignis sein. */
@@ -87,12 +98,14 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Vorschussueb
   const jahre = periodenliste(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
   const eigentuemer = eigentuemerliste(datenbank)
+  const konten = bankkontenliste(datenbank)
 
   if (gezeigt === null) {
     return {
       jahr: null,
       jahre,
       jeEigentuemer: eigentuemer.map((eintrag) => zuZeile(eintrag, [])),
+      bankkonten: konten,
       summeCent: 0,
     }
   }
@@ -107,6 +120,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Vorschussueb
     jahr: gezeigt,
     jahre,
     jeEigentuemer,
+    bankkonten: konten,
     summeCent: jeEigentuemer.reduce((bisher, zeile) => bisher + zeile.summeCent, 0),
   }
 }
@@ -135,7 +149,7 @@ function nachEigentuemer(
 function lies(datenbank: DatabaseSync, jahr: number): readonly Vorschuss[] {
   return datenbank
     .prepare(
-      `SELECT id, datum, betrag_cent, eigentuemer_id
+      `SELECT id, datum, betrag_cent, eigentuemer_id, bankkonto_id
        FROM vorschuss WHERE datum >= ? AND datum <= ? ORDER BY datum, id`,
     )
     .all(...grenzen(jahr))
@@ -144,6 +158,7 @@ function lies(datenbank: DatabaseSync, jahr: number): readonly Vorschuss[] {
       datum: String(zeile['datum']),
       betragCent: Number(zeile['betrag_cent']),
       eigentuemerId: Number(zeile['eigentuemer_id']),
+      bankkontoId: Number(zeile['bankkonto_id']),
     }))
 }
 
@@ -156,6 +171,7 @@ function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): vo
     ['datum', eingabe?.datum, 'datum'],
     ['betragCent', eingabe?.betragCent, 'ganzzahlAbNull'],
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],
+    ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
   ])
 
   // Jede Auskunft über Vorschüsse ist die einer Periode. Ein Zahlungsdatum
@@ -176,4 +192,8 @@ function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): vo
   if (eigentuemer === undefined) {
     throw new Eingabefehler(`Unbekannter Eigentümer: ${eingabe.eigentuemerId}`)
   }
+
+  // Ein unbekanntes Konto soll als solches benannt werden und nicht als
+  // Fremdschlüsselverstoß, den niemand lesen kann — wie bei der Umbuchung.
+  zweck(datenbank, eingabe.bankkontoId)
 }

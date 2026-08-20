@@ -104,11 +104,17 @@ function bestand(anwendung: GemeinschaftAnwendung, teile: ReturnType<typeof aufb
     text: 'Gebäudeversicherung, Vorjahresrate',
   })
 
-  anwendung.vorschussErfassen({ datum: '2026-01-05', betragCent: 100000, eigentuemerId: teile.vera })
+  anwendung.vorschussErfassen({
+    datum: '2026-01-05',
+    betragCent: 100000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
   anwendung.vorschussErfassen({
     datum: '2026-01-05',
     betragCent: 45000,
     eigentuemerId: teile.hendrik,
+    bankkontoId: teile.giro,
   })
 }
 
@@ -283,12 +289,14 @@ test('die Vermögensübersicht zeigt den Stand jedes Bankkontos zum Ende der Per
       standCent: konto.standCent,
     })),
     [
-      // Die Vorjahresbuchung ist Teil des Bestands, den die Periode vorfindet.
-      { bezeichnung: 'Girokonto Bewirtschaftung', standCent: -249999 },
+      // Die Vorjahresbuchung ist Teil des Bestands, den die Periode vorfindet;
+      // die beiden Vorschüsse über zusammen 1450 € zählen mit, weil ein
+      // Vorschuss eine Geldbewegung ist (ADR-0011).
+      { bezeichnung: 'Girokonto Bewirtschaftung', standCent: -104999 },
       { bezeichnung: 'Rücklagenkonto', standCent: -80000 },
     ],
   )
-  assert.equal(vermoegen.summeCent, -329999)
+  assert.equal(vermoegen.summeCent, -184999)
 })
 
 test('Buchungen außerhalb des Periodenzeitraums gehen nicht in die Verteilung ein', () => {
@@ -316,6 +324,7 @@ test('ein Vorschuss, dem keine Einheit gegenübersteht, wird ausgewiesen statt v
     datum: '2026-02-01',
     betragCent: 7000,
     eigentuemerId: ohneEinheit,
+    bankkontoId: teile.giro,
   })
 
   const abrechnung = anwendung.jahresabrechnung(2026)
@@ -334,7 +343,12 @@ test('ohne verteilte Kosten teilt sich ein Vorschuss nach Miteigentumsanteil', (
   // Vorschüsse im Januar, die erste Rechnung kommt später: ohne Kosten gibt es
   // kein Verhältnis, in dem sich Veras Zahlung teilen ließe — der
   // Miteigentumsanteil ist dann der Maßstab, nach dem sie ohnehin bemessen war.
-  anwendung.vorschussErfassen({ datum: '2026-01-05', betragCent: 70000, eigentuemerId: teile.vera })
+  anwendung.vorschussErfassen({
+    datum: '2026-01-05',
+    betragCent: 70000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
 
   const abrechnung = anwendung.jahresabrechnung(2026)
   const [erste, , dritte] = teile.einheiten

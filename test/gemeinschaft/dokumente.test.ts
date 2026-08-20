@@ -58,7 +58,12 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     kostenartId: versicherung,
     text: 'Gebäudeversicherung 2026',
   })
-  anwendung.vorschussErfassen({ datum: '2026-01-05', betragCent: 30000, eigentuemerId: vera })
+  anwendung.vorschussErfassen({
+    datum: '2026-01-05',
+    betragCent: 30000,
+    eigentuemerId: vera,
+    bankkontoId: giro,
+  })
 
   return { vera, marlene, einheiten, giro, versicherung }
 }

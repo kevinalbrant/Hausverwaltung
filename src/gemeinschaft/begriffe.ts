@@ -507,6 +507,15 @@ export type VorschussEingabe = {
    * Einheiten gehören, überweist einen Betrag.
    */
   readonly eigentuemerId: number
+  /**
+   * Das Bankkonto, auf dem die Zahlung einging — Pflichtangabe. Der Vorschuss
+   * ist eine Geldbewegung und zählt auf dessen Stand (ADR-0011); ohne Konto
+   * wäre er wieder eine Behauptung neben dem Vermögen statt in ihm.
+   *
+   * Eine Kostenart und ein Umlage-Merkmal trägt er trotzdem nicht: er ist kein
+   * Aufwand und kann deshalb nie in die Kostenverteilung geraten.
+   */
+  readonly bankkontoId: number
 }
 
 export type Vorschuss = VorschussEingabe & {
@@ -532,6 +541,13 @@ export type Vorschussuebersicht = {
    * verschwinden, nur weil zu ihm keine Zahlung erfasst ist.
    */
   readonly jeEigentuemer: readonly Vorschusszeile[]
+  /**
+   * Die Bankkonten, auf denen ein Vorschuss eingehen kann — mitsamt ihrem
+   * heutigen Stand, weil die Auskunft sie ohnehin liest. Sie stehen hier, damit
+   * die Oberfläche die Pflichtangabe zur Auswahl stellen kann, ohne eine zweite
+   * Auskunft dafür zu holen.
+   */
+  readonly bankkonten: readonly Bankkonto[]
   /** Was in der Periode insgesamt eingegangen ist. */
   readonly summeCent: number
 }

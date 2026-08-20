@@ -435,4 +435,55 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE gemeinschaft ADD COLUMN dokument_anschreiben_betriebskostenabrechnung TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    version: 15,
+    name: 'vorschuss-traegt-bankkonto',
+    sql: `
+      -- Der Vorschuss wird eine Geldbewegung: er trägt das Bankkonto, auf dem
+      -- er einging, und zählt auf dessen Stand (ADR-0011). Damit entfällt die
+      -- zweite Eingabe derselben Zahlung als Buchung.
+      --
+      -- Eine Buchung erzeugt er dabei nicht: sie müsste eine Kostenart tragen,
+      -- und eine Kunst-Kostenart „Vorschüsse" trüge ein Umlage-Merkmal, das die
+      -- Vorschüsse bei einem falschen Häkchen ein zweites Mal auf die
+      -- Eigentümer verteilte. Der Stand eines Bankkontos ist deshalb die Summe
+      -- aus Buchungen, Umbuchungen und Vorschüssen.
+      --
+      -- Die Spalte ist Pflicht; SQLite kann sie so nicht anfügen, deshalb die
+      -- neue Tabelle. Die vorhandenen Datensätze bekommen das erste Bankkonto —
+      -- welches es war, weiß die Migration nicht, und eine Zahlung ohne Konto
+      -- wäre wieder das Loch, das dieses Ticket schließt.
+
+      -- Nur für den Bestand, der Vorschüsse führt, aber kein Bankkonto: ohne
+      -- eines hätte kein Vorschuss ein Ziel. Die Bezeichnung sagt, dass sie
+      -- richtigzustellen ist.
+      INSERT INTO bankkonto (bezeichnung, zweck)
+        SELECT 'Bankkonto (bei der Migration angelegt)', 'bewirtschaftung'
+        WHERE EXISTS (SELECT 1 FROM vorschuss) AND NOT EXISTS (SELECT 1 FROM bankkonto);
+
+      CREATE TABLE vorschuss_mit_bankkonto (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        datum TEXT NOT NULL,
+        -- Weiterhin nicht negativ; die Erstattung kommt mit der nächsten
+        -- Migration.
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id),
+        -- Das Konto, auf dem die Zahlung einging. Ohne Kostenart und ohne
+        -- Umlage-Merkmal, wie bei der Umbuchung: ein Vorschuss ist kein
+        -- Aufwand und kann deshalb strukturell nie in die Kostenverteilung
+        -- geraten.
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id)
+      );
+
+      INSERT INTO vorschuss_mit_bankkonto (id, datum, betrag_cent, eigentuemer_id, bankkonto_id)
+        SELECT id, datum, betrag_cent, eigentuemer_id, (SELECT MIN(id) FROM bankkonto)
+        FROM vorschuss;
+
+      DROP TABLE vorschuss;
+      ALTER TABLE vorschuss_mit_bankkonto RENAME TO vorschuss;
+
+      CREATE INDEX vorschuss_datum ON vorschuss (datum);
+      CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
+    `,
+  },
 ]

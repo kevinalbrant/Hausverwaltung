@@ -38,9 +38,11 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BankkontoE
  * Alle Bankkonten mit ihrem Stand — der Stand als Summe der Bewegungen und
  * nicht als fortgeschriebene Zahl, die von ihnen abweichen könnte.
  *
- * Bewegungen sind die Buchungen des Kontos und die Umbuchungen, die es
- * berühren: eine Verschiebung auf ein anderes eigenes Konto ist keine Buchung,
- * aber das Geld liegt danach woanders, und ein Stand, der das verschwiege,
+ * Bewegungen sind die Buchungen des Kontos, die Umbuchungen, die es berühren,
+ * und die Vorschüsse, die darauf eingingen — drei Vorgangsarten und nicht eine
+ * Buchungstabelle (ADR-0011). Eine Verschiebung auf ein anderes eigenes Konto
+ * ist keine Buchung, aber das Geld liegt danach woanders; ein Vorschuss ist
+ * kein Aufwand, aber er kommt an. Ein Stand, der eines von beidem verschwiege,
  * stimmte mit keinem Kontoauszug überein.
  *
  * Mit `stichtag` der Stand an jenem Tag einschließlich: die Jahresabrechnung
@@ -59,11 +61,13 @@ export function liste(datenbank: DatabaseSync, stichtag?: string): readonly Bank
                         WHERE nach_bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
             - COALESCE((SELECT SUM(betrag_cent) FROM umbuchung
                         WHERE von_bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
+            + COALESCE((SELECT SUM(betrag_cent) FROM vorschuss
+                        WHERE bankkonto_id = bankkonto.id AND (? IS NULL OR datum <= ?)), 0)
               AS stand_cent
        FROM bankkonto
        ORDER BY bankkonto.id`,
     )
-    .all(bis, bis, bis, bis, bis, bis)
+    .all(bis, bis, bis, bis, bis, bis, bis, bis)
     .map((zeile) => ({
       id: Number(zeile['id']),
       bezeichnung: String(zeile['bezeichnung']),

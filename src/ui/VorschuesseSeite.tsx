@@ -1,53 +1,27 @@
 import { useEffect, useState } from 'react'
 
-import type {
-  Vorschuss,
-  VorschussEingabe,
-  Vorschussuebersicht,
-} from '../gemeinschaft/anwendung.ts'
+import type { Vorschuss, VorschussEingabe, Vorschussuebersicht } from '../gemeinschaft/anwendung.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Vorschussantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
+import { useFormular } from './formular.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 
 export function VorschuesseSeite() {
-  const [uebersicht, setUebersicht] = useState<Vorschussuebersicht | null>(null)
+  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
+    useFormular<Vorschussantwort, { readonly vorschuss: Vorschuss | null }>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
-  const [bearbeitung, setBearbeitung] = useState<{ vorschuss: Vorschuss | null } | null>(null)
-  const [hinweis, setHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
     void sendeAnfrage<Vorschussantwort>(`/api/vorschuesse${abfrage}`)
-      .then((antwort) => setUebersicht(antwort.uebersicht))
-      .catch(() => setHinweis('Die Vorschüsse konnten nicht geladen werden.'))
+      .then((antwort) => uebernimm(antwort.uebersicht))
+      .catch(() => melde('Die Vorschüsse konnten nicht geladen werden.'))
   }, [abfrage])
-
-  /**
-   * Jede Änderung gibt den vollständigen Stand zurück; die Anzeige folgt ihm.
-   * Was schiefging, steht als Hinweis da und lässt das Formular offen — die
-   * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
-   */
-  async function aendere(auftrag: Promise<Vorschussantwort>): Promise<boolean> {
-    setHinweis('')
-    try {
-      setUebersicht((await auftrag).uebersicht)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      return false
-    }
-  }
-
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
-  function schliessen(): void {
-    setBearbeitung(null)
-    setHinweis('')
-  }
 
   async function speichern(id: number | null, eingabe: VorschussEingabe): Promise<void> {
     const abgefragtesJahr = jahrAbfrage(uebersicht)
@@ -87,7 +61,10 @@ export function VorschuesseSeite() {
     )
   }
 
-  const erfassbar = uebersicht.jahr !== null && uebersicht.jeEigentuemer.length > 0
+  const erfassbar =
+    uebersicht.jahr !== null &&
+    uebersicht.jeEigentuemer.length > 0 &&
+    uebersicht.bankkonten.length > 0
 
   return (
     <>
@@ -110,7 +87,7 @@ export function VorschuesseSeite() {
           <JeEigentuemer uebersicht={uebersicht} />
           <Einzelvorschuesse
             uebersicht={uebersicht}
-            aendern={(vorschuss) => setBearbeitung({ vorschuss })}
+            aendern={(vorschuss) => bearbeite({ vorschuss })}
             loeschen={loeschen}
           />
         </>
@@ -121,7 +98,7 @@ export function VorschuesseSeite() {
           type="button"
           className="haupt"
           disabled={!erfassbar}
-          onClick={() => setBearbeitung({ vorschuss: null })}
+          onClick={() => bearbeite({ vorschuss: null })}
         >
           Vorschuss erfassen
         </button>
@@ -134,6 +111,13 @@ export function VorschuesseSeite() {
         </p>
       )}
 
+      {uebersicht.jahr !== null && uebersicht.bankkonten.length === 0 && (
+        <p role="status">
+          Ein Vorschuss geht auf einem Bankkonto ein und erhöht dessen Stand. Legen Sie im Bereich
+          Buchungen zuerst eines an.
+        </p>
+      )}
+
       {bearbeitung !== null && (
         <Dialog
           titel={bearbeitung.vorschuss === null ? 'Neuer Vorschuss' : 'Vorschuss ändern'}
@@ -143,6 +127,7 @@ export function VorschuesseSeite() {
           <VorschussFormular
             vorschuss={bearbeitung.vorschuss}
             eigentuemer={uebersicht.jeEigentuemer.map((zeile) => zeile.eigentuemer)}
+            bankkonten={uebersicht.bankkonten}
             jahr={uebersicht.jahr}
             speichern={(eingabe) => speichern(bearbeitung.vorschuss?.id ?? null, eingabe)}
             abbrechen={schliessen}
@@ -213,6 +198,9 @@ function Einzelvorschuesse(eigenschaften: {
   aendern: (vorschuss: Vorschuss) => void
   loeschen: (vorschuss: Vorschuss, name: string) => void
 }) {
+  const kontoname = new Map(
+    eigenschaften.uebersicht.bankkonten.map((konto) => [konto.id, konto.bezeichnung]),
+  )
   const geordnet = eigenschaften.uebersicht.jeEigentuemer
     .flatMap((zeile) =>
       zeile.vorschuesse.map((vorschuss) => ({ vorschuss, name: zeile.eigentuemer.name })),
@@ -230,6 +218,7 @@ function Einzelvorschuesse(eigenschaften: {
           <tr>
             <th scope="col">Datum</th>
             <th scope="col">Eigentümer</th>
+            <th scope="col">Bankkonto</th>
             <th scope="col" className="zahl">
               Betrag
             </th>
@@ -243,6 +232,7 @@ function Einzelvorschuesse(eigenschaften: {
             <tr key={vorschuss.id}>
               <td>{alsTag(vorschuss.datum)}</td>
               <td>{name}</td>
+              <td>{kontoname.get(vorschuss.bankkontoId) ?? '—'}</td>
               <td className="zahl">{alsEuro(vorschuss.betragCent)}</td>
               <td>
                 <button
@@ -264,7 +254,7 @@ function Einzelvorschuesse(eigenschaften: {
           ))}
           {geordnet.length === 0 && (
             <tr>
-              <td colSpan={4} className="leer">
+              <td colSpan={5} className="leer">
                 Für {eigenschaften.uebersicht.jahr} ist noch kein Vorschuss erfasst.
               </td>
             </tr>
