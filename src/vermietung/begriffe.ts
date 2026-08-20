@@ -171,6 +171,10 @@ export type HeizkostenbetragEingabe = {
   /**
    * Der Betrag, ganzzahlig in Cent. Er wird übernommen und nicht nachgerechnet
    * — woher er stammt, ist dem System gleichgültig.
+   *
+   * Mit Vorzeichen: ein negativer Betrag ist eine **Gutschrift** des
+   * Ablesedienstes und eine vollwertige Angabe — er zählt nicht zu den offenen
+   * Heizkosten und sperrt die Ausgabe des Dokuments nicht.
    */
   readonly betragCent: number
 }

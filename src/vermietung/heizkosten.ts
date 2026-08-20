@@ -46,7 +46,9 @@ import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
 export function erfassen(datenbank: DatabaseSync, eingabe: HeizkostenbetragEingabe): void {
   pruefeForm('Heizkostenbetrag', [
     ['jahr', eingabe?.jahr, 'ganzzahlAbNull'],
-    ['betragCent', eingabe?.betragCent, 'ganzzahlAbNull'],
+    // Mit Vorzeichen: ein negativer Betrag ist eine Gutschrift des
+    // Ablesedienstes und eine vollwertige Angabe.
+    ['betragCent', eingabe?.betragCent, 'ganzzahl'],
   ])
   pruefeZielform(eingabe?.ziel)
   pruefeWirtschaftsperiode(datenbank, eingabe.jahr)

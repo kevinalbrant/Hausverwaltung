@@ -522,4 +522,38 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
     `,
   },
+  {
+    version: 17,
+    name: 'heizkostenbetrag-darf-gutschreiben',
+    sql: `
+      -- Der Ablesedienst schreibt gut — meist für eine Periode, die längst
+      -- abgeschlossen ist. Ein negativer Heizkostenbetrag ist deshalb eine
+      -- Angabe wie jede andere; die Nichtnegativitätsbedingung entfällt.
+      --
+      -- Der sauberere Weg bleibt, die betroffene Periode zu öffnen und zu
+      -- berichtigen: wohnt in der Wohnung inzwischen jemand anders, mindert
+      -- eine Gutschrift im Folgejahr die Kosten des falschen Mieters. Die
+      -- Oberfläche legt ihn nahe und erzwingt ihn nicht — gesetzliche Regeln
+      -- sind in diesem Modell Voreinstellungen und keine Invarianten.
+      CREATE TABLE heizkostenbetrag_mit_gutschrift (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER REFERENCES mietverhaeltnis (id) ON DELETE CASCADE,
+        einheit_id INTEGER REFERENCES einheit (id),
+        -- Ganzzahlig in Cent, mit Vorzeichen: negativ ist eine Gutschrift.
+        betrag_cent INTEGER NOT NULL,
+        CHECK ((mietverhaeltnis_id IS NULL) <> (einheit_id IS NULL))
+      );
+
+      INSERT INTO heizkostenbetrag_mit_gutschrift (jahr, mietverhaeltnis_id, einheit_id, betrag_cent)
+        SELECT jahr, mietverhaeltnis_id, einheit_id, betrag_cent FROM heizkostenbetrag;
+
+      DROP TABLE heizkostenbetrag;
+      ALTER TABLE heizkostenbetrag_mit_gutschrift RENAME TO heizkostenbetrag;
+
+      CREATE UNIQUE INDEX heizkostenbetrag_mietverhaeltnis
+        ON heizkostenbetrag (jahr, mietverhaeltnis_id) WHERE mietverhaeltnis_id IS NOT NULL;
+      CREATE UNIQUE INDEX heizkostenbetrag_einheit
+        ON heizkostenbetrag (jahr, einheit_id) WHERE einheit_id IS NOT NULL;
+    `,
+  },
 ]

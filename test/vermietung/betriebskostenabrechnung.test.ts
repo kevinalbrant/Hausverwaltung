@@ -557,3 +557,27 @@ function buchenUndAbschliessen(
 
   gemeinschaft.wirtschaftsperiodeAbschliessen(jahr)
 }
+
+test('eine Gutschrift des Ablesedienstes wirkt auf den Saldo und sperrt das Dokument nicht', () => {
+  const aufbau = bestand()
+  const { vermietung, einheitId } = aufbau
+  const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
+  buchenUndAbschliessen(aufbau)
+  // Der Ablesedienst schreibt gut — für ein Jahr, das längst abgeschlossen ist.
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: -1200,
+  })
+
+  const abrechnung = vermietung.betriebskostenabrechnung(id)
+
+  // Die Gutschrift mindert die Kosten und hebt damit den Saldo: was der Mieter
+  // bekommt, steht in derselben Zeile wie das, was er sonst zahlt.
+  assert.equal(abrechnung.heizkostenCent, 1200)
+  assert.equal(abrechnung.kostenCent, -182500 + 1200)
+  assert.equal(abrechnung.saldoCent, 186000 - 181300)
+
+  // Und sie ist eine Angabe: die Abrechnung ist vollständig.
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).offeneHeizkosten, 0)
+})

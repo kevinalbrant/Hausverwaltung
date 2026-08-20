@@ -224,7 +224,7 @@ test('die Beträge sind Ganzzahlen in Cent', () => {
   const { vermietung, einheiten } = bestand()
   const einheitId = einheiten[0] ?? 0
 
-  for (const betragCent of [84.25, -1, Number.NaN, '84250' as never]) {
+  for (const betragCent of [84.25, -84.25, Number.NaN, '84250' as never]) {
     assert.throws(
       () =>
         vermietung.heizkostenbetragErfassen({
@@ -472,4 +472,50 @@ test('im Kontext Gemeinschaft ist kein Heizkostenbetrag sichtbar', () => {
 
   assert.ok(!/heizkosten/i.test(auskuenfte), 'ein Heizkostenbetrag steht in einer Auskunft der Gemeinschaft')
   assert.equal('heizkosten' in gemeinschaft, false)
+})
+
+test('ein negativer Betrag ist eine Gutschrift des Ablesedienstes und erfassbar', () => {
+  const { vermietung, einheiten } = bestand()
+  const einheitId = einheiten[0] ?? 0
+
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'einheit', einheitId },
+    betragCent: -1200,
+  })
+
+  const zeile = zurEinheit(vermietung, einheitId)
+  assert.equal(zeile.zeitraeume[0]?.betragCent, -1200)
+  assert.equal(zeile.summeCent, -1200)
+  assert.equal(vermietung.heizkosten(2026).summeCent, -1200)
+})
+
+test('eine Gutschrift ist eine vollwertige Angabe und zählt nicht zu den offenen', () => {
+  const { vermietung, einheiten } = bestand()
+  const [erste, zweite] = einheiten
+
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'einheit', einheitId: erste ?? 0 },
+    betragCent: -1200,
+  })
+
+  // Sieben der acht Einheiten tragen noch keinen Betrag; die mit der Gutschrift
+  // ist keine davon.
+  const uebersicht = vermietung.heizkosten(2026)
+  assert.equal(uebersicht.offeneZeitraeume, einheiten.length - 1)
+  assert.equal(zurEinheit(vermietung, zweite ?? 0).zeitraeume[0]?.betragCent, null)
+})
+
+test('eine Gutschrift ist wieder änderbar und entfernbar wie jeder Betrag', () => {
+  const { vermietung, einheiten } = bestand()
+  const einheitId = einheiten[0] ?? 0
+  const ziel = { art: 'einheit', einheitId } as const
+
+  vermietung.heizkostenbetragErfassen({ jahr: 2026, ziel, betragCent: -1200 })
+  vermietung.heizkostenbetragErfassen({ jahr: 2026, ziel, betragCent: -800 })
+  assert.equal(zurEinheit(vermietung, einheitId).zeitraeume[0]?.betragCent, -800)
+
+  vermietung.heizkostenbetragEntfernen(2026, ziel)
+  assert.equal(zurEinheit(vermietung, einheitId).zeitraeume[0]?.betragCent, null)
 })

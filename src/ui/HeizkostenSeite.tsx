@@ -272,12 +272,19 @@ function Verwaistenhinweis(eigenschaften: {
   )
 }
 
+/** Ob der Ablesedienst in Rechnung stellt oder gutschreibt. */
+type Art = 'betrag' | 'gutschrift'
+
 /**
  * Der eine Betrag eines Zeitraums.
  *
  * Das Entfernen steht daneben und ist nicht dasselbe wie eine Null: null Euro
  * ist eine Angabe des Ablesedienstes, ein entfernter Betrag ist keine — und
  * nach einem Fehlgriff in die falsche Zeile ist genau das gemeint.
+ *
+ * Die Gutschrift ist eine Art und keine Rechenoperation, wie überall in dieser
+ * Oberfläche: wer eine gutgeschriebene Summe überträgt, denkt „12 € gutgeschrieben"
+ * und nicht „minus 1200".
  */
 function Betragsformular(eigenschaften: {
   zeitraum: Heizkostenzeitraum
@@ -286,14 +293,17 @@ function Betragsformular(eigenschaften: {
   abbrechen: () => void
 }) {
   const { zeitraum } = eigenschaften
-  const [betrag, setBetrag] = useState<number | null>(zeitraum.betragCent ?? 0)
+  const [art, setArt] = useState<Art>(
+    zeitraum.betragCent !== null && zeitraum.betragCent < 0 ? 'gutschrift' : 'betrag',
+  )
+  const [betrag, setBetrag] = useState<number | null>(Math.abs(zeitraum.betragCent ?? 0))
 
   return (
     <form
       onSubmit={(ereignis) => {
         ereignis.preventDefault()
         if (betrag === null) return
-        void eigenschaften.speichern(betrag)
+        void eigenschaften.speichern(art === 'gutschrift' ? -betrag : betrag)
       }}
     >
       <fieldset className="blank">
@@ -301,6 +311,15 @@ function Betragsformular(eigenschaften: {
           {zeitraum.mieter?.name ?? 'Ohne Mietverhältnis'} — {alsTag(zeitraum.von)} bis{' '}
           {alsTag(zeitraum.bis)}, {zeitraum.tage} Tage.
         </p>
+
+        <label className="kurz">
+          Art
+          <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
+            <option value="betrag">Betrag</option>
+            <option value="gutschrift">Gutschrift</option>
+          </select>
+        </label>
+
         <Zahlenfeld
           beschriftung="Heizkosten in €"
           wert={betrag}
@@ -308,6 +327,21 @@ function Betragsformular(eigenschaften: {
           nachkommastellen={2}
           breite="mittel"
         />
+
+        {/*
+          Ein Hinweis und keine Sperre: für eine Gutschrift von zwölf Euro acht
+          berichtigte Abrechnungen zu verschicken, ist unverhältnismäßig, und
+          gesetzliche Regeln sind in diesem Modell Voreinstellungen und keine
+          Invarianten.
+        */}
+        {art === 'gutschrift' && (
+          <p className="nebenbei" role="status">
+            Gehört die Gutschrift in eine abgeschlossene Periode, ist deren Berichtigung der
+            sauberere Weg: die Periode mit Begründung öffnen, den Betrag dort ändern, neu
+            abschließen und die berichtigte Abrechnung verschicken. Hier erfasst, mindert sie die
+            Kosten dieses Zeitraums — und bei einem Mieterwechsel die des falschen Mieters.
+          </p>
+        )}
       </fieldset>
 
       <div className="knopfreihe abschluss">
