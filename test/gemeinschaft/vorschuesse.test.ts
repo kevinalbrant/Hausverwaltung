@@ -609,3 +609,35 @@ test('eine Erstattung ist änderbar und löschbar wie jeder Vorschuss', () => {
   anwendung.vorschussLoeschen(id)
   assert.equal(stand(anwendung, konto), 0)
 })
+
+test('das Bankkonto eines Vorschusses ist nach dem Abschluss nicht mehr änderbar', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  const zweites = anwendung.bankkontoAnlegen({
+    bezeichnung: 'Tagesgeldkonto',
+    zweck: 'bewirtschaftung',
+  })
+
+  const id = anwendung.vorschussErfassen({
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  // Das Bankkonto ist eine Geldbewegung geworden: es zu verschieben veränderte
+  // den Kontostand, den die Fassung festgeschrieben hat.
+  assert.throws(
+    () =>
+      anwendung.vorschussAendern(id, {
+        datum: '2026-01-03',
+        betragCent: 24000,
+        eigentuemerId: vera,
+        bankkontoId: zweites,
+      }),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.equal(stand(anwendung, konto), 24000)
+  assert.equal(stand(anwendung, zweites), 0)
+})

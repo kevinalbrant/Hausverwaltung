@@ -3,8 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
 import { pruefeWirtschaftsperiode } from '../gemeinschaft/leseschnittstelle.ts'
 import type {
+  ErfassteVorauszahlung,
   GeleisteteVorauszahlungEingabe,
-  VerwaisteVorauszahlung,
   Vorauszahlungsart,
 } from './begriffe.ts'
 import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
@@ -92,7 +92,7 @@ export function entfernen(
 export function erfasste(
   datenbank: DatabaseSync,
   jahr: number,
-): ReadonlyMap<string, VerwaisteVorauszahlung> {
+): ReadonlyMap<string, ErfassteVorauszahlung> {
   return new Map(
     datenbank
       .prepare(
@@ -102,7 +102,7 @@ export function erfasste(
       )
       .all(jahr)
       .map((zeile) => {
-        const eintrag: VerwaisteVorauszahlung = {
+        const eintrag: ErfassteVorauszahlung = {
           mietverhaeltnisId: Number(zeile['mietverhaeltnis_id']),
           art: String(zeile['art']) as Vorauszahlungsart,
           betragCent: Number(zeile['betrag_cent']),

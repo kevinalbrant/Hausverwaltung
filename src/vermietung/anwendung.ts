@@ -34,6 +34,7 @@ export type {
   Einheit,
   Einheitsheizkosten,
   Einheitsvermietung,
+  ErfassteVorauszahlung,
   GeleisteteVorauszahlungEingabe,
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,

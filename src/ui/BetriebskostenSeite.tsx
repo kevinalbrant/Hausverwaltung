@@ -347,7 +347,13 @@ function Vorauszahlungsformular(eigenschaften: {
     art === 'betriebskosten'
       ? abrechnung.betriebskostenvorauszahlung
       : abrechnung.heizkostenvorauszahlung
-  const [betrag, setBetrag] = useState<number | null>(angabe.betragCent)
+  // Leer, solange nichts erfasst ist — und nicht mit der abgeleiteten Zahl
+  // vorbelegt. Ein Griff auf „Speichern" machte aus dem, was geschuldet war,
+  // sonst die Behauptung, es sei angekommen: genau die Behauptung, die dieses
+  // Feld aus der Welt schaffen soll.
+  const [betrag, setBetrag] = useState<number | null>(
+    angabe.herkunft === 'geleistet' ? angabe.betragCent : null,
+  )
 
   return (
     <form

@@ -329,18 +329,30 @@ export type GeleisteteVorauszahlungEingabe = {
 }
 
 /**
+ * Ein erfasster Wert, so wie er im Bestand steht: das Ziel und der Betrag.
+ *
+ * Das Ziel ist ein Paar und keine einzelne Kennung — dieselbe Miete kann für
+ * die Betriebskosten einen Wert tragen und für die Heizkosten keinen.
+ */
+export type ErfassteVorauszahlung = {
+  readonly mietverhaeltnisId: number
+  readonly art: Vorauszahlungsart
+  readonly betragCent: number
+}
+
+/**
  * Ein erfasster Wert, dessen Mietverhältnis es in der Periode nicht mehr gibt.
  *
  * Er entsteht, wenn ein Mietverhältnis nachträglich aus dem Jahr wandert. Wie
  * der verwaiste Heizkostenbetrag wird er angezeigt und nicht stillschweigend
  * verworfen: er geht in keine Abrechnung ein, und genau das ist an ihm
  * gefährlich.
+ *
+ * Derselbe Aufbau wie ein lebender Wert und trotzdem ein eigener Name: er sagt,
+ * in welchem Zustand der Wert angetroffen wurde, und dieser Zustand ist die
+ * ganze Nachricht.
  */
-export type VerwaisteVorauszahlung = {
-  readonly mietverhaeltnisId: number
-  readonly art: Vorauszahlungsart
-  readonly betragCent: number
-}
+export type VerwaisteVorauszahlung = ErfassteVorauszahlung
 
 /**
  * Die Vorauszahlung, die eine Abrechnung ausweist — und woher ihre Zahl kommt.

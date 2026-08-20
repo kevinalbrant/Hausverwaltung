@@ -13,8 +13,8 @@ import type {
   Betriebskostenabrechnung,
   Betriebskostenuebersicht,
   Einheitsheizkosten,
+  ErfassteVorauszahlung,
   Periodenmietverhaeltnis,
-  VerwaisteVorauszahlung,
   Vorauszahlungsangabe,
 } from './begriffe.ts'
 import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
@@ -150,7 +150,7 @@ function abrechnungenDerEinheit(
   anteile: readonly Einheitskostenanteil[],
   mietverhaeltnisse: ReadonlyMap<number, Periodenmietverhaeltnis>,
   periode: Kostenanteile,
-  geleistet: ReadonlyMap<string, VerwaisteVorauszahlung>,
+  geleistet: ReadonlyMap<string, ErfassteVorauszahlung>,
 ): readonly Betriebskostenabrechnung[] {
   const gewichte = zeile.zeitraeume.map((zeitraum) => zeitraum.tage)
   const umlagefaehig = anteile.filter((anteil) => anteil.kostenart.umlagefaehig)
@@ -238,7 +238,7 @@ function abrechnungenDerEinheit(
  * Abrechnung angreifbar — der Vermieter mahnt getrennt.
  */
 function vorauszahlungsangabe(
-  erfasst: VerwaisteVorauszahlung | undefined,
+  erfasst: ErfassteVorauszahlung | undefined,
   monatlichCent: number,
   von: string,
   bis: string,

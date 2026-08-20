@@ -348,3 +348,15 @@ test('die Betriebskostenabrechnung mit erfasster Vorauszahlung sieht aus wie fes
     { serializers: [(wert: unknown) => String(wert)] },
   )
 })
+
+test('eine Gutschrift des Ablesedienstes sperrt das Dokument nicht', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau, -1200)
+
+  // Ein negativer Betrag ist eine Angabe wie jede andere: anders als ein
+  // fehlender lässt er das Blatt entstehen.
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  assert.match(dokument.html, /Heiz- und Warmwasserkosten/)
+  assert.match(dokument.html, /12,00\s€/u)
+})
