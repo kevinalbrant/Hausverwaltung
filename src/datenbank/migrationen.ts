@@ -556,4 +556,38 @@ export const migrationen: readonly Migration[] = [
         ON heizkostenbetrag (jahr, einheit_id) WHERE einheit_id IS NOT NULL;
     `,
   },
+  {
+    version: 18,
+    name: 'geleistete-vorauszahlungen',
+    sql: `
+      -- Was ein Mieter in einer Wirtschaftsperiode tatsächlich vorausgezahlt
+      -- hat — als Jahressumme je Art, händisch erfasst.
+      --
+      -- Ohne diese Angabe behauptet die Betriebskostenabrechnung Zahlungen, die
+      -- das System nicht kennt: sie rechnet aus dem Monatsbetrag des
+      -- Mietvertrags und weist auch dem, der vier Monate nicht gezahlt hat,
+      -- zwölf Monate aus. Ist hier nichts erfasst, gilt weiterhin der
+      -- abgeleitete Wert — für pünktlich zahlende Mieter ändert sich nichts.
+      --
+      -- Dieselbe Bauart wie der Heizkostenbetrag: eine Zahl von außen, die
+      -- entgegengenommen und nicht nachgerechnet wird, mit demselben
+      -- Unterschied zwischen „nicht erfasst" und „null erfasst".
+      --
+      -- Kein Zahlungsjournal: erfasst wird eine Jahressumme und keine einzelne
+      -- Zahlung. Ein Datensatz je Monat wäre genau das Journal, das die
+      -- Spezifikation ausschließt; ein Feld am Mietverhältnis scheidet aus,
+      -- weil ein Mietverhältnis mehrere Perioden überspannen kann.
+      CREATE TABLE geleistete_vorauszahlung (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER NOT NULL REFERENCES mietverhaeltnis (id) ON DELETE CASCADE,
+        -- Getrennt nach Art, weil ein Mieter das eine gezahlt haben kann und
+        -- das andere nicht — und weil die Abrechnung beides getrennt ausweist.
+        art TEXT NOT NULL CHECK (art IN ('betriebskosten', 'heizkosten')),
+        -- Ganzzahlig in Cent und nicht negativ: eine geleistete Zahlung fließt
+        -- dem Vermieter zu. Null ist eine Angabe — „es kam nichts an".
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        PRIMARY KEY (jahr, mietverhaeltnis_id, art)
+      );
+    `,
+  },
 ]

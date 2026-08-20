@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react'
 
-import type { Betriebskostenabrechnung } from '../vermietung/anwendung.ts'
+import type {
+  Betriebskostenabrechnung,
+  VerwaisteVorauszahlung,
+  Vorauszahlungsangabe,
+  Vorauszahlungsart,
+} from '../vermietung/anwendung.ts'
 import { alsAbrechnungsspitze, alsEuro, alsTag, alsZeitanteil, schluesselwort } from './anzeige.ts'
-import { sendeAnfrage, type Betriebskostenantwort } from './api.ts'
+import { jahrAbfrage, sendeAnfrage, type Betriebskostenantwort } from './api.ts'
+import { Dialog } from './Dialog.tsx'
+import { Zahlenfeld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+
+/** Das Fenster, in dem eine geleistete Vorauszahlung erfasst wird. */
+type Bearbeitung = {
+  readonly abrechnung: Betriebskostenabrechnung
+  readonly art: Vorauszahlungsart
+}
 
 /**
  * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode.
@@ -20,7 +33,8 @@ import { Seitenkopf } from './Seitenkopf.tsx'
  * eine Auswahl anzubieten, die als Fehlermeldung endet.
  */
 export function BetriebskostenSeite() {
-  const { uebersicht, hinweis, melde, uebernimm } = useFormular<Betriebskostenantwort>()
+  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
+    useFormular<Betriebskostenantwort, Bearbeitung>()
   // Leer heißt „die jüngste abgeschlossene Periode" — welche das ist, weiß die
   // Anwendung.
   const [jahr, setJahr] = useState('')
@@ -41,6 +55,24 @@ export function BetriebskostenSeite() {
         ),
       )
   }, [abfrage])
+
+  async function speichern(bezug: Bearbeitung, betragCent: number): Promise<void> {
+    const auftrag = sendeAnfrage<Betriebskostenantwort>(
+      `/api/vorauszahlungen${jahrAbfrage(uebersicht)}`,
+      'PUT',
+      { mietverhaeltnisId: bezug.abrechnung.mietverhaeltnis.id, art: bezug.art, betragCent },
+    )
+    if (await aendere(auftrag)) schliessen()
+  }
+
+  async function entfernen(mietverhaeltnisId: number, art: Vorauszahlungsart): Promise<void> {
+    const auftrag = sendeAnfrage<Betriebskostenantwort>(
+      `/api/vorauszahlungen${jahrAbfrage(uebersicht)}`,
+      'DELETE',
+      { mietverhaeltnisId, art },
+    )
+    if (await aendere(auftrag)) schliessen()
+  }
 
   const kopf = (
     <Seitenkopf
@@ -81,11 +113,24 @@ export function BetriebskostenSeite() {
               Gerechnet aus Fassung {uebersicht.fassung} der Jahresabrechnung {uebersicht.jahr}.
               {uebersicht.offeneHeizkosten > 0 &&
                 ` ${uebersicht.offeneHeizkosten} Abrechnungen warten noch auf einen Heizkostenbetrag — bis dahin fehlt in ihnen die Hälfte.`}
+              {' '}
+              {geleisteteWerte(uebersicht.abrechnungen)} von{' '}
+              {uebersicht.abrechnungen.length * 2} Vorauszahlungen sind als geleistete erfasst; für
+              die übrigen gilt die vereinbarte aus dem Mietvertrag.
             </p>
           </div>
 
+          <Verwaistenhinweis
+            betraege={uebersicht.verwaisteVorauszahlungen}
+            entfernen={(eintrag) => void entfernen(eintrag.mietverhaeltnisId, eintrag.art)}
+          />
+
           {uebersicht.abrechnungen.map((abrechnung) => (
-            <Abrechnungskarte key={abrechnung.mietverhaeltnis.id} abrechnung={abrechnung} />
+            <Abrechnungskarte
+              key={abrechnung.mietverhaeltnis.id}
+              abrechnung={abrechnung}
+              erfassen={(art) => bearbeite({ abrechnung, art })}
+            />
           ))}
 
           {uebersicht.abrechnungen.length === 0 && (
@@ -97,9 +142,29 @@ export function BetriebskostenSeite() {
         </>
       )}
 
-      {hinweis !== '' && <p role="status">{hinweis}</p>}
+      {bearbeitung !== null && (
+        <Dialog titel="Geleistete Vorauszahlung" hinweis={hinweis} schliessen={schliessen}>
+          <Vorauszahlungsformular
+            bearbeitung={bearbeitung}
+            speichern={(betragCent) => speichern(bearbeitung, betragCent)}
+            entfernen={() =>
+              entfernen(bearbeitung.abrechnung.mietverhaeltnis.id, bearbeitung.art)
+            }
+            abbrechen={schliessen}
+          />
+        </Dialog>
+      )}
+
+      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
     </>
   )
+}
+
+/** Wie viele der beiden Vorauszahlungen je Abrechnung erfasst sind. */
+function geleisteteWerte(abrechnungen: readonly Betriebskostenabrechnung[]): number {
+  return abrechnungen.filter((eintrag) => eintrag.betriebskostenvorauszahlung.herkunft === 'geleistet')
+    .length +
+    abrechnungen.filter((eintrag) => eintrag.heizkostenvorauszahlung.herkunft === 'geleistet').length
 }
 
 /**
@@ -111,7 +176,10 @@ export function BetriebskostenSeite() {
  * nicht aus der Gesamtsumme der Gemeinschaft. Es sind dieselben drei Spalten
  * wie im erzeugten Dokument: was der Mieter liest, soll hier zu sehen sein.
  */
-function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung }) {
+function Abrechnungskarte(eigenschaften: {
+  abrechnung: Betriebskostenabrechnung
+  erfassen: (art: Vorauszahlungsart) => void
+}) {
   const { abrechnung } = eigenschaften
   const { mietverhaeltnis, einheit } = abrechnung
   const { nutzungszeitraum } = mietverhaeltnis
@@ -170,11 +238,18 @@ function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung 
             <td colSpan={3}>Kosten insgesamt</td>
             <td className="zahl">{alsEuro(abrechnung.kostenCent)}</td>
           </tr>
+          <Vorauszahlungszeile
+            was="Betriebskosten"
+            angabe={abrechnung.betriebskostenvorauszahlung}
+            erfassen={() => eigenschaften.erfassen('betriebskosten')}
+          />
+          <Vorauszahlungszeile
+            was="Heizkosten"
+            angabe={abrechnung.heizkostenvorauszahlung}
+            erfassen={() => eigenschaften.erfassen('heizkosten')}
+          />
           <tr>
-            <td colSpan={3}>
-              Vorauszahlungen ({alsEuro(abrechnung.betriebskostenvorauszahlungCent)} Betriebskosten,{' '}
-              {alsEuro(abrechnung.heizkostenvorauszahlungCent)} Heizkosten)
-            </td>
+            <td colSpan={3}>Vorauszahlungen zusammen</td>
             <td className="zahl">{alsEuro(abrechnung.vorauszahlungenCent)}</td>
           </tr>
           <tr>
@@ -206,6 +281,155 @@ function Abrechnungskarte(eigenschaften: { abrechnung: Betriebskostenabrechnung 
           </a>
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * Eine Vorauszahlungszeile — und die Auskunft, welche der beiden Zahlen sie
+ * ausweist.
+ *
+ * Am Bildschirm steht dieselbe Angabe wie auf dem Blatt: die vereinbarte trägt
+ * die Rechnung mit, aus der sie folgt, die geleistete nennt sich als solche.
+ * Wer hier eine Zahl liest, soll wissen, ob sie eine Tatsachenbehauptung über
+ * Zahlungen ist.
+ */
+function Vorauszahlungszeile(eigenschaften: {
+  was: string
+  angabe: Vorauszahlungsangabe
+  erfassen: () => void
+}) {
+  const { angabe } = eigenschaften
+
+  return (
+    <tr>
+      <td colSpan={2}>
+        {angabe.herkunft === 'geleistet'
+          ? `Geleistete Vorauszahlungen auf die ${eigenschaften.was}`
+          : `Vereinbarte Vorauszahlungen auf die ${eigenschaften.was}`}
+        <span className="nebenbei">
+          {angabe.herkunft === 'geleistet'
+            ? 'Erfasst — sie schlägt die vereinbarte.'
+            : angabe.monate === null
+              ? `${alsEuro(angabe.monatlichCent)} monatlich, zeitanteilig`
+              : `${angabe.monate} × ${alsEuro(angabe.monatlichCent)}`}
+        </span>
+      </td>
+      <td>
+        <button type="button" className="leise" onClick={eigenschaften.erfassen}>
+          {angabe.herkunft === 'geleistet' ? 'Ändern' : 'Geleistete erfassen'}
+        </button>
+      </td>
+      <td className="zahl">{alsEuro(angabe.betragCent)}</td>
+    </tr>
+  )
+}
+
+/**
+ * Der eine Betrag, den ein Mieter tatsächlich gezahlt hat.
+ *
+ * Das Entfernen steht daneben und ist nicht dasselbe wie eine Null: null Euro
+ * heißt „es kam nichts an", ein entfernter Wert heißt „es gilt die vereinbarte".
+ *
+ * Ein Fehlbetrag wird hier nicht ausgerechnet und auf dem Blatt nicht
+ * ausgewiesen: er wirkt auf den Saldo, und eine im Abrechnungsschreiben
+ * versteckte Forderung machte die Abrechnung angreifbar. Der Vermieter mahnt
+ * getrennt.
+ */
+function Vorauszahlungsformular(eigenschaften: {
+  bearbeitung: Bearbeitung
+  speichern: (betragCent: number) => Promise<void>
+  entfernen: () => Promise<void>
+  abbrechen: () => void
+}) {
+  const { abrechnung, art } = eigenschaften.bearbeitung
+  const angabe =
+    art === 'betriebskosten'
+      ? abrechnung.betriebskostenvorauszahlung
+      : abrechnung.heizkostenvorauszahlung
+  const [betrag, setBetrag] = useState<number | null>(angabe.betragCent)
+
+  return (
+    <form
+      onSubmit={(ereignis) => {
+        ereignis.preventDefault()
+        if (betrag === null) return
+        void eigenschaften.speichern(betrag)
+      }}
+    >
+      <fieldset className="blank">
+        <p className="nebenbei">
+          {abrechnung.mietverhaeltnis.mieter.name} — {abrechnung.einheit.bezeichnung},{' '}
+          {art === 'betriebskosten' ? 'Betriebskosten' : 'Heizkosten'} {abrechnung.jahr}.
+          {angabe.herkunft === 'vereinbart' &&
+            ` Vereinbart sind ${alsEuro(angabe.monatlichCent)} monatlich.`}
+        </p>
+        <Zahlenfeld
+          beschriftung="Tatsächlich geleistet in €"
+          wert={betrag}
+          aendern={setBetrag}
+          nachkommastellen={2}
+          breite="mittel"
+        />
+        <p className="nebenbei">
+          Die Jahressumme und keine einzelne Zahlung — ein Zahlungsjournal führt dieses Programm
+          nicht. Null Euro ist eine Angabe: „hat nichts gezahlt". Wer nichts erfasst, bei dem gilt
+          die vereinbarte Vorauszahlung aus dem Mietvertrag.
+        </p>
+      </fieldset>
+
+      <div className="knopfreihe abschluss">
+        <button type="submit" className="haupt" disabled={betrag === null}>
+          Speichern
+        </button>
+        {angabe.herkunft === 'geleistet' && (
+          <button type="button" onClick={() => void eigenschaften.entfernen()}>
+            Entfernen
+          </button>
+        )}
+        <button type="button" onClick={eigenschaften.abbrechen}>
+          Abbrechen
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/**
+ * Erfasste Werte, deren Mietverhältnis es in der Periode nicht mehr gibt.
+ *
+ * Wie der Verwaistenhinweis der Heizkosten: eine nachträglich verschobene
+ * Mietzeit lässt einen erfassten Betrag ohne Abrechnung zurück, und in keiner
+ * Summe zu stehen ist genau das, was an ihm gefährlich ist.
+ */
+function Verwaistenhinweis(eigenschaften: {
+  betraege: readonly VerwaisteVorauszahlung[]
+  entfernen: (eintrag: VerwaisteVorauszahlung) => void
+}) {
+  if (eigenschaften.betraege.length === 0) return null
+
+  return (
+    <div className="karte">
+      <p className="abweichung" role="status">
+        Für diese erfassten Vorauszahlungen gibt es in der Periode kein Mietverhältnis mehr — es
+        wurde nachträglich verschoben. Sie gehen in keine Abrechnung ein.
+      </p>
+      <ul>
+        {eigenschaften.betraege.map((eintrag) => (
+          <li key={`${eintrag.mietverhaeltnisId}-${eintrag.art}`}>
+            Mietverhältnis {eintrag.mietverhaeltnisId},{' '}
+            {eintrag.art === 'betriebskosten' ? 'Betriebskosten' : 'Heizkosten'}:{' '}
+            {alsEuro(eintrag.betragCent)}{' '}
+            <button
+              type="button"
+              className="leise"
+              onClick={() => eigenschaften.entfernen(eintrag)}
+            >
+              Entfernen
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

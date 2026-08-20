@@ -176,7 +176,7 @@ Keine — der Codebase ist leer. Das erste Ticket etabliert die Testeinrichtung 
 - **Bankanbindung.** Kein Kontoauszugsimport, kein SEPA-Lastschrifteinzug, kein Abgleich. Vorschüsse werden von Hand erfasst.
 - **Mahnwesen.** Rückstände werden angezeigt, nicht verfolgt.
 - **Heizkostenverordnung.** Das System rechnet keine Verbrauchsverteilung; Beträge kommen fertig herein. Keine Zähler, keine Ablesungen, keine Gradtagszahlen.
-- **Mietverwaltung über die Abrechnung hinaus.** Keine Mietzahlungen, keine Forderungsverfolgung, keine Kaution, keine Mieterhöhungen, keine Kündigungen, keine Staffel- oder Indexmiete. Die Kaltmiete existiert nur als Stammdatum.
+- **Mietverwaltung über die Abrechnung hinaus.** Keine Mietzahlungen, keine Forderungsverfolgung, keine Kaution, keine Mieterhöhungen, keine Kündigungen, keine Staffel- oder Indexmiete. Die Kaltmiete existiert nur als Stammdatum. **Eine Ausnahme:** die in einer Periode geleistete Vorauszahlung ist je Mietverhältnis als Jahressumme erfassbar — eine Angabe von außen wie der Heizkostenbetrag, kein Zahlungsjournal. Ohne sie behauptete die Betriebskostenabrechnung geleistete Zahlungen, die das System nicht kennt.
 - **Zugang für Eigentümer oder Mieter.** Ein Nutzer, keine Anmeldung, keine Rollen.
 - **Hosting.** Ausdrücklich ausgeschlossen, siehe ADR-0004.
 - **Mehrere Gemeinschaften.** Genau eine, im System als Stammdatensatz.

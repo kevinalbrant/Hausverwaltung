@@ -10,14 +10,17 @@ import type {
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,
   Heizkostenziel,
+  GeleisteteVorauszahlungEingabe,
   MietverhaeltnisEingabe,
   Mietverhaeltnisuebersicht,
   Personenzahlvorschlag,
+  Vorauszahlungsart,
 } from './begriffe.ts'
 import * as betriebskosten from './betriebskostenabrechnung.ts'
 import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 import * as personenzahl from './personenzahl.ts'
+import * as vorauszahlungen from './vorauszahlungen.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
 
@@ -31,6 +34,7 @@ export type {
   Einheit,
   Einheitsheizkosten,
   Einheitsvermietung,
+  GeleisteteVorauszahlungEingabe,
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,
   Heizkostenzeitraum,
@@ -44,7 +48,10 @@ export type {
   Personenzahlvorschlag,
   Personenzeitraum,
   Ueberschneidung,
+  VerwaisteVorauszahlung,
   VerwaisterHeizkostenbetrag,
+  Vorauszahlungsangabe,
+  Vorauszahlungsart,
 } from './begriffe.ts'
 
 /**
@@ -108,6 +115,31 @@ export type VermietungAnwendung = {
    * `Eingabefehler`. Ohne jede angelegte Periode eine leere Auskunft.
    */
   heizkosten(jahr?: number): Heizkostenuebersicht
+
+  /**
+   * Erfasst, was ein Mieter in einer Wirtschaftsperiode tatsächlich
+   * vorausgezahlt hat — als Jahressumme je Art —, oder ersetzt den Wert, der
+   * schon dasteht.
+   *
+   * Ohne erfassten Wert gilt weiterhin der aus dem Monatsbetrag abgeleitete;
+   * für pünktlich zahlende Mieter ist hier nichts zu tun. Null ist eine Angabe
+   * und etwas anderes als kein Wert. Ein Mietverhältnis, das in der Periode
+   * nicht bestand, ist ein `Eingabefehler`.
+   *
+   * Kein Zahlungsjournal: erfasst wird eine Jahressumme und keine einzelne
+   * Zahlung, und aus einem Fehlbetrag folgt hier keine Forderung.
+   */
+  geleisteteVorauszahlungErfassen(eingabe: GeleisteteVorauszahlungEingabe): void
+  /**
+   * Nimmt den erfassten Wert zurück, sodass wieder die vereinbarte
+   * Vorauszahlung gilt — anders als ein Wert von null, der eine Angabe ist. Wo
+   * nichts steht, geschieht nichts.
+   */
+  geleisteteVorauszahlungEntfernen(
+    jahr: number,
+    mietverhaeltnisId: number,
+    art: Vorauszahlungsart,
+  ): void
 
   /**
    * Was die Mietverhältnisse je Einheit für eine Wirtschaftsperiode an
@@ -178,6 +210,10 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),
     heizkostenbetragEntfernen: (jahr, ziel) => heizkosten.entfernen(datenbank, jahr, ziel),
     heizkosten: (jahr) => heizkosten.uebersicht(datenbank, jahr),
+
+    geleisteteVorauszahlungErfassen: (eingabe) => vorauszahlungen.erfassen(datenbank, eingabe),
+    geleisteteVorauszahlungEntfernen: (jahr, mietverhaeltnisId, art) =>
+      vorauszahlungen.entfernen(datenbank, jahr, mietverhaeltnisId, art),
 
     personenzahlvorschlaege: (jahr) => personenzahl.vorschlaege(datenbank, jahr),
 

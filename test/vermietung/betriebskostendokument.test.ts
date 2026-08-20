@@ -302,3 +302,49 @@ test('die Betriebskostenabrechnung sieht aus wie festgelegt', (t) => {
     { serializers: [(wert: unknown) => String(wert)] },
   )
 })
+
+test('das Blatt unterscheidet die vereinbarte von der geleisteten Vorauszahlung', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+
+  // Ohne erfassten Wert trägt das Blatt die Rechnung mit, aus der die Zahl
+  // folgt — der Mieter soll nachprüfen können, woher sie kommt.
+  const vereinbart = aufbau.vermietung.betriebskostenabrechnungDokument(id).html
+  assert.match(vereinbart, /Vereinbarte Vorauszahlungen auf die Betriebskosten/)
+  assert.match(vereinbart, /12 × 90,00\s€/u)
+  assert.doesNotMatch(vereinbart, /geleisteten Vorauszahlungen/)
+
+  aufbau.vermietung.geleisteteVorauszahlungErfassen({
+    jahr: 2026,
+    mietverhaeltnisId: id,
+    art: 'betriebskosten',
+    betragCent: 8 * 9000,
+  })
+
+  // Mit erfasstem Wert nennt es die Zahl als geleistete und behauptet keine
+  // Rechnung, die es nicht angestellt hat.
+  const geleistet = aufbau.vermietung.betriebskostenabrechnungDokument(id).html
+  assert.match(geleistet, /Ihre geleisteten Vorauszahlungen auf die Betriebskosten/)
+  assert.doesNotMatch(geleistet, /Vereinbarte Vorauszahlungen auf die Betriebskosten/)
+  // Die Heizkosten bleiben davon unberührt: erfasst wird je Art.
+  assert.match(geleistet, /Vereinbarte Vorauszahlungen auf die Heizkosten/)
+  // Ein Fehlbetrag steht nirgends als eigene Zeile.
+  assert.doesNotMatch(geleistet, /Fehlbetrag|Rückstand/)
+})
+
+test('die Betriebskostenabrechnung mit erfasster Vorauszahlung sieht aus wie festgelegt', (t) => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+  aufbau.vermietung.geleisteteVorauszahlungErfassen({
+    jahr: 2026,
+    mietverhaeltnisId: id,
+    art: 'betriebskosten',
+    betragCent: 8 * 9000,
+  })
+
+  t.assert.fileSnapshot(
+    aufbau.vermietung.betriebskostenabrechnungDokument(id).html,
+    join(import.meta.dirname, '..', 'schnappschuesse', 'betriebskostenabrechnung-geleistet.html'),
+    { serializers: [(wert: unknown) => String(wert)] },
+  )
+})

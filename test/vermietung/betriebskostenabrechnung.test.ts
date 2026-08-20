@@ -333,8 +333,8 @@ test('die Vorauszahlungen des Nutzungszeitraums ergeben mit den Kosten den Saldo
 
   const abrechnung = vermietung.betriebskostenabrechnung(id)
 
-  assert.equal(abrechnung.betriebskostenvorauszahlungCent, 12 * 9000)
-  assert.equal(abrechnung.heizkostenvorauszahlungCent, 12 * 6500)
+  assert.equal(abrechnung.betriebskostenvorauszahlung.betragCent, 12 * 9000)
+  assert.equal(abrechnung.heizkostenvorauszahlung.betragCent, 12 * 6500)
   assert.equal(abrechnung.vorauszahlungenCent, 186000)
   assert.equal(abrechnung.kostenCent, -182500 - 84000)
   assert.equal(abrechnung.saldoCent, 186000 - 266500)
@@ -352,7 +352,7 @@ test('ein Mieter zahlt für die Monate, die er bewohnt hat', () => {
 
   // Neun volle Monate, nicht 275 von 365 Zwölfteln: ein Mieter zahlt monatlich.
   assert.equal(
-    vermietung.betriebskostenabrechnung(id).betriebskostenvorauszahlungCent,
+    vermietung.betriebskostenabrechnung(id).betriebskostenvorauszahlung.betragCent,
     9 * 9000,
   )
 })
@@ -365,8 +365,8 @@ test('ein angebrochener Monat teilt sich tagesanteilig auf beide Mieter auf', ()
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-04-15' })
   buchenUndAbschliessen(aufbau)
 
-  const vorne = vermietung.betriebskostenabrechnung(vornutzer).betriebskostenvorauszahlungCent
-  const hinten = vermietung.betriebskostenabrechnung(nachnutzer).betriebskostenvorauszahlungCent
+  const vorne = vermietung.betriebskostenabrechnung(vornutzer).betriebskostenvorauszahlung.betragCent
+  const hinten = vermietung.betriebskostenabrechnung(nachnutzer).betriebskostenvorauszahlung.betragCent
 
   // Der April hat 30 Tage: 14 davon dem einen, 16 dem anderen.
   assert.equal(vorne, 3 * 9000 + 4200)
@@ -387,8 +387,8 @@ test('jedes Mietverhältnis wird für sich gerundet, auch wenn es beiden nützt'
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-04-16' })
   buchenUndAbschliessen(aufbau)
 
-  const vorne = vermietung.betriebskostenabrechnung(vornutzer).betriebskostenvorauszahlungCent
-  const hinten = vermietung.betriebskostenabrechnung(nachnutzer).betriebskostenvorauszahlungCent
+  const vorne = vermietung.betriebskostenabrechnung(vornutzer).betriebskostenvorauszahlung.betragCent
+  const hinten = vermietung.betriebskostenabrechnung(nachnutzer).betriebskostenvorauszahlung.betragCent
 
   // Beiden wird aufgerundet. Zwei Mietverhältnisse sind zwei Verträge und
   // nicht die Anteile an einem Topf: jede Abrechnung ist für sich richtig

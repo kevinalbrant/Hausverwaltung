@@ -14,10 +14,13 @@ import type {
   Betriebskostenuebersicht,
   Einheitsheizkosten,
   Periodenmietverhaeltnis,
+  VerwaisteVorauszahlung,
+  Vorauszahlungsangabe,
 } from './begriffe.ts'
 import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 import { monate, tage } from './kalender.ts'
 import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
+import { erfasste as erfassteVorauszahlungen, schluessel } from './vorauszahlungen.ts'
 
 /**
  * Das rechnende Herz der Vermieterseite: was ein Mieter für eine
@@ -55,7 +58,14 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
   const gezeigt = jahr ?? jahre[0] ?? null
 
   if (gezeigt === null) {
-    return { jahr: null, jahre, fassung: null, abrechnungen: [], offeneHeizkosten: 0 }
+    return {
+      jahr: null,
+      jahre,
+      fassung: null,
+      abrechnungen: [],
+      offeneHeizkosten: 0,
+      verwaisteVorauszahlungen: [],
+    }
   }
 
   // Der erste Griff über die Grenze prüft zugleich, dass es die Periode gibt
@@ -71,8 +81,16 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     ),
   )
 
+  const geleistet = erfassteVorauszahlungen(datenbank, gezeigt)
+
   const abrechnungen = heizkosten.jeEinheit.flatMap((zeile) =>
-    abrechnungenDerEinheit(zeile, jeEinheit.get(zeile.einheit.id) ?? [], mietverhaeltnisse, anteile),
+    abrechnungenDerEinheit(
+      zeile,
+      jeEinheit.get(zeile.einheit.id) ?? [],
+      mietverhaeltnisse,
+      anteile,
+      geleistet,
+    ),
   )
 
   return {
@@ -81,6 +99,9 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     fassung: anteile.fassung,
     abrechnungen,
     offeneHeizkosten: abrechnungen.filter((eintrag) => eintrag.heizkostenCent === null).length,
+    verwaisteVorauszahlungen: [...geleistet.values()].filter(
+      (eintrag) => !mietverhaeltnisse.has(eintrag.mietverhaeltnisId),
+    ),
   }
 }
 
@@ -129,6 +150,7 @@ function abrechnungenDerEinheit(
   anteile: readonly Einheitskostenanteil[],
   mietverhaeltnisse: ReadonlyMap<number, Periodenmietverhaeltnis>,
   periode: Kostenanteile,
+  geleistet: ReadonlyMap<string, VerwaisteVorauszahlung>,
 ): readonly Betriebskostenabrechnung[] {
   const gewichte = zeile.zeitraeume.map((zeitraum) => zeitraum.tage)
   const umlagefaehig = anteile.filter((anteil) => anteil.kostenart.umlagefaehig)
@@ -163,19 +185,22 @@ function abrechnungenDerEinheit(
     const heizkostenCent = zeitraum.betragCent === null ? null : -zeitraum.betragCent
 
     const { von, bis } = mietverhaeltnis.nutzungszeitraum
-    const betriebskostenvorauszahlungCent = vorauszahlung(
+    const betriebskostenvorauszahlung = vorauszahlungsangabe(
+      geleistet.get(schluessel(mietverhaeltnis.id, 'betriebskosten')),
       mietverhaeltnis.betriebskostenvorauszahlungMonatlichCent,
       von,
       bis,
     )
-    const heizkostenvorauszahlungCent = vorauszahlung(
+    const heizkostenvorauszahlung = vorauszahlungsangabe(
+      geleistet.get(schluessel(mietverhaeltnis.id, 'heizkosten')),
       mietverhaeltnis.heizkostenvorauszahlungMonatlichCent,
       von,
       bis,
     )
 
     const kostenCent = betriebskostenCent + (heizkostenCent ?? 0)
-    const vorauszahlungenCent = betriebskostenvorauszahlungCent + heizkostenvorauszahlungCent
+    const vorauszahlungenCent =
+      betriebskostenvorauszahlung.betragCent + heizkostenvorauszahlung.betragCent
 
     return [
       {
@@ -190,8 +215,8 @@ function abrechnungenDerEinheit(
         betriebskostenCent,
         heizkostenCent,
         kostenCent,
-        betriebskostenvorauszahlungCent,
-        heizkostenvorauszahlungCent,
+        betriebskostenvorauszahlung,
+        heizkostenvorauszahlung,
         vorauszahlungenCent,
         // Kosten sind negativ, Vorauszahlungen positiv: die Summe ist damit
         // schon die Differenz, die der Saldo meint.
@@ -202,8 +227,51 @@ function abrechnungenDerEinheit(
 }
 
 /**
- * Was ein Mieter im Zeitraum vorausgezahlt hat, aus dem monatlichen Betrag
- * seines Mietvertrags.
+ * Die Vorauszahlung, die diese Abrechnung ausweist — und woher ihre Zahl kommt.
+ *
+ * Ist ein Wert erfasst, gilt er; sonst der aus dem Monatsbetrag abgeleitete.
+ * Der Unterschied steht in der Angabe und nicht nur in der Zahl: das Blatt
+ * behauptet sonst eine Tatsache über Zahlungen, die das System nicht kennt.
+ *
+ * Ein Fehlbetrag wird dabei nicht ausgewiesen. Er wirkt auf den Saldo, aber
+ * eine im Abrechnungsschreiben versteckte Forderung ginge unter und machte die
+ * Abrechnung angreifbar — der Vermieter mahnt getrennt.
+ */
+function vorauszahlungsangabe(
+  erfasst: VerwaisteVorauszahlung | undefined,
+  monatlichCent: number,
+  von: string,
+  bis: string,
+): Vorauszahlungsangabe {
+  if (erfasst !== undefined) {
+    return { herkunft: 'geleistet', betragCent: erfasst.betragCent }
+  }
+
+  return {
+    herkunft: 'vereinbart',
+    betragCent: vorauszahlung(monatlichCent, von, bis),
+    monatlichCent,
+    monate: volleMonate(von, bis),
+  }
+}
+
+/**
+ * Die Zahl der Monate, wenn der Zeitraum aus ganzen besteht — sonst `null`.
+ *
+ * Sie ist die Rechnung, die auf dem Blatt hinter der vereinbarten
+ * Vorauszahlung steht: „12 × 145,00 €". Bei einem angebrochenen Monat gibt es
+ * diese Rechnung nicht, und eine erfundene — „11,4 ×" — hätte niemand
+ * angestellt; dann nennt das Blatt den Monatsbetrag und sagt „zeitanteilig".
+ */
+function volleMonate(von: string, bis: string): number | null {
+  const spannen = monate(von, bis)
+  const ganz = spannen.every((monat) => monat.von >= von && monat.bis <= bis)
+  return ganz ? spannen.length : null
+}
+
+/**
+ * Was ein Mieter im Zeitraum nach dem Mietvertrag vorauszuzahlen hatte, aus dem
+ * monatlichen Betrag.
  *
  * Gerechnet wird Monat für Monat und nicht über das Jahr: ein Mieter zahlt
  * monatlich, und wer vom 1. April an wohnt, hat neun Vorauszahlungen geleistet

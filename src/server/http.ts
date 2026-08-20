@@ -22,10 +22,12 @@ import {
   type VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import type {
+  GeleisteteVorauszahlungEingabe,
   HeizkostenbetragEingabe,
   Heizkostenziel,
   MietverhaeltnisEingabe,
   VermietungAnwendung,
+  Vorauszahlungsart,
 } from '../vermietung/anwendung.ts'
 
 /**
@@ -397,10 +399,38 @@ async function beantworteApi(
   // Die Betriebskostenabrechnung kennt nur abgeschlossene Perioden; welche das
   // sind, sagt sie selbst. Ein offenes Jahr endet als Fehlermeldung der
   // Anwendung — der Adapter entscheidet das nicht.
+  const betriebskostenstand = () => ({
+    uebersicht: vermietung.betriebskostenabrechnungen(zahl(adresse, 'jahr')),
+  })
+
   if (bereich === 'betriebskosten' && methode === 'GET' && ohneKennung) {
-    sendeJson(antwort, 200, {
-      uebersicht: vermietung.betriebskostenabrechnungen(zahl(adresse, 'jahr')),
+    sendeJson(antwort, 200, betriebskostenstand())
+    return
+  }
+
+  // Die geleistete Vorauszahlung wie der Heizkostenbetrag: ein Pfad für
+  // Erfassen und Ändern, das Ziel im Körper und die Periode in der Abfrage.
+  // Zurück kommt der Stand der Abrechnungen — dort wirkt sie sich aus.
+  if (bereich === 'vorauszahlungen' && methode === 'PUT' && ohneKennung) {
+    const { mietverhaeltnisId, art, betragCent } =
+      (await liesJson(anfrage)) as GeleisteteVorauszahlungEingabe
+    vermietung.geleisteteVorauszahlungErfassen({
+      jahr: jahrangabe(adresse),
+      mietverhaeltnisId,
+      art,
+      betragCent,
     })
+    sendeJson(antwort, 200, betriebskostenstand())
+    return
+  }
+
+  if (bereich === 'vorauszahlungen' && methode === 'DELETE' && ohneKennung) {
+    const { mietverhaeltnisId, art } = (await liesJson(anfrage)) as {
+      mietverhaeltnisId: number
+      art: Vorauszahlungsart
+    }
+    vermietung.geleisteteVorauszahlungEntfernen(jahrangabe(adresse), mietverhaeltnisId, art)
+    sendeJson(antwort, 200, betriebskostenstand())
     return
   }
 

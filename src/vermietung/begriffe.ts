@@ -302,6 +302,72 @@ export type Heizkostenuebersicht = {
 }
 
 /**
+ * Worauf ein Mieter vorauszahlt. Getrennt geführt, weil ein Mieter das eine
+ * gezahlt haben kann und das andere nicht — und weil die Abrechnung beides
+ * getrennt ausweist.
+ */
+export type Vorauszahlungsart = 'betriebskosten' | 'heizkosten'
+
+/**
+ * Die in einer Wirtschaftsperiode tatsächlich geleistete Vorauszahlung eines
+ * Mietverhältnisses, als Jahressumme je Art.
+ *
+ * Eine Angabe von außen wie der **Heizkostenbetrag**: das System nimmt sie
+ * entgegen und rechnet sie nicht nach. Kein erfasster Wert ist etwas anderes
+ * als null — das eine heißt „es gilt die vereinbarte", das andere „es kam
+ * nichts an".
+ *
+ * Kein Zahlungsjournal: erfasst wird eine Jahressumme und keine einzelne
+ * Zahlung, und aus einem Fehlbetrag folgt hier keine Forderung.
+ */
+export type GeleisteteVorauszahlungEingabe = {
+  readonly jahr: number
+  readonly mietverhaeltnisId: number
+  readonly art: Vorauszahlungsart
+  /** Ganzzahlig in Cent und nicht negativ. Null ist eine Angabe. */
+  readonly betragCent: number
+}
+
+/**
+ * Ein erfasster Wert, dessen Mietverhältnis es in der Periode nicht mehr gibt.
+ *
+ * Er entsteht, wenn ein Mietverhältnis nachträglich aus dem Jahr wandert. Wie
+ * der verwaiste Heizkostenbetrag wird er angezeigt und nicht stillschweigend
+ * verworfen: er geht in keine Abrechnung ein, und genau das ist an ihm
+ * gefährlich.
+ */
+export type VerwaisteVorauszahlung = {
+  readonly mietverhaeltnisId: number
+  readonly art: Vorauszahlungsart
+  readonly betragCent: number
+}
+
+/**
+ * Die Vorauszahlung, die eine Abrechnung ausweist — und woher ihre Zahl kommt.
+ *
+ * Das Blatt muss sagen, welche der beiden Gestalten es zeigt: die
+ * **vereinbarte** folgt aus dem Monatsbetrag und dem Zeitraum und sagt, was
+ * geschuldet war; die **geleistete** ist erfasst und sagt, was ankam. Ohne
+ * diese Unterscheidung behauptete die Abrechnung eine Tatsache, die sie nicht
+ * kennt.
+ */
+export type Vorauszahlungsangabe =
+  | {
+      readonly herkunft: 'vereinbart'
+      readonly betragCent: number
+      /** Der Monatsbetrag aus dem Mietvertrag, aus dem der Betrag folgt. */
+      readonly monatlichCent: number
+      /**
+       * Die Zahl der Monate — aber nur, wenn der Nutzungszeitraum aus ganzen
+       * Monaten besteht. Sonst `null`: dann ist der Betrag tagesanteilig
+       * gerechnet, und „11,4 × 145,00 €" wäre eine Rechnung, die niemand so
+       * angestellt hat.
+       */
+      readonly monate: number | null
+    }
+  | { readonly herkunft: 'geleistet'; readonly betragCent: number }
+
+/**
  * Eine Zeile der Betriebskostenabrechnung: eine umlagefähige Kostenart, was von
  * ihr auf die Einheit entfiel und was davon dem Mieter zufällt.
  *
@@ -382,10 +448,14 @@ export type Betriebskostenabrechnung = {
   readonly heizkostenCent: number | null
   /** Betriebs- und Heizkosten zusammen; ein fehlender Heizkostenbetrag zählt als nichts. */
   readonly kostenCent: number
-  /** Was der Mieter im Nutzungszeitraum auf die Betriebskosten vorausgezahlt hat. */
-  readonly betriebskostenvorauszahlungCent: number
+  /**
+   * Was der Mieter im Nutzungszeitraum auf die Betriebskosten vorausgezahlt hat
+   * — die erfasste Zahl, wenn eine erfasst ist, sonst die aus dem Monatsbetrag
+   * abgeleitete. Die Angabe sagt, welche von beiden es ist.
+   */
+  readonly betriebskostenvorauszahlung: Vorauszahlungsangabe
   /** Dasselbe für die Heizkosten — getrennt geführt, weil die Abrechnung beides trennt. */
-  readonly heizkostenvorauszahlungCent: number
+  readonly heizkostenvorauszahlung: Vorauszahlungsangabe
   /** Beide Vorauszahlungen zusammen. */
   readonly vorauszahlungenCent: number
   /**
@@ -425,6 +495,14 @@ export type Betriebskostenuebersicht = {
    * Abschluss der Periode, und bis dahin fehlt die Hälfte.
    */
   readonly offeneHeizkosten: number
+  /**
+   * Erfasste Werte, deren Mietverhältnis es in der Periode nicht mehr gibt.
+   *
+   * Sie stehen hier wie die verwaisten Heizkostenbeträge in ihrer Aufstellung:
+   * sie gehen in keine Abrechnung ein, und aus der Anzeige zu verschwinden wäre
+   * genau der Fehler, den niemand mehr fände.
+   */
+  readonly verwaisteVorauszahlungen: readonly VerwaisteVorauszahlung[]
 }
 
 /**

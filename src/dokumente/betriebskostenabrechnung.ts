@@ -7,7 +7,7 @@ import {
 } from '../darstellung/format.ts'
 import { Eingabefehler } from '../eingaben/pruefung.ts'
 import type { Dokumentangaben } from '../gemeinschaft/begriffe.ts'
-import type { Betriebskostenabrechnung } from '../vermietung/begriffe.ts'
+import type { Betriebskostenabrechnung, Vorauszahlungsangabe } from '../vermietung/begriffe.ts'
 import {
   blatt,
   dateiname,
@@ -173,6 +173,10 @@ function heizkosten(betragCent: number, zeitraum: string): string {
  * Die Vorauszahlungen stehen getrennt nach Betriebs- und Heizkosten, wie sie im
  * Mietvertrag vereinbart sind — ein Mieter soll die Zeile in seinem Vertrag
  * wiederfinden und nicht eine Summe nachrechnen müssen.
+ *
+ * Ein Fehlbetrag steht **nicht** als eigene Zeile darunter: eine im
+ * Abrechnungsschreiben versteckte Forderung ginge unter und machte die
+ * Abrechnung angreifbar. Er wirkt auf den Saldo; der Vermieter mahnt getrennt.
  */
 function abschluss(abrechnung: Betriebskostenabrechnung, heizkostenCent: number): string {
   return tabelle({
@@ -181,16 +185,45 @@ function abschluss(abrechnung: Betriebskostenabrechnung, heizkostenCent: number)
     zeilen: [
       [{ wert: 'Umlagefähige Betriebskosten' }, { wert: alsEuro(abrechnung.betriebskostenCent) }],
       [{ wert: 'Heizkosten' }, { wert: alsEuro(heizkostenCent) }],
-      [
-        { wert: 'Ihre Vorauszahlungen auf die Betriebskosten' },
-        { wert: alsEuro(abrechnung.betriebskostenvorauszahlungCent) },
-      ],
-      [
-        { wert: 'Ihre Vorauszahlungen auf die Heizkosten' },
-        { wert: alsEuro(abrechnung.heizkostenvorauszahlungCent) },
-      ],
+      vorauszahlungszeile('Betriebskosten', abrechnung.betriebskostenvorauszahlung),
+      vorauszahlungszeile('Heizkosten', abrechnung.heizkostenvorauszahlung),
     ],
     fuss: [[{ wert: 'Saldo' }, { wert: alsAbrechnungsspitze(abrechnung.saldoCent) }]],
     ungeteilt: true,
   })
+}
+
+/**
+ * Die Zeile einer Vorauszahlung — und der Satz, der sagt, welche Zahl sie
+ * ausweist.
+ *
+ * Die vereinbarte trägt die Rechnung mit, aus der sie folgt: „12 × 145,00 €".
+ * Die geleistete nennt sich als solche. Der Unterschied gehört auf das Blatt,
+ * weil beide Zahlen dieselbe Stelle einnehmen und nur eine von ihnen eine
+ * Tatsachenbehauptung über Zahlungen ist.
+ */
+function vorauszahlungszeile(
+  was: string,
+  angabe: Vorauszahlungsangabe,
+): readonly { wert: string; nebenbei?: string }[] {
+  if (angabe.herkunft === 'geleistet') {
+    return [
+      {
+        wert: `Ihre geleisteten Vorauszahlungen auf die ${was}`,
+        nebenbei: 'Nach den bei der Verwaltung erfassten Zahlungseingängen.',
+      },
+      { wert: alsEuro(angabe.betragCent) },
+    ]
+  }
+
+  return [
+    {
+      wert: `Vereinbarte Vorauszahlungen auf die ${was}`,
+      nebenbei:
+        angabe.monate === null
+          ? `${alsEuro(angabe.monatlichCent)} monatlich, zeitanteilig für Ihren Nutzungszeitraum.`
+          : `${angabe.monate} × ${alsEuro(angabe.monatlichCent)}`,
+    },
+    { wert: alsEuro(angabe.betragCent) },
+  ]
 }
