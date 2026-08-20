@@ -10,7 +10,7 @@ Die Regel liegt bewusst an Seam B und nicht in der Oberfläche — sie ist fachl
 
 **Blocked by:** 18
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Die Anwendungsschnittstelle Vermietung beantwortet je Einheit und Periode, welche Personenzahl die Mietverhältnisse nahelegen
 - [x] Bei genau einem Mietverhältnis ist der Vorschlag eindeutig

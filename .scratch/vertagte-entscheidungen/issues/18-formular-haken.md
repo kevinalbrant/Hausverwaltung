@@ -8,7 +8,7 @@ Die Tickets 05, 06 und 07 haben das dreimal vertagt. Ticket 05 setzte die Beding
 
 **Blocked by:** None — can start immediately
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Der wiederholte Formularzustand steht an einer Stelle statt in zwölf
 - [x] `VerteilungSeite`, `BetriebskostenSeite` und `MietverhaeltnisseSeite` benutzen ihn

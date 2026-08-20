@@ -10,7 +10,7 @@ Und das Blatt sagt, welche der beiden Zahlen es ausweist: abgeleitet trägt es d
 
 **Blocked by:** 18
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Die geleistete Vorauszahlung ist je Mietverhältnis, Wirtschaftsperiode und Art (Betriebskosten / Heizkosten) als Jahressumme erfassbar
 - [x] Sie ist wieder entfernbar; ein erfasster Wert von null ist etwas anderes als kein erfasster Wert

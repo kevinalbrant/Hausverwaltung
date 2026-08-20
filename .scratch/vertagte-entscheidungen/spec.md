@@ -1,6 +1,6 @@
 # Vertagte Entscheidungen — Nacharbeit zum Kernsystem
 
-Status: ready-for-agent
+Status: resolved
 
 Fortsetzung von `.scratch/hausverwaltung/spec.md`. Das Kernsystem ist gebaut (Tickets 01–17, 248 Tests). Diese Spezifikation räumt auf, was diese Tickets ausdrücklich vertagt haben. Die Ticketnummern laufen weiter bei 18, damit sie in Commit-Nachrichten eindeutig bleiben.
 

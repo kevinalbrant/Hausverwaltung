@@ -8,7 +8,7 @@ Der Vorschuss erzeugt dabei **keine Buchung**: der Stand eines Bankkontos ist di
 
 **Blocked by:** None — can start immediately
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Ein Vorschuss trägt ein Bankkonto als Pflichtangabe; ohne wird er abgewiesen
 - [x] Ein erfasster Vorschuss erhöht den Stand seines Bankkontos und die Vermögensübersicht

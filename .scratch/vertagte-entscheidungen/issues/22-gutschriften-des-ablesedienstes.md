@@ -8,7 +8,7 @@ Beim Erfassen weist die Oberfläche darauf hin, dass die Korrektur der betroffen
 
 **Blocked by:** None — can start immediately
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Ein negativer Heizkostenbetrag ist erfass- und änderbar
 - [x] Er zählt nicht zu den offenen Heizkosten und sperrt die PDF-Ausgabe nicht

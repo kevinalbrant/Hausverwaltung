@@ -8,7 +8,7 @@ Die **Rückstandsanzeige** zählt sie dagegen nicht mit. Diese Anzeige gibt es a
 
 **Blocked by:** 19
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Ein Vorschuss mit negativem Betrag ist erfass- und änderbar
 - [x] Eine Erstattung mindert den Stand ihres Bankkontos und die Vermögensübersicht
