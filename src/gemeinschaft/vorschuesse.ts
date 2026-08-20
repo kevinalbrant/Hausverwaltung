@@ -169,7 +169,9 @@ function pruefeKennung(id: number): void {
 function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): void {
   pruefeForm('Vorschuss', [
     ['datum', eingabe?.datum, 'datum'],
-    ['betragCent', eingabe?.betragCent, 'ganzzahlAbNull'],
+    // Mit Vorzeichen: ein negativer Betrag ist die Erstattung eines Guthabens
+    // an den Eigentümer und derselbe Vorgang in der Gegenrichtung.
+    ['betragCent', eingabe?.betragCent, 'ganzzahl'],
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
   ])

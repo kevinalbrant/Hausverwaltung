@@ -9,11 +9,15 @@ import type {
 import { heute } from './anzeige.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
+/** Wohin das Geld fließt — zur Gemeinschaft oder zurück an den Eigentümer. */
+type Art = 'zahlung' | 'erstattung'
+
 /**
  * Erfasst einen Vorschuss oder ändert ihn.
  *
- * Kein Feld für die Richtung wie beim Erfassen einer Buchung: ein Vorschuss
- * fließt der Gemeinschaft zu, und mehr ist hier nicht zu entscheiden.
+ * Das Vorzeichen ist im Feld eine Art und keine Rechenoperation, wie bei der
+ * Buchung: wer ein Guthaben zurücküberweist, denkt „340 € erstattet" und nicht
+ * „minus 34000". Gespeichert wird daraus der vorzeichenbehaftete Betrag.
  *
  * Das Bankkonto ist Pflicht: der Vorschuss ist die Geldbewegung selbst und
  * zählt auf dessen Stand (ADR-0011). Dieselbe Zahlung daneben noch als Buchung
@@ -35,8 +39,13 @@ export function VorschussFormular(eigenschaften: {
   const { vorschuss, eigentuemer, bankkonten } = eigenschaften
 
   const [datum, setDatum] = useState(vorschuss?.datum ?? erstesFeldDatum(eigenschaften.jahr))
+  const [art, setArt] = useState<Art>(
+    vorschuss !== null && vorschuss.betragCent < 0 ? 'erstattung' : 'zahlung',
+  )
   // Null hieße „unlesbar" und färbte das Feld rot, ehe jemand es angefasst hat.
-  const [betragCent, setBetragCent] = useState<number | null>(vorschuss?.betragCent ?? 0)
+  const [betragCent, setBetragCent] = useState<number | null>(
+    Math.abs(vorschuss?.betragCent ?? 0),
+  )
   const [eigentuemerId, setEigentuemerId] = useState(
     vorschuss?.eigentuemerId ?? eigentuemer[0]?.id ?? 0,
   )
@@ -52,7 +61,12 @@ export function VorschussFormular(eigenschaften: {
       onSubmit={(ereignis) => {
         ereignis.preventDefault()
         if (betragCent === null) return
-        void eigenschaften.speichern({ datum, betragCent, eigentuemerId, bankkontoId })
+        void eigenschaften.speichern({
+          datum,
+          betragCent: art === 'erstattung' ? -betragCent : betragCent,
+          eigentuemerId,
+          bankkontoId,
+        })
       }}
     >
       <fieldset className="blank">
@@ -78,6 +92,14 @@ export function VorschussFormular(eigenschaften: {
           breite="mittel"
         />
 
+        <label className="kurz">
+          Art
+          <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
+            <option value="zahlung">Zahlung</option>
+            <option value="erstattung">Erstattung</option>
+          </select>
+        </label>
+
         <Zahlenfeld
           beschriftung="Betrag in €"
           wert={betragCent}
@@ -100,8 +122,11 @@ export function VorschussFormular(eigenschaften: {
         </label>
 
         <p className="nebenbei">
-          Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und erhöht
-          den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht.
+          Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und ändert
+          den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht. Eine
+          Erstattung ist die Rückzahlung eines Guthabens: sie mindert den Kontostand und das, was in
+          ihrer Periode von diesem Eigentümer eingegangen ist. Die Rückstandsanzeige des
+          Wirtschaftsplans lässt sie aus.
         </p>
 
         {bankkonten.length === 0 && (

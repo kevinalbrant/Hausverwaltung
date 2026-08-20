@@ -486,4 +486,40 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
     `,
   },
+  {
+    version: 16,
+    name: 'erstattung-als-negativer-vorschuss',
+    sql: `
+      -- Weil der Vorschuss eine Geldbewegung ist, hat er eine Gegenrichtung:
+      -- die Erstattung eines Guthabens an einen Eigentümer ist ein Vorschuss
+      -- mit negativem Betrag. Die Nichtnegativitätsbedingung entfällt deshalb.
+      --
+      -- Kein Merkmal unterscheidet die Erstattung von einem anderen negativen
+      -- Betrag. Es verlangte von der verwaltenden Person eine Unterscheidung,
+      -- deren Folgen sie beim Erfassen nicht sieht — genau die Bauart der
+      -- stillsten Fehlerquelle dieses Systems. Die Rückstandsanzeige sieht
+      -- stattdessen bei jedem negativen Betrag weg und sagt das dazu.
+      --
+      -- SQLite kann eine Bedingung nicht entfernen; deshalb wieder die neue
+      -- Tabelle.
+      CREATE TABLE vorschuss_mit_gegenrichtung (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        datum TEXT NOT NULL,
+        -- Ganzzahlig in Cent, mit Vorzeichen: positiv fließt der Gemeinschaft
+        -- zu, negativ zurück an den Eigentümer.
+        betrag_cent INTEGER NOT NULL,
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id),
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id)
+      );
+
+      INSERT INTO vorschuss_mit_gegenrichtung (id, datum, betrag_cent, eigentuemer_id, bankkonto_id)
+        SELECT id, datum, betrag_cent, eigentuemer_id, bankkonto_id FROM vorschuss;
+
+      DROP TABLE vorschuss;
+      ALTER TABLE vorschuss_mit_gegenrichtung RENAME TO vorschuss;
+
+      CREATE INDEX vorschuss_datum ON vorschuss (datum);
+      CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
+    `,
+  },
 ]

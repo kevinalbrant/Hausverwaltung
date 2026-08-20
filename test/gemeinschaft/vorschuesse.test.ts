@@ -271,16 +271,6 @@ test('unbrauchbare Angaben werden abgewiesen', () => {
     }),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
-  // Ein Vorschuss fließt der Gemeinschaft zu und kennt nur diese eine Richtung.
-  assert.throws(
-    () => anwendung.vorschussErfassen({
-      datum: '2026-01-03',
-      betragCent: -24000,
-      eigentuemerId: vera,
-      bankkontoId: konto,
-    }),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
   assert.deepEqual(zeile(anwendung, 2026, vera).vorschuesse, [])
 })
 
@@ -553,4 +543,69 @@ test('die Übersicht nennt die Bankkonten, auf denen ein Vorschuss eingehen kann
     anwendung.vorschuesse(2026).bankkonten.map((eintrag) => eintrag.id),
     [konto],
   )
+})
+
+test('eine Erstattung ist ein Vorschuss mit negativem Betrag und mindert den Kontostand', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+
+  anwendung.vorschussErfassen({
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  // Das Guthaben des Vorjahres geht im März zurück an den Eigentümer.
+  anwendung.vorschussErfassen({
+    datum: '2026-03-15',
+    betragCent: -34000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+
+  assert.equal(stand(anwendung, konto), -10000)
+  assert.equal(anwendung.jahresabrechnung(2026).vermoegen?.summeCent, -10000)
+})
+
+test('eine Erstattung mindert, was ein Eigentümer in ihrer Periode geleistet hat', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+
+  anwendung.vorschussErfassen({
+    datum: '2026-03-15',
+    betragCent: -34000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  anwendung.vorschussErfassen({
+    datum: '2026-04-01',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+
+  assert.equal(zeile(anwendung, 2026, vera).summeCent, -10000)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, -10000)
+})
+
+test('eine Erstattung ist änderbar und löschbar wie jeder Vorschuss', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+
+  const id = anwendung.vorschussErfassen({
+    datum: '2026-03-15',
+    betragCent: -34000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  anwendung.vorschussAendern(id, {
+    datum: '2026-03-15',
+    betragCent: -30000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  assert.equal(stand(anwendung, konto), -30000)
+
+  anwendung.vorschussLoeschen(id)
+  assert.equal(stand(anwendung, konto), 0)
 })

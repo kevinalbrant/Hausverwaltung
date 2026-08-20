@@ -392,3 +392,40 @@ test('ein unbekanntes Jahr wird abgewiesen', () => {
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
 })
+
+test('eine Erstattung mindert die Abrechnungsspitze und teilt sich wie jeder Vorschuss', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  bestand(anwendung, teile)
+  const [erste, , dritte] = teile.einheiten
+
+  const ohneErstattung = anwendung.jahresabrechnung(2026)
+
+  // Vera bekommt im März das Guthaben des Vorjahres zurück. Es teilt sich nach
+  // ADR-0006 auf ihre beiden Einheiten wie jeder Vorschuss — nach den Kosten,
+  // die auf sie entfielen —, nur mit umgekehrtem Vorzeichen.
+  anwendung.vorschussErfassen({
+    datum: '2026-03-15',
+    betragCent: -32500,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+
+  const abrechnung = anwendung.jahresabrechnung(2026)
+  assert.equal(abrechnung.vorschuesseCent, ohneErstattung.vorschuesseCent - 32500)
+  assert.equal(abrechnung.nichtZugeordneteVorschuesseCent, 0)
+
+  // Veras Kosten stehen 325 zu 750 Euro. Verteilt wird nicht die Erstattung für
+  // sich, sondern was von ihr nach Abzug übrig ist — 675 statt 1000 Euro — und
+  // zwar in demselben Verhältnis, ohne eigene Fallunterscheidung.
+  assert.equal(fuer(ohneErstattung.einzelabrechnungen, erste).vorschuesseCent, 30233)
+  assert.equal(fuer(ohneErstattung.einzelabrechnungen, dritte).vorschuesseCent, 69767)
+  assert.equal(fuer(abrechnung.einzelabrechnungen, erste).vorschuesseCent, 20407)
+  assert.equal(fuer(abrechnung.einzelabrechnungen, dritte).vorschuesseCent, 47093)
+
+  // Und die Spitze fällt um genau das, was der Einheit weniger angerechnet wird.
+  assert.equal(
+    fuer(abrechnung.einzelabrechnungen, erste).abrechnungsspitzeCent,
+    fuer(ohneErstattung.einzelabrechnungen, erste).abrechnungsspitzeCent - 9826,
+  )
+})

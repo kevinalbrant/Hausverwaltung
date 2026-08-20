@@ -337,7 +337,10 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
       <p className="nebenbei">
         Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging — eine
         zeitanteilige Fälligkeit kennt dieses Programm nicht. Eine Sollstellung entsteht daraus
-        nicht: der Rückstand wird angezeigt, nicht verfolgt.
+        nicht: der Rückstand wird angezeigt, nicht verfolgt. Erstattungen zählt diese Aufstellung
+        nicht mit: wer sein Guthaben zurückbekommt und danach voll zahlt, hat nichts versäumt. Die
+        Abrechnungsspitze zählt sie dagegen — deshalb kann die Spalte „Gezahlt" hier höher stehen
+        als die Summe der Vorschüsse derselben Periode.
       </p>
     </div>
   )

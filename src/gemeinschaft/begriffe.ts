@@ -498,8 +498,9 @@ export type VorschussEingabe = {
    */
   readonly datum: string
   /**
-   * Ganzzahlig in Cent und nicht negativ: anders als eine Buchung kennt ein
-   * Vorschuss nur eine Richtung — er fließt der Gemeinschaft zu.
+   * Ganzzahlig in Cent, mit Vorzeichen: positiv fließt der Gemeinschaft zu.
+   * Ein negativer Betrag ist eine **Erstattung** — die Rückzahlung eines
+   * Guthabens an den Eigentümer, derselbe Vorgang in der Gegenrichtung.
    */
   readonly betragCent: number
   /**
@@ -584,7 +585,12 @@ export type Rueckstandszeile = {
   readonly eigentuemer: Eigentuemer
   /** Was seine Einheiten nach dem Plan zusammen aufzubringen haben. */
   readonly geplantCent: number
-  /** Was er in der Periode tatsächlich gezahlt hat. */
+  /**
+   * Was er in der Periode tatsächlich gezahlt hat — nur die Zuflüsse. Eine
+   * **Erstattung** bleibt außen vor: wer sein Guthaben zurückbekommt und danach
+   * voll zahlt, hat nichts versäumt. Die Vorschussübersicht und die
+   * Abrechnungsspitze zählen dagegen beide Richtungen.
+   */
   readonly gezahltCent: number
   /**
    * Gezahlt minus geplant: negativ ist ein Rückstand, positiv eine

@@ -393,3 +393,40 @@ test('ein erfasster Plan überdauert einen Neustart', () => {
     nachher.schliessen()
   }
 })
+
+test('der Rückstand lässt Erstattungen aus, die Abrechnungsspitze zählt sie', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 100000 },
+  ])
+
+  // Vera bekommt im März das Guthaben des Vorjahres zurück und zahlt danach
+  // ihre vollen 400 € — versäumt hat sie damit nichts.
+  anwendung.vorschussErfassen({
+    datum: '2027-03-01',
+    betragCent: -15000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+  anwendung.vorschussErfassen({
+    datum: '2027-04-01',
+    betragCent: 40000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+
+  assert.deepEqual(
+    {
+      geplantCent: zeile(anwendung, 2027, teile.vera).geplantCent,
+      gezahltCent: zeile(anwendung, 2027, teile.vera).gezahltCent,
+      differenzCent: zeile(anwendung, 2027, teile.vera).differenzCent,
+    },
+    { geplantCent: 40000, gezahltCent: 40000, differenzCent: 0 },
+  )
+
+  // Die Vorschussübersicht zählt dagegen beide Richtungen — sie ist die
+  // Grundlage der Abrechnungsspitze und darf nichts auslassen.
+  assert.equal(anwendung.vorschuesse(2027).summeCent, 25000)
+})

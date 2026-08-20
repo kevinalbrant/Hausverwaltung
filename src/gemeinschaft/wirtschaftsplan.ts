@@ -163,6 +163,13 @@ function vorschuesseJeEinheit(
  *
  * Jeder Eigentümer steht darin, auch der ohne Einheit: was von ihm einging,
  * steht dann ohne Plan da und fällt auf.
+ *
+ * Gezählt wird nur, was **zur** Gemeinschaft floss: eine Erstattung bleibt
+ * außen vor. Diese Aufstellung gibt es allein, um Säumigkeit zu zeigen, und wer
+ * im März sein Guthaben zurückbekommt und danach seinen vollen Vorschuss zahlt,
+ * hat nichts versäumt. Die Vorschussübersicht und die Abrechnungsspitze zählen
+ * dagegen beide Richtungen — deshalb weicht diese Zahl von jenen ab, und die
+ * Anzeige sagt es dazu.
  */
 function rueckstaende(
   jeEinheit: readonly Planvorschuss[],
@@ -174,14 +181,19 @@ function rueckstaende(
         .filter((eintrag) => eintrag.einheit.eigentuemer.id === zeile.eigentuemer.id)
         .map((eintrag) => eintrag.vorschussCent),
     )
+    const gezahltCent = summe(
+      zeile.vorschuesse
+        .map((vorschuss) => vorschuss.betragCent)
+        .filter((betragCent) => betragCent > 0),
+    )
 
     return {
       eigentuemer: zeile.eigentuemer,
       geplantCent,
-      gezahltCent: zeile.summeCent,
+      gezahltCent,
       // Gezahlt minus geplant: negativ heißt Rückstand — dasselbe Vorzeichen
       // wie bei der Abrechnungsspitze, damit beide Zahlen gleich zu lesen sind.
-      differenzCent: zeile.summeCent - geplantCent,
+      differenzCent: gezahltCent - geplantCent,
     }
   })
 }
