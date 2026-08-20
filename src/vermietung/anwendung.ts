@@ -12,10 +12,12 @@ import type {
   Heizkostenziel,
   MietverhaeltnisEingabe,
   Mietverhaeltnisuebersicht,
+  Personenzahlvorschlag,
 } from './begriffe.ts'
 import * as betriebskosten from './betriebskostenabrechnung.ts'
 import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
+import * as personenzahl from './personenzahl.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
 
@@ -39,6 +41,8 @@ export type {
   Mietverhaeltnisuebersicht,
   Nutzungszeitraum,
   Periodenmietverhaeltnis,
+  Personenzahlvorschlag,
+  Personenzeitraum,
   Ueberschneidung,
   VerwaisterHeizkostenbetrag,
 } from './begriffe.ts'
@@ -106,6 +110,21 @@ export type VermietungAnwendung = {
   heizkosten(jahr?: number): Heizkostenuebersicht
 
   /**
+   * Was die Mietverhältnisse je Einheit für eine Wirtschaftsperiode an
+   * Personenzahl nahelegen — je Einheit ein Vorschlag.
+   *
+   * Eindeutig nur bei genau einem Mietverhältnis; bei mehreren nennt die
+   * Antwort die Zeiträume mit ihren Zahlen und schlägt nichts vor. Bei keinem
+   * ist sie leer und kein Fehler.
+   *
+   * Eine Auskunft und kein Befehl: geschrieben wird mit
+   * `personenzahlenFestlegen` der Gemeinschaft, ausgelöst durch die verwaltende
+   * Person (ADR-0012). Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist
+   * ein `Eingabefehler`, ohne jede angelegte eine leere Antwort.
+   */
+  personenzahlvorschlaege(jahr?: number): readonly Personenzahlvorschlag[]
+
+  /**
    * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode, je
    * Mietverhältnis.
    *
@@ -159,6 +178,8 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),
     heizkostenbetragEntfernen: (jahr, ziel) => heizkosten.entfernen(datenbank, jahr, ziel),
     heizkosten: (jahr) => heizkosten.uebersicht(datenbank, jahr),
+
+    personenzahlvorschlaege: (jahr) => personenzahl.vorschlaege(datenbank, jahr),
 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>

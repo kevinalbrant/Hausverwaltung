@@ -10,8 +10,14 @@ import type {
 // deshalb aus den Begriffen, die an nichts hängen und sich mitbauen lassen,
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
 import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
-import { alsEuro, postenschluessel, schluesselwort, summe } from './anzeige.ts'
-import { jahrAbfrage, sendeAnfrage, type Verteilungsantwort } from './api.ts'
+import type { Personenzahlvorschlag } from '../vermietung/anwendung.ts'
+import { alsEuro, alsTag, postenschluessel, schluesselwort, summe } from './anzeige.ts'
+import {
+  jahrAbfrage,
+  sendeAnfrage,
+  type Personenzahlvorschlagsantwort,
+  type Verteilungsantwort,
+} from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
@@ -29,6 +35,13 @@ export function VerteilungSeite() {
     useFormular<Verteilungsantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
+  /**
+   * Was die Mietverhältnisse an Personenzahl nahelegen — aus der Vermietung und
+   * neben der Verteilung, nicht in ihr: die Verteilung gehört der Gemeinschaft,
+   * und die kennt keine Mietverhältnisse (ADR-0002). Diese Seite ruft beide
+   * Anwendungsschnittstellen an und ist damit die Brücke (ADR-0012).
+   */
+  const [vorschlaege, setVorschlaege] = useState<readonly Personenzahlvorschlag[]>([])
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -36,6 +49,14 @@ export function VerteilungSeite() {
     void sendeAnfrage<Verteilungsantwort>(`/api/verteilung${abfrage}`)
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Verteilung konnte nicht geladen werden.'))
+  }, [abfrage])
+
+  useEffect(() => {
+    // Bleibt der Vorschlag aus, fehlt eine Hilfe und keine Zahl: die Seite
+    // meldet dafür nichts, sondern zeigt die Spalte leer.
+    void sendeAnfrage<Personenzahlvorschlagsantwort>(`/api/personenzahlvorschlaege${abfrage}`)
+      .then((antwort) => setVorschlaege(antwort.vorschlaege))
+      .catch(() => setVorschlaege([]))
   }, [abfrage])
 
   async function periodeAnlegen(neuesJahr: number): Promise<void> {
@@ -73,14 +94,21 @@ export function VerteilungSeite() {
   }
 
   async function personenzahlenSpeichern(anzahlen: ReadonlyMap<number, number>): Promise<void> {
+    const gelungen = await festlegen(anzahlen)
+    if (gelungen) schliessen()
+  }
+
+  /**
+   * Das Festlegen selbst — ein gewöhnlicher Befehl der Gemeinschaft. Die
+   * Übernahme eines Vorschlags benutzt genau ihn und wird deshalb in einer
+   * abgeschlossenen Periode genauso abgewiesen wie jede andere Änderung.
+   */
+  function festlegen(anzahlen: ReadonlyMap<number, number>): Promise<boolean> {
     const koerper: readonly Personenzahl[] = [...anzahlen].map(([einheitId, anzahl]) => ({
       einheitId,
       anzahl,
     }))
-    const gelungen = await aendere(
-      sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'PUT', koerper),
-    )
-    if (gelungen) schliessen()
+    return aendere(sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'PUT', koerper))
   }
 
   const kopf = (
@@ -134,7 +162,11 @@ export function VerteilungSeite() {
           <Personenzahlen
             uebersicht={uebersicht}
             personenzahlen={personenzahlen}
+            vorschlaege={vorschlaege}
             aendern={() => bearbeite({ art: 'personenzahlen' })}
+            uebernehmen={(einheitId, anzahl) =>
+              void festlegen(new Map(personenzahlen).set(einheitId, anzahl))
+            }
           />
         </>
       )}
@@ -370,10 +402,16 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
 function Personenzahlen(eigenschaften: {
   uebersicht: Verteilungsuebersicht
   personenzahlen: ReadonlyMap<number, number>
+  vorschlaege: readonly Personenzahlvorschlag[]
   aendern: () => void
+  uebernehmen: (einheitId: number, anzahl: number) => void
 }) {
   const { einheiten } = eigenschaften.uebersicht
   if (einheiten.length === 0) return null
+
+  const vorschlagZu = new Map(
+    eigenschaften.vorschlaege.map((vorschlag) => [vorschlag.einheitId, vorschlag]),
+  )
 
   return (
     <div className="karte">
@@ -384,15 +422,45 @@ function Personenzahlen(eigenschaften: {
             <th scope="col" className="zahl">
               Personen {eigenschaften.uebersicht.jahr}
             </th>
+            <th scope="col">Aus den Mietverhältnissen</th>
+            <th scope="col">
+              <span className="nur-fuer-vorleser">Übernehmen</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {einheiten.map((einheit) => (
-            <tr key={einheit.id}>
-              <td>{einheit.bezeichnung}</td>
-              <td className="zahl">{eigenschaften.personenzahlen.get(einheit.id) ?? '—'}</td>
-            </tr>
-          ))}
+          {einheiten.map((einheit) => {
+            const hinterlegt = eigenschaften.personenzahlen.get(einheit.id)
+            const vorschlag = vorschlagZu.get(einheit.id)
+            const abweichend = vorschlag?.anzahl != null && vorschlag.anzahl !== hinterlegt
+
+            return (
+              <tr key={einheit.id}>
+                <td>{einheit.bezeichnung}</td>
+                <td className={abweichend ? 'zahl abweichung' : 'zahl'}>{hinterlegt ?? '—'}</td>
+                <td>
+                  <Vorschlagszelle vorschlag={vorschlag} />
+                  {abweichend && (
+                    <span className="nebenbei">
+                      Weicht von der hinterlegten Zahl ab. Was gilt, entscheiden Sie — die
+                      Software berichtigt es nicht von selbst.
+                    </span>
+                  )}
+                </td>
+                <td>
+                  {vorschlag?.anzahl != null && abweichend && (
+                    <button
+                      type="button"
+                      className="leise"
+                      onClick={() => eigenschaften.uebernehmen(einheit.id, vorschlag.anzahl ?? 0)}
+                    >
+                      Übernehmen
+                    </button>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
         <tfoot>
           <tr>
@@ -401,11 +469,46 @@ function Personenzahlen(eigenschaften: {
                 Personenzahlen erfassen
               </button>
             </td>
-            <td />
+            <td colSpan={3} className="nebenbei">
+              Die Personenzahl der Gemeinschaft ist eine eigene Angabe und nicht die des
+              Mietverhältnisses. Übernommen wird sie durch Sie und nie von selbst.
+            </td>
           </tr>
         </tfoot>
       </table>
     </div>
+  )
+}
+
+/**
+ * Was die Vermietung zu einer Einheit sagt.
+ *
+ * Bei mehreren Mietverhältnissen nennt sie die Zeiträume mit ihren Zahlen und
+ * schlägt nichts vor: welche fürs Jahr gilt, kann von einem Beschluss abhängen,
+ * den diese Software ausdrücklich nicht kennt (ADR-0012). Wo gar keines
+ * besteht, steht ein Strich — die selbstgenutzte Einheit ist kein Fehler.
+ */
+function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | undefined }) {
+  const { vorschlag } = eigenschaften
+  if (vorschlag === undefined || vorschlag.zeitraeume.length === 0) {
+    return <span className="nebenbei">nicht vermietet</span>
+  }
+  if (vorschlag.anzahl !== null) return <>{vorschlag.anzahl}</>
+
+  return (
+    <>
+      <span className="nebenbei">
+        Mehrere Mietverhältnisse — kein Vorschlag. Welche Zahl fürs Jahr gilt, entscheiden Sie.
+      </span>
+      <ul>
+        {vorschlag.zeitraeume.map((zeitraum) => (
+          <li key={zeitraum.von}>
+            {alsTag(zeitraum.von)} bis {alsTag(zeitraum.bis)} ({zeitraum.tage} Tage):{' '}
+            {zeitraum.personenzahl}
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

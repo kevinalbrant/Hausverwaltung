@@ -11,6 +11,7 @@ import type {
   Betriebskostenuebersicht,
   Heizkostenuebersicht,
   Mietverhaeltnisuebersicht,
+  Personenzahlvorschlag,
 } from '../vermietung/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
@@ -45,6 +46,18 @@ export type Vorschussantwort = {
  */
 export type Mietverhaeltnisantwort = {
   readonly uebersicht: Mietverhaeltnisuebersicht
+}
+
+/**
+ * Was die Vermietung je Einheit an Personenzahl nahelegt.
+ *
+ * Eine eigene Auskunft und nicht Teil der Verteilung: die Verteilung gehört der
+ * Gemeinschaft, und die kennt keine Mietverhältnisse (ADR-0002). Die Oberfläche
+ * ruft beide an und ist damit die einzige Brücke zwischen den Kontexten
+ * (ADR-0012).
+ */
+export type Personenzahlvorschlagsantwort = {
+  readonly vorschlaege: readonly Personenzahlvorschlag[]
 }
 
 /** Was jeder Aufruf rund um die Heizkostenbeträge zurückgibt: den vollständigen Stand. */

@@ -353,6 +353,18 @@ async function beantworteApi(
     return
   }
 
+  // Der Personenzahlvorschlag ist eine reine Auskunft der Vermietung. Er
+  // schreibt nichts: die Übernahme geht über `personenzahlen` der Gemeinschaft,
+  // ausgelöst durch die verwaltende Person (ADR-0012). Die Oberfläche ruft
+  // deshalb zwei Pfade an und ist damit die einzige Brücke zwischen den
+  // Kontexten.
+  if (bereich === 'personenzahlvorschlaege' && methode === 'GET' && ohneKennung) {
+    sendeJson(antwort, 200, {
+      vorschlaege: vermietung.personenzahlvorschlaege(zahl(adresse, 'jahr')),
+    })
+    return
+  }
+
   // Die Heizkostenbeträge hängen an denselben Perioden wie die
   // Mietverhältnisse und werden wie sie immer für ein Jahr gezeigt.
   const heizkostenstand = () => ({ uebersicht: vermietung.heizkosten(zahl(adresse, 'jahr')) })

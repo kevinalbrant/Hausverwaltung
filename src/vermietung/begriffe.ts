@@ -219,6 +219,40 @@ export type Einheitsheizkosten = {
 }
 
 /**
+ * Ein Nutzungszeitraum mit der Personenzahl, die für ihn gilt — die Grundlage,
+ * auf der die verwaltende Person entscheidet, wenn die Vermietung nichts
+ * vorschlagen kann.
+ */
+export type Personenzeitraum = {
+  /** Der erste Tag als `JJJJ-MM-TT`, einschließlich. */
+  readonly von: string
+  /** Der letzte Tag als `JJJJ-MM-TT`, einschließlich. */
+  readonly bis: string
+  readonly tage: number
+  /** Die Personenzahl des Mietverhältnisses — nicht die der Gemeinschaft. */
+  readonly personenzahl: number
+}
+
+/**
+ * Was die Mietverhältnisse einer Einheit für eine Wirtschaftsperiode an
+ * Personenzahl nahelegen.
+ *
+ * `anzahl` ist nur bei genau einem Mietverhältnis gesetzt. Bei mehreren steht
+ * dort `null` und die Zeiträume nennen ihre Zahlen: welche fürs Jahr gilt, ist
+ * eine Entscheidung der verwaltenden Person und keine Rechnung (ADR-0012). Bei
+ * keinem Mietverhältnis ist die Antwort leer und kein Fehler — die
+ * selbstgenutzte Einheit wird weiterhin von Hand erfasst.
+ *
+ * Er trägt keine Zahlen der Gemeinschaft und schreibt nichts dorthin.
+ */
+export type Personenzahlvorschlag = {
+  readonly einheitId: number
+  readonly anzahl: number | null
+  /** Die Zeiträume der Periode mit ihren Personenzahlen, nach ihrem ersten Tag. */
+  readonly zeitraeume: readonly Personenzeitraum[]
+}
+
+/**
  * Ein erfasster Betrag, dessen Zeitraum es in der Periode nicht mehr gibt.
  *
  * Er entsteht, wenn ein Mietverhältnis nachträglich aus dem Jahr wandert oder
