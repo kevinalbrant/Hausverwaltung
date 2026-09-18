@@ -1,6 +1,6 @@
 # Anzeigefehler und Startmeldung
 
-Status: ready-for-agent
+Status: resolved
 
 Nachtrag zu `.scratch/abweisungen-und-dokumentdatum/spec.md`. Deren sieben Tickets (24–30) sind
 gebaut; beim erneuten Durchspielen der Anwendung im Browser blieben drei Stellen übrig, die dort
@@ -105,6 +105,15 @@ hinauswachsen und das nächste überlappen kann. Welche Deklarationen das behebe
 Browser nachgemessen und nicht hier festgeschrieben: eine Spec, die CSS diktiert, das niemand
 gemessen hat, veraltet schneller als sie geschrieben ist. _Verworfen_: den Feldern eine feste Höhe
 geben — eine Zahl, die bei anderer Schriftgröße wieder bricht.
+
+_Nachtrag aus der Messung_: Die erste Ursache stimmte — Datumsfeld 40 Pixel hoch, Auswahlfeld 35,
+an der Unterkante ausgerichtet standen die Beschriftungen auf 248 und 253. Die zweite stimmte
+nicht. Die Obergrenze auf dem Beschriftungsblock war nicht das Problem; ein `input` zählte
+Innenabstand und Rahmen nicht zu seiner Breite, ein `select` dagegen schon. Bei gleichem Platz
+maßen sie deshalb 163 gegen 142 Pixel, und nur die Datumsfelder ragten über ihren Block. Behoben
+ist es an dieser Ursache, und damit für **jedes** Feld der Oberfläche und nicht nur für die vier
+in der Filterreihe: die Felder aller Formulare sind seither rund zwanzig Pixel schmaler und halten
+die Obergrenzen ein, die das Stylesheet ihnen ohnehin schon zuschrieb.
 
 **Nur der belegte Port wird übersetzt.** Der Serverstart bekommt eine Fehlerbehandlung, die genau
 den einen bekannten Fall in einen Satz fasst und das Programm mit einem Fehlschlag-Status beendet;

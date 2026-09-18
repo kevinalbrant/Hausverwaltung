@@ -23,13 +23,21 @@ wieder bricht, ist kein behobener Fehler, sondern ein vertagter.
 Geprüft wird von Hand im Browser — die Oberfläche hat keine Tests und bekommt für diese Änderung
 auch keine.
 
+**Gemessen beim Bauen:** Die erste Ursache stimmte — Datumsfeld 40 Pixel hoch, Auswahlfeld 35, an
+der Unterkante ausgerichtet standen die Beschriftungen auf 248 und 253. Die zweite nicht: nicht die
+Obergrenze auf dem Beschriftungsblock war schuld, sondern dass ein `input` Innenabstand und Rahmen
+nicht zu seiner Breite zählte und ein `select` schon — 163 gegen 142 Pixel bei gleichem Platz.
+Behoben ist es an dieser Ursache und damit für jedes Feld der Oberfläche; die Felder aller
+Formulare sind seither rund zwanzig Pixel schmaler und halten die Obergrenzen ein, die das
+Stylesheet ihnen ohnehin zuschrieb.
+
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die vier Beschriftungen der Filterreihe stehen auf einer Höhe
-- [ ] Kein Filterfeld überlappt ein anderes
-- [ ] Bei schmalem Fenster bricht die Reihe um und läuft nicht aus der Karte
-- [ ] Der Knopf „Filter zurücksetzen" steht weiterhin rechts außen
-- [ ] Keine feste Pixel- oder rem-Höhe auf den Feldern
-- [ ] Die vorhandenen Tests laufen unverändert durch
+- [x] Die vier Beschriftungen der Filterreihe stehen auf einer Höhe
+- [x] Kein Filterfeld überlappt ein anderes
+- [x] Bei schmalem Fenster bricht die Reihe um und läuft nicht aus der Karte
+- [x] Der Knopf „Filter zurücksetzen" steht weiterhin rechts außen
+- [x] Keine feste Pixel- oder rem-Höhe auf den Feldern
+- [x] Die vorhandenen Tests laufen unverändert durch

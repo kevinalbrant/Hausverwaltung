@@ -22,11 +22,11 @@ aufrufen kann — mehr neue Struktur als behobener Fehler.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Ein zweiter Start bei belegtem Port meldet in einem Satz, dass der Port belegt ist und die Anwendung vermutlich schon läuft
-- [ ] Kein Stapelauszug in diesem Fall
-- [ ] Der Prozess endet mit einem Fehlschlag-Status
-- [ ] Jeder andere Startfehler erscheint unverändert mit seinem Stapelauszug
-- [ ] Der Port bleibt fest verdrahtet
-- [ ] Die vorhandenen Tests laufen unverändert durch
+- [x] Ein zweiter Start bei belegtem Port meldet in einem Satz, dass der Port belegt ist und die Anwendung vermutlich schon läuft
+- [x] Kein Stapelauszug in diesem Fall
+- [x] Der Prozess endet mit einem Fehlschlag-Status
+- [x] Jeder andere Startfehler erscheint unverändert mit seinem Stapelauszug
+- [x] Der Port bleibt fest verdrahtet
+- [x] Die vorhandenen Tests laufen unverändert durch

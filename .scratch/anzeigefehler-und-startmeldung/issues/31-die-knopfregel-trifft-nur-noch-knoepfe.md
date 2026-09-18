@@ -31,11 +31,11 @@ auch keine.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die Regel greift nur noch auf letzte Zellen, die einen Knopf enthalten
-- [ ] Die Karte der Personenzahlen auf der Verteilungsseite hat bei 1470 Pixel Fensterbreite keinen waagerechten Überhang mehr
-- [ ] Der Knopf „Übernehmen" ist vollständig sichtbar, der Hinweissatz vollständig lesbar
-- [ ] Die Knöpfe in den übrigen Tabellen stehen weiterhin nebeneinander und rechtsbündig
-- [ ] Der Workaround `td.leer` bleibt unverändert; leere Tabellen sind weiterhin zentriert
-- [ ] Die vorhandenen Tests laufen unverändert durch
+- [x] Die Regel greift nur noch auf letzte Zellen, die einen Knopf enthalten
+- [x] Die Karte der Personenzahlen auf der Verteilungsseite hat bei 1470 Pixel Fensterbreite keinen waagerechten Überhang mehr
+- [x] Der Knopf „Übernehmen" ist vollständig sichtbar, der Hinweissatz vollständig lesbar
+- [x] Die Knöpfe in den übrigen Tabellen stehen weiterhin nebeneinander und rechtsbündig
+- [x] Der Workaround `td.leer` bleibt unverändert; leere Tabellen sind weiterhin zentriert
+- [x] Die vorhandenen Tests laufen unverändert durch
