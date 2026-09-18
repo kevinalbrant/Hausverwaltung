@@ -128,7 +128,23 @@ export function JahresabrechnungSeite() {
             abrechnung={abrechnung}
             jahr={gezeigtesJahr}
             waehleFassung={setFassung}
-            abschliessen={() => void sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`)}
+            abschliessen={() => {
+              // Nur wenn etwas unverteilt bleibt, fragt der Abschluss: eine
+              // Rückfrage, die immer erscheint, wird weggeklickt. Weitere
+              // Auffälligkeiten werden dort angezeigt, wo sie entstehen.
+              const { kostenCent, verteiltCent } = abrechnung
+              const unverteilt = kostenCent - verteiltCent
+              if (
+                unverteilt !== 0 &&
+                !confirm(
+                  `${alsEuro(Math.abs(unverteilt))} von ${alsEuro(Math.abs(kostenCent))} bleiben auf keiner Einheit ` +
+                    'verteilt. Trotzdem als Fassung festschreiben?',
+                )
+              ) {
+                return
+              }
+              void sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`)
+            }}
             oeffnen={() => {
               setHinweis('')
               setOeffnung(true)

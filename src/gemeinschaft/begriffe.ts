@@ -487,6 +487,11 @@ export type Verteilungsuebersicht = {
    */
   readonly posten: readonly Verteilungsposten[]
   readonly summeCent: number
+  /**
+   * Ob die Periode abgeschlossen ist. Ihre Gewichte — Umlageschlüssel,
+   * Personenzahlen, feste Anteile — sind dann mit der Fassung eingefroren.
+   */
+  readonly abgeschlossen: boolean
 }
 
 export type VorschussEingabe = {

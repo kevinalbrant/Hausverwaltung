@@ -146,6 +146,15 @@ export function VerteilungSeite() {
         </button>
       </Periodenauswahl>
 
+      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
+
+      {uebersicht.abgeschlossen && (
+        <p className="nebenbei">
+          Die Wirtschaftsperiode {uebersicht.jahr} ist abgeschlossen — Umlageschlüssel, Anteile und
+          Personenzahlen sind eingefroren. Wer sie ändern will, öffnet die Periode zuerst.
+        </p>
+      )}
+
       {uebersicht.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Eine Periode ist ein Kalenderjahr und bestimmt,
@@ -205,7 +214,6 @@ export function VerteilungSeite() {
         </Dialog>
       )}
 
-      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
     </>
   )
 }
@@ -222,6 +230,9 @@ function Umlageschluessel(eigenschaften: {
   anteileAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
+  const verteiltCent = summe(
+    uebersicht.posten.flatMap((posten) => posten.anteile.map((anteil) => anteil.betragCent)),
+  )
 
   return (
     <div className="karte">
@@ -261,6 +272,7 @@ function Umlageschluessel(eigenschaften: {
                   <select
                     aria-label={`Umlageschlüssel für ${posten.bezeichnung}`}
                     value={posten.schluessel}
+                    disabled={uebersicht.abgeschlossen}
                     onChange={(ereignis) =>
                       eigenschaften.waehlen(kostenart.id, ereignis.target.value as Schluesseltyp)
                     }
@@ -286,6 +298,7 @@ function Umlageschluessel(eigenschaften: {
                   <button
                     type="button"
                     className="leise"
+                    disabled={uebersicht.abgeschlossen}
                     onClick={() => eigenschaften.anteileAendern(posten)}
                   >
                     Anteile
@@ -315,6 +328,13 @@ function Umlageschluessel(eigenschaften: {
               <td className="zahl">{alsEuro(uebersicht.summeCent)}</td>
               <td />
             </tr>
+            {verteiltCent !== uebersicht.summeCent && (
+              <tr>
+                <td colSpan={2}>davon auf die Einheiten verteilt</td>
+                <td className="zahl">{alsEuro(verteiltCent)}</td>
+                <td />
+              </tr>
+            )}
           </tfoot>
         )}
       </table>
@@ -452,6 +472,7 @@ function Personenzahlen(eigenschaften: {
                     <button
                       type="button"
                       className="leise"
+                      disabled={eigenschaften.uebersicht.abgeschlossen}
                       onClick={() => eigenschaften.uebernehmen(einheit.id, vorschlag.anzahl ?? 0)}
                     >
                       Übernehmen
@@ -465,7 +486,12 @@ function Personenzahlen(eigenschaften: {
         <tfoot>
           <tr>
             <td>
-              <button type="button" className="leise" onClick={eigenschaften.aendern}>
+              <button
+                type="button"
+                className="leise"
+                disabled={eigenschaften.uebersicht.abgeschlossen}
+                onClick={eigenschaften.aendern}
+              >
                 Personenzahlen erfassen
               </button>
             </td>

@@ -518,3 +518,33 @@ test('unbrauchbare Festlegungen werden abgewiesen', () => {
   assert.equal(posten(anwendung, 2026, hausreinigung).schluessel, 'miteigentumsanteil')
   assert.deepEqual(anwendung.verteilung(2026).personenzahlen, [])
 })
+
+test('die Verteilung sagt, ob ihre Periode abgeschlossen und damit eingefroren ist', () => {
+  const anwendung = frischeAnwendung()
+  aufbau(anwendung)
+
+  assert.equal(anwendung.verteilung(2026).abgeschlossen, false)
+
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+  assert.equal(anwendung.verteilung(2026).abgeschlossen, true)
+
+  anwendung.wirtschaftsperiodeOeffnen(2026, 'Korrektur')
+  assert.equal(anwendung.verteilung(2026).abgeschlossen, false)
+})
+
+test('ein Posten ohne Gewicht bleibt in der Jahresabrechnung als Abweichung stehen', () => {
+  const anwendung = frischeAnwendung()
+  const { bankkonto, hausreinigung } = aufbau(anwendung)
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
+  anwendung.buchungErfassen({
+    datum: '2026-03-01',
+    betragCent: -10001,
+    bankkontoId: bankkonto,
+    kostenartId: hausreinigung,
+    text: 'Reinigung',
+  })
+
+  const { kostenCent, verteiltCent } = anwendung.jahresabrechnung(2026)
+  assert.equal(kostenCent, -10001)
+  assert.equal(verteiltCent, 0)
+})
