@@ -10,12 +10,12 @@ Was jeweils verweist, ist damit: bei der **Einheit** Buchung, Vorschuss, Persone
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Einheit, Eigentümer, Mietverhältnis und Bankkonto sind löschbar, solange nichts darauf verweist
-- [ ] Ein Löschversuch auf einen Gegenstand mit Verweis wird mit einem Eingabefehler abgewiesen, der den Grund nennt
-- [ ] Die Eigentumszuordnungen einer Einheit werden mit ihr gelöscht und gelten nicht als Verweis
-- [ ] Eine Einheit mit Buchung, Vorschuss, Personenzahl, festem Anteil, Mietverhältnis oder Heizkostenbetrag bleibt bestehen
-- [ ] Die Prüfung liegt bei den Fremdschlüsseln und nicht in einer gepflegten Liste
-- [ ] Die Oberfläche fragt vor jedem der vier Löschvorgänge
-- [ ] ADR-0014 begründet, warum die Eigentumszuordnung mit ihrer Einheit stirbt
+- [x] Einheit, Eigentümer, Mietverhältnis und Bankkonto sind löschbar, solange nichts darauf verweist
+- [x] Ein Löschversuch auf einen Gegenstand mit Verweis wird mit einem Eingabefehler abgewiesen, der den Grund nennt
+- [x] Die Eigentumszuordnungen einer Einheit werden mit ihr gelöscht und gelten nicht als Verweis
+- [x] Eine Einheit mit Buchung, Vorschuss, Personenzahl, festem Anteil, Mietverhältnis oder Heizkostenbetrag bleibt bestehen
+- [x] Die Prüfung liegt bei den Fremdschlüsseln und nicht in einer gepflegten Liste
+- [x] Die Oberfläche fragt vor jedem der vier Löschvorgänge
+- [x] ADR-0014 begründet, warum die Eigentumszuordnung mit ihrer Einheit stirbt

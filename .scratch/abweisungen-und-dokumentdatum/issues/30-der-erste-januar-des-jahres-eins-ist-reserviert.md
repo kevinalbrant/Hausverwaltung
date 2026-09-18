@@ -10,10 +10,10 @@ Die Formprüfung prüft bisher nur die Form eines Tages: vier Ziffern, zwei, zwe
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `0001-01-01` wird als Datum einer Buchung abgewiesen, beim Erfassen wie beim Ändern
-- [ ] Dasselbe gilt für Umbuchung und Vorschuss
-- [ ] Die Meldung sagt, dass der Tag der Eigentumszuordnung vorbehalten ist
-- [ ] Jedes andere gültige Datum bleibt erfassbar, auch weit in Vergangenheit und Zukunft
-- [ ] Die erste Eigentumszuordnung einer Einheit trägt den Tag unverändert weiter
+- [x] `0001-01-01` wird als Datum einer Buchung abgewiesen, beim Erfassen wie beim Ändern
+- [x] Dasselbe gilt für Umbuchung und Vorschuss
+- [x] Die Meldung sagt, dass der Tag der Eigentumszuordnung vorbehalten ist
+- [x] Jedes andere gültige Datum bleibt erfassbar, auch weit in Vergangenheit und Zukunft
+- [x] Die erste Eigentumszuordnung einer Einheit trägt den Tag unverändert weiter

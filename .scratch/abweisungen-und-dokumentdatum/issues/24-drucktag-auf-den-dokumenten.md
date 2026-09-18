@@ -10,12 +10,12 @@ Der Tag kommt als Angabe herein und nicht aus einer Uhr im Fachcode: die vier Do
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die vier Dokumentbefehle nehmen einen optionalen Drucktag entgegen; ohne Angabe gilt der heutige Tag
-- [ ] Alle vier Dokumente tragen den Tag ausgeschrieben mit Ort, rechtsbündig unter der Fassungsmarke
-- [ ] Der Ort ist der des Absenders: Gemeinschaft bei den dreien, vermietender Eigentümer bei der Betriebskostenabrechnung
-- [ ] Ohne Ort in der Anschrift steht der Tag allein, ohne übriggebliebenes Trennzeichen
-- [ ] Die HTTP-Schicht füllt den Drucktag; kein Dokumentmodul liest eine Uhr
-- [ ] Die fünf Schnappschüsse geben einen festen Drucktag mit und sind erneuert
-- [ ] ADR-0013 hält die Entscheidung samt der verworfenen Gegenposition fest
+- [x] Die vier Dokumentbefehle nehmen einen optionalen Drucktag entgegen; ohne Angabe gilt der heutige Tag
+- [x] Alle vier Dokumente tragen den Tag ausgeschrieben mit Ort, rechtsbündig unter der Fassungsmarke
+- [x] Der Ort ist der des Absenders: Gemeinschaft bei den dreien, vermietender Eigentümer bei der Betriebskostenabrechnung
+- [x] Ohne Ort in der Anschrift steht der Tag allein, ohne übriggebliebenes Trennzeichen
+- [x] Die HTTP-Schicht füllt den Drucktag; kein Dokumentmodul liest eine Uhr
+- [x] Die fünf Schnappschüsse geben einen festen Drucktag mit und sind erneuert
+- [x] ADR-0013 hält die Entscheidung samt der verworfenen Gegenposition fest

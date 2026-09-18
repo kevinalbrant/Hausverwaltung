@@ -10,10 +10,10 @@ Stimmen die beiden Zahlen überein, geschieht der Abschluss unmittelbar wie bish
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Weicht der verteilte Anteil von der Gesamtsumme ab, fragt der Abschluss vorher und nennt den Unterschied
-- [ ] Nach Bestätigung wird abgeschlossen; die Fassung entsteht wie bisher
-- [ ] Ohne Abweichung geschieht der Abschluss unmittelbar, ohne Rückfrage
-- [ ] Es werden keine weiteren Auffälligkeiten geprüft
-- [ ] Die Anwendungsschnittstelle bleibt unverändert: die beiden Zahlen liegen dort bereits an
+- [x] Weicht der verteilte Anteil von der Gesamtsumme ab, fragt der Abschluss vorher und nennt den Unterschied
+- [x] Nach Bestätigung wird abgeschlossen; die Fassung entsteht wie bisher
+- [x] Ohne Abweichung geschieht der Abschluss unmittelbar, ohne Rückfrage
+- [x] Es werden keine weiteren Auffälligkeiten geprüft
+- [x] Die Anwendungsschnittstelle bleibt unverändert: die beiden Zahlen liegen dort bereits an

@@ -10,12 +10,12 @@ Dazu die Folge der freien Anschrift: fehlt ein Bestandteil, wird die einzeilige 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Ein Name ohne Zeichen wird abgewiesen — leer wie aus lauter Leerzeichen —, beim Anlegen und beim Ändern
-- [ ] Die Regel gilt für Kostenart, Einheit, Bankkonto, Eigentümer, Gemeinschaft und Mieter
-- [ ] Namen werden beschnitten gespeichert; die Eindeutigkeit der Kostenartenbezeichnung greift auf dem beschnittenen Wert
-- [ ] Anschreiben, Kopfzeile, Fußzeile und die Bestandteile einer Anschrift dürfen weiterhin leer bleiben
-- [ ] Eine unvollständige Anschrift erscheint in der Einheitenliste ohne übriggebliebene Trennzeichen
-- [ ] Die Kontextkarte benennt den Unterschied zwischen benennendem und freiem Feld
-- [ ] Der irreführende Kommentar in der Formprüfung ist berichtigt
+- [x] Ein Name ohne Zeichen wird abgewiesen — leer wie aus lauter Leerzeichen —, beim Anlegen und beim Ändern
+- [x] Die Regel gilt für Kostenart, Einheit, Bankkonto, Eigentümer, Gemeinschaft und Mieter
+- [x] Namen werden beschnitten gespeichert; die Eindeutigkeit der Kostenartenbezeichnung greift auf dem beschnittenen Wert
+- [x] Anschreiben, Kopfzeile, Fußzeile und die Bestandteile einer Anschrift dürfen weiterhin leer bleiben
+- [x] Eine unvollständige Anschrift erscheint in der Einheitenliste ohne übriggebliebene Trennzeichen
+- [x] Die Kontextkarte benennt den Unterschied zwischen benennendem und freiem Feld
+- [x] Der irreführende Kommentar in der Formprüfung ist berichtigt

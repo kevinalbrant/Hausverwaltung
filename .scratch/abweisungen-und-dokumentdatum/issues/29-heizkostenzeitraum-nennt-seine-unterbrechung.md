@@ -10,10 +10,10 @@ Der aussagekräftige Fall für die Prüfung ist die Einheit mit einem Mietverhä
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Der Heizkostenzeitraum einer Nutzung sagt, ob er unterbrochen ist
-- [ ] Unterbrochen ist er genau dann, wenn die Tage ohne Mietverhältnis in mehr als einer Lücke liegen
-- [ ] Die Oberfläche setzt den Zusatz an die Spanne und zählt die Lücken nicht auf
-- [ ] Die Nutzung bleibt eine mit einem Betrag; an der Erfassung ändert sich nichts
-- [ ] Die Oberfläche rechnet die Unterbrechung nicht selbst aus
+- [x] Der Heizkostenzeitraum einer Nutzung sagt, ob er unterbrochen ist
+- [x] Unterbrochen ist er genau dann, wenn die Tage ohne Mietverhältnis in mehr als einer Lücke liegen
+- [x] Die Oberfläche setzt den Zusatz an die Spanne und zählt die Lücken nicht auf
+- [x] Die Nutzung bleibt eine mit einem Betrag; an der Erfassung ändert sich nichts
+- [x] Die Oberfläche rechnet die Unterbrechung nicht selbst aus

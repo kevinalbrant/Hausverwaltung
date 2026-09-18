@@ -10,11 +10,11 @@ Die Abweisung durch die Anwendung bleibt unverändert bestehen: sie ist die Rege
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Bei abgeschlossener Periode sind Umlageschlüsselauswahl, „Übernehmen" und „Personenzahlen erfassen" gesperrt
-- [ ] Über der Karte steht, dass die Periode abgeschlossen ist
-- [ ] Die Spalte mit dem Personenzahlvorschlag bleibt sichtbar
-- [ ] Bei offener Periode ist alles unverändert bedienbar
-- [ ] Eine dennoch abgewiesene Änderung wird dort gemeldet, wo sie versucht wurde
-- [ ] Die Abweisung durch die Anwendungsschnittstelle bleibt unverändert bestehen
+- [x] Bei abgeschlossener Periode sind Umlageschlüsselauswahl, „Übernehmen" und „Personenzahlen erfassen" gesperrt
+- [x] Über der Karte steht, dass die Periode abgeschlossen ist
+- [x] Die Spalte mit dem Personenzahlvorschlag bleibt sichtbar
+- [x] Bei offener Periode ist alles unverändert bedienbar
+- [x] Eine dennoch abgewiesene Änderung wird dort gemeldet, wo sie versucht wurde
+- [x] Die Abweisung durch die Anwendungsschnittstelle bleibt unverändert bestehen
