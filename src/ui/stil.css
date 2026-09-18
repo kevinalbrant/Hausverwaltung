@@ -313,6 +313,17 @@ td .nebenbei {
   width: 12rem;
 }
 
+/*
+ * Das native Datumsfeld baut sich intern höher als ein Auswahlfeld, obwohl
+ * beide dasselbe Polster tragen — oben ausgerichtet stimmten die Kanten der
+ * Beschriftung, aber Datums- und Auswahlfeld standen sichtbar ungleich hoch
+ * nebeneinander. Eine feste Höhe für beide schließt die Lücke.
+ */
+.filter input,
+.filter select {
+  height: 2.5rem;
+}
+
 .filter button {
   margin-left: auto;
   align-self: end;
