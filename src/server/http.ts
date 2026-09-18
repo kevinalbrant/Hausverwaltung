@@ -459,6 +459,9 @@ async function beantworteApi(
     return
   }
 
+  // Den Drucktag setzt diese Schicht selbst (`heute()`): er ist Eingabe wie der
+  // Anfragekörper, keine Entscheidung der Dokumente (ADR-0013). Die Anwendungen
+  // haben dieselbe Vorgabe nur für Aufrufer, die ihn nicht angeben.
   // Die Dokumente gehen als PDF zurück und nicht als JSON: der Browser zeigt
   // sie an, und die verwaltende Person legt sie ab oder druckt sie. Die
   // Oberfläche verlinkt sie deshalb bloß, statt sie durchzureichen.
