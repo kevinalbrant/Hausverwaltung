@@ -95,20 +95,43 @@ export function GemeinschaftFormular() {
           beschriftung="Name"
           wert={stammdaten.name}
           aendern={(name) => setStammdaten({ ...stammdaten, name })}
+          platzhalter="z. B. WEG Musterstraße 7"
         />
 
         <fieldset>
           <legend>Anschrift</legend>
-          <Feld beschriftung="Straße und Hausnummer" {...anschrift('strasse')} />
-          <Feld beschriftung="Postleitzahl" breite="kurz" {...anschrift('plz')} />
-          <Feld beschriftung="Ort" breite="mittel" {...anschrift('ort')} />
+          <Feld
+            beschriftung="Straße und Hausnummer"
+            platzhalter="Musterstraße 7"
+            {...anschrift('strasse')}
+          />
+          <Feld
+            beschriftung="Postleitzahl"
+            breite="kurz"
+            platzhalter="10115"
+            {...anschrift('plz')}
+          />
+          <Feld beschriftung="Ort" breite="mittel" platzhalter="Berlin" {...anschrift('ort')} />
         </fieldset>
 
         <fieldset>
           <legend>Bankverbindung</legend>
-          <Feld beschriftung="Kreditinstitut" {...bankverbindung('kreditinstitut')} />
-          <Feld beschriftung="IBAN" {...bankverbindung('iban')} />
-          <Feld beschriftung="BIC" breite="mittel" {...bankverbindung('bic')} />
+          <Feld
+            beschriftung="Kreditinstitut"
+            platzhalter="z. B. Commerzbank"
+            {...bankverbindung('kreditinstitut')}
+          />
+          <Feld
+            beschriftung="IBAN"
+            platzhalter="DE12 3456 7890 1234 5678 90"
+            {...bankverbindung('iban')}
+          />
+          <Feld
+            beschriftung="BIC"
+            breite="mittel"
+            platzhalter="COBADEFFXXX"
+            {...bankverbindung('bic')}
+          />
         </fieldset>
 
         <fieldset>

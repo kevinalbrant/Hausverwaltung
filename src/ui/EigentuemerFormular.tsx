@@ -29,10 +29,15 @@ export function EigentuemerFelder(eigenschaften: {
         beschriftung="Name"
         wert={eigentuemer.name}
         aendern={(name) => aendern({ ...eigentuemer, name })}
+        platzhalter="z. B. Anna Beispiel"
       />
-      <Feld beschriftung="Straße und Hausnummer" {...anschrift('strasse')} />
-      <Feld beschriftung="Postleitzahl" breite="kurz" {...anschrift('plz')} />
-      <Feld beschriftung="Ort" breite="mittel" {...anschrift('ort')} />
+      <Feld
+        beschriftung="Straße und Hausnummer"
+        platzhalter="Musterstraße 7"
+        {...anschrift('strasse')}
+      />
+      <Feld beschriftung="Postleitzahl" breite="kurz" platzhalter="10115" {...anschrift('plz')} />
+      <Feld beschriftung="Ort" breite="mittel" platzhalter="Berlin" {...anschrift('ort')} />
     </>
   )
 }

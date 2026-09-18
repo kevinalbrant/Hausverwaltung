@@ -59,7 +59,12 @@ export function BankkontoFormular(eigenschaften: {
       }}
     >
       <fieldset className="blank">
-        <Feld beschriftung="Bezeichnung" wert={bezeichnung} aendern={setBezeichnung} />
+        <Feld
+          beschriftung="Bezeichnung"
+          wert={bezeichnung}
+          aendern={setBezeichnung}
+          platzhalter="z. B. Girokonto WEG"
+        />
 
         <label>
           Zweck

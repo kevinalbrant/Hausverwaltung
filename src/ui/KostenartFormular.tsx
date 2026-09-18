@@ -67,7 +67,12 @@ export function KostenartFormular(eigenschaften: {
           </label>
         )}
 
-        <Feld beschriftung="Bezeichnung" wert={bezeichnung} aendern={setBezeichnung} />
+        <Feld
+          beschriftung="Bezeichnung"
+          wert={bezeichnung}
+          aendern={setBezeichnung}
+          platzhalter="z. B. Verwaltungskosten"
+        />
 
         <label>
           <span>

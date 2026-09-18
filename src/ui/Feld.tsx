@@ -17,6 +17,8 @@ export function Feld(eigenschaften: {
    * damit genau die Form, in der die Anwendung einen Tag entgegennimmt.
    */
   art?: 'text' | 'datum'
+  /** Ein Beispiel, kein Vorgabewert — verschwindet mit der ersten Eingabe. */
+  platzhalter?: string
 }) {
   return (
     <label className={eigenschaften.breite}>
@@ -24,6 +26,7 @@ export function Feld(eigenschaften: {
       <input
         type={eigenschaften.art === 'datum' ? 'date' : undefined}
         value={eigenschaften.wert}
+        placeholder={eigenschaften.art === 'datum' ? undefined : eigenschaften.platzhalter}
         onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
       />
     </label>

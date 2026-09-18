@@ -121,7 +121,12 @@ export function BuchungFormular(eigenschaften: {
           </select>
         </label>
 
-        <Feld beschriftung="Text" wert={text} aendern={setText} />
+        <Feld
+          beschriftung="Text"
+          wert={text}
+          aendern={setText}
+          platzhalter="z. B. Treppenhausreinigung 2025"
+        />
 
         <label>
           <span>

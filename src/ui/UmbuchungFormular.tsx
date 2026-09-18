@@ -84,7 +84,12 @@ export function UmbuchungFormular(eigenschaften: {
           </p>
         )}
 
-        <Feld beschriftung="Text" wert={text} aendern={setText} />
+        <Feld
+          beschriftung="Text"
+          wert={text}
+          aendern={setText}
+          platzhalter="z. B. Überweisung auf das Rücklagenkonto"
+        />
 
         <p className="nebenbei">
           Eine Umbuchung hat keine Kostenart und geht in keine Verteilung ein. Was auf ein

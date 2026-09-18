@@ -303,8 +303,14 @@ td .nebenbei {
   padding: 1rem 1.25rem;
 }
 
+/*
+ * Eine feste statt einer höchsten Breite: ohne sie zieht sich ein Auswahlfeld
+ * auf die Länge seiner längsten Option (hier „Gebäudereinigung und
+ * Ungezieferbekämpfung"), während das Datumsfeld daneben schmal bleibt — die
+ * Filterreihe stand deshalb in ungleich breiten Feldern.
+ */
 .filter label {
-  max-width: 12rem;
+  width: 12rem;
 }
 
 .filter button {
@@ -483,6 +489,12 @@ input:hover,
 select:hover,
 textarea:hover {
   border-color: var(--schrift-leise);
+}
+
+/* Ein Beispiel, kein Vorgabewert — deshalb in derselben leisen Schrift wie ein Feldlabel. */
+input::placeholder {
+  color: var(--schrift-leise);
+  opacity: 1;
 }
 
 /*

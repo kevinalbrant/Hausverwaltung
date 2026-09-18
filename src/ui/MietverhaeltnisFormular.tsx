@@ -100,10 +100,32 @@ export function MietverhaeltnisFormular(eigenschaften: {
           </select>
         </label>
 
-        <Feld beschriftung="Name des Mieters" wert={name} aendern={setName} />
-        <Feld beschriftung="Straße und Hausnummer" wert={strasse} aendern={setStrasse} />
-        <Feld beschriftung="Postleitzahl" breite="kurz" wert={plz} aendern={setPlz} />
-        <Feld beschriftung="Ort" breite="mittel" wert={ort} aendern={setOrt} />
+        <Feld
+          beschriftung="Name des Mieters"
+          wert={name}
+          aendern={setName}
+          platzhalter="z. B. Clara Mieterin"
+        />
+        <Feld
+          beschriftung="Straße und Hausnummer"
+          wert={strasse}
+          aendern={setStrasse}
+          platzhalter="Musterstraße 7"
+        />
+        <Feld
+          beschriftung="Postleitzahl"
+          breite="kurz"
+          wert={plz}
+          aendern={setPlz}
+          platzhalter="10115"
+        />
+        <Feld
+          beschriftung="Ort"
+          breite="mittel"
+          wert={ort}
+          aendern={setOrt}
+          platzhalter="Berlin"
+        />
 
         <p className="nebenbei">
           Die Anschrift ist die, unter der der Mieter erreichbar ist — nach einem Auszug die neue.

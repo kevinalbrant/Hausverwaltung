@@ -68,7 +68,12 @@ export function EinheitFormular(eigenschaften: {
   return (
     <form onSubmit={(ereignis) => void absenden(ereignis)}>
       <fieldset className="blank">
-        <Feld beschriftung="Bezeichnung" wert={bezeichnung} aendern={setBezeichnung} />
+        <Feld
+          beschriftung="Bezeichnung"
+          wert={bezeichnung}
+          aendern={setBezeichnung}
+          platzhalter="z. B. Wohnung 1 EG"
+        />
         <Zahlenfeld
           beschriftung="Miteigentumsanteil"
           wert={miteigentumsanteil}
