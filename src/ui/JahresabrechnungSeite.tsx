@@ -137,8 +137,9 @@ export function JahresabrechnungSeite() {
               if (
                 unverteilt !== 0 &&
                 !confirm(
-                  `${alsEuro(Math.abs(unverteilt))} von ${alsEuro(Math.abs(kostenCent))} bleiben auf keiner Einheit ` +
-                    'verteilt. Trotzdem als Fassung festschreiben?',
+                  `Von den umlagerelevanten Kosten (${alsEuro(Math.abs(kostenCent))}) sind ` +
+                    `${alsEuro(Math.abs(unverteilt))} nicht auf die Einheiten verteilt. ` +
+                    'Trotzdem als Fassung festschreiben?',
                 )
               ) {
                 return
