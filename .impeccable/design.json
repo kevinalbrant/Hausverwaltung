@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-18T00:00:00Z",
+  "title": "Design System: Hausverwaltung",
+  "extensions": {
+    "colorMeta": {
+      "akzent": {
+        "role": "primary",
+        "displayName": "Kräftiges Blau",
+        "canonical": "oklch(52.0% 0.183 263.8)",
+        "tonalRamp": [
+          "oklch(15% 0.183 263.8)",
+          "oklch(25% 0.183 263.8)",
+          "oklch(35% 0.16 263.8)",
+          "oklch(43% 0.146 263.8)",
+          "oklch(52% 0.183 263.8)",
+          "oklch(65% 0.14 263.8)",
+          "oklch(80% 0.08 263.8)",
+          "oklch(95% 0.02 263.8)"
+        ]
+      },
+      "akzent-leise": {
+        "role": "primary-container",
+        "displayName": "Akzent, leise",
+        "canonical": "oklch(96.1% 0.014 268.5)",
+        "tonalRamp": []
+      },
+      "warnung": {
+        "role": "error",
+        "displayName": "Gedecktes Rot",
+        "canonical": "oklch(49.5% 0.156 32.5)",
+        "tonalRamp": [
+          "oklch(15% 0.156 32.5)",
+          "oklch(25% 0.156 32.5)",
+          "oklch(35% 0.156 32.5)",
+          "oklch(42% 0.156 32.5)",
+          "oklch(49.5% 0.156 32.5)",
+          "oklch(65% 0.12 32.5)",
+          "oklch(80% 0.07 32.5)",
+          "oklch(95% 0.02 32.5)"
+        ]
+      },
+      "grund": {
+        "role": "surface-dim",
+        "displayName": "Kühles Grau",
+        "canonical": "oklch(97.6% 0.003 264.5)",
+        "tonalRamp": []
+      },
+      "flaeche": {
+        "role": "surface",
+        "displayName": "Weiße Fläche",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": []
+      },
+      "schrift": {
+        "role": "on-surface",
+        "displayName": "Fast-Schwarz",
+        "canonical": "oklch(23.7% 0.011 254.1)",
+        "tonalRamp": []
+      },
+      "schrift-leise": {
+        "role": "on-surface-variant",
+        "displayName": "Gedämpftes Grau",
+        "canonical": "oklch(52.3% 0.021 250.8)",
+        "tonalRamp": []
+      }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Titel", "purpose": "Seitentitel — genau einer je Ansicht." },
+      "label": { "displayName": "Label", "purpose": "Fieldset-Legenden und Tabellenkopfzeilen, großgeschrieben, leise eingefärbt." },
+      "body": { "displayName": "Lauftext", "purpose": "Fließtext, Tabellenzellen, Formularhinweise." }
+    },
+    "shadows": [
+      { "name": "erhebung", "value": "0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%)", "purpose": "Karten und Fieldsets — Fläche liegt auf, sie schwebt nicht." },
+      { "name": "fenstertiefe", "value": "0 10px 15px -3px rgb(16 24 40 / 10%), 0 4px 6px -4px rgb(16 24 40 / 10%)", "purpose": "Das native <dialog>-Fenster über der Seite." }
+    ],
+    "motion": [],
+    "breakpoints": [
+      { "name": "schmal", "value": "48rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Genau eine Handlung je Formular — schließt den Vorgang ab.",
+      "html": "<button class=\"ds-btn-primary\" type=\"submit\">Speichern</button>",
+      "css": ".ds-btn-primary { font-size: 0.875rem; font-weight: 500; padding: 0.45rem 0.9rem; border: 1px solid #2f5fd0; border-radius: 0.3rem; background: #2f5fd0; color: #ffffff; cursor: pointer; } .ds-btn-primary:hover { background: #24499f; border-color: #24499f; } .ds-btn-primary:focus-visible { outline: 2px solid #2f5fd0; outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutrale Handlung — weiße Fläche, kräftiger Rand.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Abbrechen</button>",
+      "css": ".ds-btn-secondary { font-size: 0.875rem; font-weight: 500; padding: 0.45rem 0.9rem; border: 1px solid #cbd1d9; border-radius: 0.3rem; background: #ffffff; color: #1b1f24; cursor: pointer; } .ds-btn-secondary:hover { background: #f6f7f9; border-color: #616b76; } .ds-btn-secondary:focus-visible { outline: 2px solid #2f5fd0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Nebenhandlung ohne Rahmen — z.B. „Schließen” im Fenster.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Schließen</button>",
+      "css": ".ds-btn-ghost { font-size: 0.8rem; font-weight: 500; padding: 0.3rem 0.6rem; border: none; border-radius: 0.3rem; background: transparent; color: #616b76; cursor: pointer; } .ds-btn-ghost:hover { color: #1b1f24; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Feldbreite ist eine Aussage über den erwarteten Inhalt.",
+      "html": "<label class=\"ds-field\">Bezeichnung<input class=\"ds-input\" type=\"text\" /></label>",
+      "css": ".ds-field { display: grid; gap: 0.3rem; font-size: 0.8rem; font-weight: 500; color: #616b76; } .ds-input { font-size: 0.9rem; box-sizing: border-box; width: 100%; max-width: 26rem; padding: 0.5rem 0.65rem; border: 1px solid #cbd1d9; border-radius: 0.3rem; background: #ffffff; color: #1b1f24; } .ds-input:hover { border-color: #616b76; } .ds-input:focus-visible { outline: 2px solid #2f5fd0; outline-offset: 2px; }"
+    },
+    {
+      "name": "Invalid Input",
+      "kind": "input",
+      "refersTo": "input-error",
+      "description": "Fehler ist immer redundant kodiert: roter Rand, rosa Fläche, Text darunter.",
+      "html": "<label class=\"ds-field\">Fläche<input class=\"ds-input ds-input--invalid\" type=\"text\" value=\"12,5x\" /><span class=\"ds-abweichung\">Bitte eine Zahl ab 0 eintragen.</span></label>",
+      "css": ".ds-input--invalid { border-color: #a8341f; background: #fdf1ee; } .ds-abweichung { font-size: 0.8rem; color: #a8341f; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Trägt auf, schwebt nicht.",
+      "html": "<section class=\"ds-karte\"><h2>Kostenarten</h2><p>Inhalt der Karte.</p></section>",
+      "css": ".ds-karte { background: #ffffff; border: 1px solid #e3e6ea; border-radius: 0.5rem; box-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%); padding: 1.25rem; }"
+    },
+    {
+      "name": "Nav Item (active)",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Aktiver Zustand trägt Farbe *und* Fettschrift, nie Farbe allein.",
+      "html": "<button class=\"ds-nav-item ds-nav-item--active\" type=\"button\">Buchungen</button>",
+      "css": ".ds-nav-item { width: 100%; padding: 0.5rem 0.65rem; border: none; border-radius: 0.3rem; background: transparent; font-size: 0.9rem; text-align: left; color: #616b76; cursor: pointer; } .ds-nav-item:hover { background: #f6f7f9; color: #1b1f24; } .ds-nav-item--active { background: #eef2fc; color: #24499f; font-weight: 600; }"
+    },
+    {
+      "name": "Zustandspunkt",
+      "kind": "custom",
+      "refersTo": "zustandspunkt",
+      "description": "Ja/Nein-Zustand mit Form statt ausschließlich Farbe.",
+      "html": "<span class=\"ds-zustand ds-zustand--ja\"><span class=\"ds-punkt\"></span>Umlagefähig</span>",
+      "css": ".ds-zustand { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; font-size: 0.9rem; color: #1b1f24; } .ds-punkt { width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid #cbd1d9; display: inline-block; } .ds-zustand--ja .ds-punkt { background: #2f5fd0; border-color: #2f5fd0; }"
+    },
+    {
+      "name": "Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Gebaut auf dem nativen <dialog>-Element; Kopf trägt Titel und Ghost-Schließen-Knopf.",
+      "html": "<div class=\"ds-dialog\"><header class=\"ds-dialogkopf\"><h2>Neue Buchung</h2><button class=\"ds-btn-ghost\" type=\"button\">Schließen</button></header><div class=\"ds-dialoginhalt\"><p>Formularinhalt.</p></div></div>",
+      "css": ".ds-dialog { width: min(34rem, calc(100vw - 2rem)); border: 1px solid #e3e6ea; border-radius: 0.5rem; background: #ffffff; color: #1b1f24; box-shadow: 0 10px 15px -3px rgb(16 24 40 / 10%), 0 4px 6px -4px rgb(16 24 40 / 10%); } .ds-dialogkopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid #e3e6ea; } .ds-dialogkopf h2 { margin: 0; font-size: 1rem; font-weight: 600; } .ds-dialoginhalt { padding: 1.25rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das Kontobuch, nicht der Prospekt",
+    "overview": "Diese Oberfläche stellt sich nicht aus — sie führt Buch. Ein Eigentümer verwaltet seine WEG allein, lokal, ohne Verwalter; die Software ist Werkzeug für eine wiederkehrende, verantwortliche Aufgabe, kein Produkt, das um Aufmerksamkeit wirbt. Jede Gestaltungsentscheidung ist im Code selbst begründet, und diese Begründungen sind die eigentliche Designsprache: Farbe ist knapp, damit die eine rote Warnung auffällt, wenn Miteigentumsanteile nicht aufgehen; Zustand trägt immer Form *und* Text, nie Farbe allein; Feldbreiten sind Aussagen darüber, was hineingehört.\n\nDie Abrechnung endet auf Papier — die Bildschirmansicht widerspricht dem Papier deshalb nicht: feste helle Darstellung, kein Dark Mode, keine dekorative Tiefe. Karten liegen auf, sie schweben nicht.",
+    "keyCharacteristics": [
+      "Eine einzige Akzentfarbe, sparsam eingesetzt — nicht aus Zurückhaltung, sondern damit Seltenheit selbst die Aufmerksamkeit trägt.",
+      "Jeder farbige Zustand ist redundant kodiert (Text, Form, Symbol) — nie Farbe allein.",
+      "Tabellen sind das zentrale Element, nicht Karten mit Illustration: Beträge stehen spaltengleich.",
+      "Flach, papiernah, ohne Bewegung als Selbstzweck."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Genau eine Handlung je Ansicht trägt die Akzentfarbe — die, die den Vorgang abschließt. Alles andere ist Grau.", "section": "colors" },
+      { "name": "The No Color Alone Rule", "body": "Jeder farbige Zustand trägt zusätzlich Text oder Form. Der Zustandspunkt ist immer ein Kreis mit Rand; nur sein „ja\"-Zustand füllt sich blau. Ein ungültiges Feld bekommt roten Rand und eine Fehlermeldung darunter, nie nur die Farbe.", "section": "colors" },
+      { "name": "The Field Width Rule", "body": "Die Breite eines Eingabefelds ist eine Aussage darüber, was hineingehört — ein mittel-Feld für kurze Namen, ein kurz-Feld für eine Postleitzahl oder Zahl; kein Feld läuft ohne Grund über die halbe Seite.", "section": "typography" },
+      { "name": "The Cards Rest Rule", "body": "Karten liegen auf der Seite, sie schweben nicht — Erhebung ist minimal und strukturell, nicht ambient.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do genau eine Handlung je Ansicht mit button.haupt (Akzentfarbe) auszeichnen — die, die den Vorgang abschließt.",
+      "Do jeden farbigen Zustand redundant mit Text oder Form kodieren.",
+      "Do Feldbreiten als Aussage über den erwarteten Inhalt wählen (kurz/mittel/Standard).",
+      "Do native Elemente nutzen, wo der Browser sie mitbringt (<dialog>, <input type=\"date\">) statt sie nachzubauen.",
+      "Do Zahlen mit tabular-nums spaltengleich setzen."
+    ],
+    "donts": [
+      "Don't eine zweite Akzentfarbe einführen — die Seltenheit der einen ist der Punkt.",
+      "Don't Zustand ausschließlich über Farbe vermitteln.",
+      "Don't Karten schweben lassen oder dekorative Schatten hinzufügen — Erhebung ist strukturell, nicht ambient.",
+      "Don't einen Dark Mode oder eine zweite Bildschirmdarstellung einführen — die Ansicht soll dem gedruckten Ergebnis nicht widersprechen.",
+      "Don't Formularfelder breiter machen, als ihr Inhalt es rechtfertigt."
+    ]
+  }
+}
