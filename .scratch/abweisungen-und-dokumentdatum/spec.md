@@ -265,13 +265,18 @@ Der Unterschied zwischen dem Kontostand auf der Buchungsseite und dem Vermögen 
 Jahresabrechnung 2025 ist ein Datenbestand, kein Rechenfehler: die Fassung entstand, bevor der
 Vorschuss mit Ticket 19 auf den Kontostand zählte. Der heutige Code rechnet beide Zahlen gleich.
 
-**Ohne Ticket, weil es je zwei bis fünf Zeilen sind**, werden gleich mitgemacht: die Regel, die der
+**Ohne Ticket, weil es je zwei bis fünf Zeilen sind**, sollten gleich mitlaufen: die Regel, die der
 Knopfspalte einer Tabelle den Zeilenumbruch nimmt, greift auch auf eine Fußzeile mit ganzem Satz und
 schiebt die Tabelle aus ihrer Karte — sie wird auf die Spalte mit Knöpfen eingegrenzt; die
 Filterreihe über den Buchungen stellt Datums- und Auswahlfelder auf zwei Höhen und lässt sie
 überlappen; der Verteilungsseite fehlt die Zeile „davon auf die Einheiten verteilt", die die
 Jahresabrechnung führt; und der Serverstart bricht bei belegtem Port mit einem Stapelauszug ab
 statt mit einem Satz.
+
+**Nachtrag:** Von den vieren ist nur die Abgleichzeile auf der Verteilungsseite ohne Ticket gebaut
+worden; sie ist beim erneuten Durchspielen bestätigt. Die übrigen drei sind liegen geblieben und
+haben eine eigene Spec bekommen: `.scratch/anzeigefehler-und-startmeldung/`, Tickets 31–33. Der
+Satz oben beschreibt also die Absicht und nicht den Verlauf.
 
 **Zuschnitt der Tickets**, sieben Stück ab Nummer 24: Drucktag auf allen vier Dokumenten · Namen
 sind Pflicht, Fließtext nicht · Löschen für Einheit, Eigentümer, Mietverhältnis und Bankkonto · die
