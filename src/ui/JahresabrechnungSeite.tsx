@@ -475,7 +475,7 @@ function Gesamtaufstellung(eigenschaften: {
               <td className="zahl">
                 <button
                   type="button"
-                  className="leise"
+                  className="leise als-text"
                   aria-label={`Nachweis zu ${posten.bezeichnung}`}
                   onClick={() => eigenschaften.zeigeNachweis(stelle)}
                 >
@@ -609,7 +609,7 @@ function Einzelabrechnungen(eigenschaften: {
                 <th key={postenschluessel(posten)} scope="col" className="zahl">
                   <button
                     type="button"
-                    className="leise"
+                    className="leise als-text"
                     aria-label={`Nachweis zu ${posten.bezeichnung}`}
                     onClick={() => eigenschaften.zeigeNachweis(stelle)}
                   >

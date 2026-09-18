@@ -61,9 +61,15 @@ input {
 
 /* ---------- Aufbau: feste Leiste links, Inhalt rechts ---------- */
 
+/*
+ * `1fr` allein nimmt die Mindestbreite des Inhalts als Untergrenze — eine
+ * breite Tabelle sprengt dann die ganze Seite, statt in der eigenen Karte zu
+ * schieben. `minmax(0, 1fr)` (und `min-width: 0` am Rasterkind `main`) gibt
+ * die Spalte für das Schieben frei.
+ */
 .geruest {
   display: grid;
-  grid-template-columns: var(--seitenleiste) 1fr;
+  grid-template-columns: var(--seitenleiste) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -71,6 +77,7 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  min-width: 0;
   padding: 1.25rem 0.75rem;
   background: var(--flaeche);
   border-right: 1px solid var(--rand);
@@ -121,6 +128,7 @@ nav button[aria-current='page'] {
  */
 main {
   max-width: 64rem;
+  min-width: 0;
   padding: 2.5rem 2.5rem 5rem;
 }
 
@@ -218,6 +226,30 @@ tbody tr:hover td {
 
 th.zahl {
   text-align: right;
+}
+
+/*
+ * Ein Wert, der zugleich Knopf ist (Nachweis je Kostenart, im Kopf wie in der
+ * Zeile), bleibt bedienbar, sieht aber wie sein unklickbarer Nachbar aus —
+ * kein Rahmen, keine Fläche, tabellarische Ziffern. Die gepunktete Linie ist
+ * die einzige Spur, dass er etwas tut. Nur für Knöpfe, deren Beschriftung der
+ * Zellenwert selbst ist — ein Handlungsknopf wie „Anzeigen" behält seine
+ * Knopfform, sonst verlöre er im deaktivierten Zustand jede Kennzeichnung.
+ */
+button.als-text {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  font-variant-numeric: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+
+button.als-text:hover {
+  color: var(--schrift);
 }
 
 /*
@@ -597,7 +629,7 @@ a.knopf:hover {
 
 @media (max-width: 48rem) {
   .geruest {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   nav {
