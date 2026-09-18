@@ -181,6 +181,8 @@ test('die Tage ohne Mietverhältnis stehen als eigener Zeitraum daneben', () => 
     ['2026-01-01', '2026-03-31', 90],
   )
   assert.equal(zeitraeume[1]?.tage, 275)
+  // Eine Lücke ist ein Zeitraum und keine Unterbrechung.
+  assert.deepEqual(zeitraeume.map((zeitraum) => zeitraum.unterbrochen), [false, false])
 
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
@@ -195,6 +197,9 @@ test('mehrere Lücken einer Periode sind ein Zeitraum, dessen Tage nur die Lück
   const einheitId = einheiten[0] ?? 0
   const vorlage = beispielmietverhaeltnis(einheitId)
 
+  // Das ganze Jahr nicht vermietet: ein Zeitraum am Stück, nicht unterbrochen.
+  assert.equal(zurEinheit(vermietung, einheiten[1] ?? 0).zeitraeume[0]?.unterbrochen, false)
+
   vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-02-01', ende: '2026-03-31' })
   vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-09-01', ende: '2026-11-30' })
 
@@ -202,6 +207,7 @@ test('mehrere Lücken einer Periode sind ein Zeitraum, dessen Tage nur die Lück
   assert.deepEqual(leerstand?.ziel, { art: 'einheit', einheitId })
   // Januar, April bis August und Dezember: 31 + 153 + 31.
   assert.deepEqual([leerstand?.von, leerstand?.bis, leerstand?.tage], ['2026-01-01', '2026-12-31', 215])
+  assert.equal(leerstand?.unterbrochen, true)
 })
 
 test('eine durchgehend vermietete Einheit nimmt keinen Betrag auf die Einheit selbst an', () => {
@@ -518,4 +524,18 @@ test('eine Gutschrift ist wieder änderbar und entfernbar wie jeder Betrag', () 
 
   vermietung.heizkostenbetragEntfernen(2026, ziel)
   assert.equal(zurEinheit(vermietung, einheitId).zeitraeume[0]?.betragCent, null)
+})
+
+test('ein Mietverhältnis in der Jahresmitte lässt zwei Lücken, aber eine Nutzung mit einem Betrag', () => {
+  const { vermietung, einheiten } = bestand()
+  const einheitId = einheiten[0] ?? 0
+  vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(einheitId),
+    beginn: '2026-04-01',
+    ende: '2026-09-30',
+  })
+
+  const einheit = zurEinheit(vermietung, einheitId).zeitraeume.find((z) => z.mieter === null)
+  assert.deepEqual([einheit?.von, einheit?.bis, einheit?.tage], ['2026-01-01', '2026-12-31', 182])
+  assert.equal(einheit?.unterbrochen, true)
 })

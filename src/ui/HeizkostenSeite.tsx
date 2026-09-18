@@ -197,6 +197,11 @@ function Einheitskarte(eigenschaften: {
               <td>{zeitraum.mieter?.name ?? 'Ohne Mietverhältnis'}</td>
               <td>
                 {alsTag(zeitraum.von)} bis {alsTag(zeitraum.bis)}
+                {zeitraum.unterbrochen && (
+                  <span className="nebenbei">
+                    unterbrochen — nur die Tage ohne Mietverhältnis
+                  </span>
+                )}
               </td>
               <td className="zahl">{zeitraum.tage}</td>
               <td className="zahl">
@@ -309,7 +314,7 @@ function Betragsformular(eigenschaften: {
       <fieldset className="blank">
         <p className="nebenbei">
           {zeitraum.mieter?.name ?? 'Ohne Mietverhältnis'} — {alsTag(zeitraum.von)} bis{' '}
-          {alsTag(zeitraum.bis)}, {zeitraum.tage} Tage.
+          {alsTag(zeitraum.bis)}, {zeitraum.tage} Tage{zeitraum.unterbrochen ? ' (unterbrochen)' : ''}.
         </p>
 
         <label className="kurz">

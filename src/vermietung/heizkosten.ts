@@ -156,6 +156,7 @@ function heizkostenDerEinheit(
       von: mietverhaeltnis.nutzungszeitraum.von,
       bis: mietverhaeltnis.nutzungszeitraum.bis,
       tage: mietverhaeltnis.nutzungszeitraum.tage,
+      unterbrochen: false,
       betragCent: betragZu(ziel),
     }
   })
@@ -189,7 +190,12 @@ function heizkostenDerEinheit(
 function tageOhneMietverhaeltnis(
   zeile: Einheitsvermietung,
   jahr: number,
-): { readonly von: string; readonly bis: string; readonly tage: number } | null {
+): {
+  readonly von: string
+  readonly bis: string
+  readonly tage: number
+  readonly unterbrochen: boolean
+} | null {
   const [anfang, ende] = periodengrenzen(jahr)
   const belegt = [...zeile.mietverhaeltnisse]
     .map((mietverhaeltnis) => mietverhaeltnis.nutzungszeitraum)
@@ -214,6 +220,7 @@ function tageOhneMietverhaeltnis(
     von: erste.von,
     bis: letzte.bis,
     tage: luecken.reduce((summe, luecke) => summe + tage(luecke.von, luecke.bis), 0),
+    unterbrochen: luecken.length > 1,
   }
 }
 

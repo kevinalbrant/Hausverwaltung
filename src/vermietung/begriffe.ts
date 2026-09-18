@@ -205,6 +205,14 @@ export type Heizkostenzeitraum = {
    * und nicht einen je Lücke.
    */
   readonly tage: number
+  /**
+   * Ob der Zeitraum unterbrochen ist: die Tage ohne Mietverhältnis liegen in
+   * mehr als einer Lücke, `von` bis `bis` überspannt also auch Tage, die ihm
+   * nicht gehören. Trotzdem bleibt es eine Nutzung mit einem Betrag. Die
+   * Vermietung hat die Lücken gezählt und sagt es; wer sie anzeigt, rechnet es
+   * nicht aus Spanne und Tageszahl zurück.
+   */
+  readonly unterbrochen: boolean
   /** Der erfasste Betrag in Cent, oder `null`, solange keiner erfasst ist. */
   readonly betragCent: number | null
 }
