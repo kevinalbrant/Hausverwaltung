@@ -39,6 +39,7 @@ const seitJeher = '0001-01-01'
 
 export function eigentuemerAnlegen(datenbank: DatabaseSync, eingabe: EigentuemerEingabe): number {
   pruefeEigentuemer(eingabe)
+  eingabe = { ...eingabe, name: eingabe.name.trim() }
 
   const ergebnis = datenbank
     .prepare('INSERT INTO eigentuemer (name, strasse, plz, ort) VALUES (?, ?, ?, ?)')
@@ -54,6 +55,7 @@ export function eigentuemerAendern(
 ): void {
   pruefeKennung('Eigentümer', id)
   pruefeEigentuemer(eingabe)
+  eingabe = { ...eingabe, name: eingabe.name.trim() }
 
   const ergebnis = datenbank
     .prepare('UPDATE eigentuemer SET name = ?, strasse = ?, plz = ?, ort = ? WHERE id = ?')
@@ -77,6 +79,7 @@ export function eigentuemerliste(datenbank: DatabaseSync): readonly Eigentuemer[
  */
 export function einheitAnlegen(datenbank: DatabaseSync, eingabe: EinheitEingabe): number {
   pruefeEinheit(datenbank, eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   let id = 0
   schreibeInEinemZug(datenbank, `Unbekannter Eigentümer: ${eingabe.eigentuemerId}`, () => {
@@ -109,6 +112,7 @@ export function einheitAnlegen(datenbank: DatabaseSync, eingabe: EinheitEingabe)
 export function einheitAendern(datenbank: DatabaseSync, id: number, eingabe: EinheitEingabe): void {
   pruefeKennung('Einheit', id)
   pruefeEinheit(datenbank, eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   schreibeInEinemZug(datenbank, `Unbekannter Eigentümer: ${eingabe.eigentuemerId}`, () => {
     const ergebnis = datenbank
@@ -304,7 +308,7 @@ function pruefeStichtag(ab: string): void {
 
 function pruefeEigentuemer(eingabe: EigentuemerEingabe): void {
   pruefeForm('Eigentümer', [
-    ['name', eingabe?.name, 'text'],
+    ['name', eingabe?.name, 'name'],
     ['anschrift.strasse', eingabe?.anschrift?.strasse, 'text'],
     ['anschrift.plz', eingabe?.anschrift?.plz, 'text'],
     ['anschrift.ort', eingabe?.anschrift?.ort, 'text'],
@@ -313,7 +317,7 @@ function pruefeEigentuemer(eingabe: EigentuemerEingabe): void {
 
 function pruefeEinheit(datenbank: DatabaseSync, eingabe: EinheitEingabe): void {
   pruefeForm('Einheit', [
-    ['bezeichnung', eingabe?.bezeichnung, 'text'],
+    ['bezeichnung', eingabe?.bezeichnung, 'name'],
     ['miteigentumsanteil', eingabe?.miteigentumsanteil, 'ganzzahlAbNull'],
     ['wohnflaecheQuadratdezimeter', eingabe?.wohnflaecheQuadratdezimeter, 'ganzzahlAbNull'],
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],

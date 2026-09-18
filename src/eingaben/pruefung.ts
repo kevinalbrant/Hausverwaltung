@@ -16,12 +16,13 @@
  */
 export class Eingabefehler extends Error {}
 
-export type Feldart = 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
+export type Feldart = 'name' | 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
 
 /**
- * Prüft nur die Form, nicht den Inhalt: welche Angaben fachlich zwingend sind,
- * entscheidet die verwaltende Person beim Ausfüllen — ein leeres Textfeld ist
- * erlaubt, ein fehlendes Feld ist ein Fehler des Aufrufers.
+ * Prüft die Form. Bei Text unterscheidet sie zwei Arten (siehe die Kontextkarten):
+ * ein `name` benennt einen Gegenstand und muss nach dem Beschneiden Zeichen
+ * enthalten, ein `text` ist freier Fließtext oder ein Anschriftsbestandteil und
+ * darf leer sein. Ein fehlendes Feld ist in beiden Fällen ein Fehler des Aufrufers.
  */
 export function pruefeForm(
   was: string,
@@ -52,6 +53,7 @@ export function pruefeJaNeinFallsAngegeben(
 }
 
 function istForm(wert: unknown, art: Feldart): boolean {
+  if (art === 'name') return typeof wert === 'string' && wert.trim() !== ''
   if (art === 'text') return typeof wert === 'string'
   if (art === 'jaNein') return typeof wert === 'boolean'
   if (art === 'datum') return istDatum(wert)

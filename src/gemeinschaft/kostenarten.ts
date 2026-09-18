@@ -12,6 +12,7 @@ import { betriebskostenkatalog, vorbelegung } from './betriebskostenkatalog.ts'
 
 export function anlegen(datenbank: DatabaseSync, eingabe: KostenartEingabe): number {
   pruefeKostenart(eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   const ergebnis = mitEindeutigemNamen(eingabe.bezeichnung, () =>
     datenbank
@@ -25,6 +26,7 @@ export function anlegen(datenbank: DatabaseSync, eingabe: KostenartEingabe): num
 export function aendern(datenbank: DatabaseSync, id: number, eingabe: KostenartEingabe): void {
   pruefeKennung(id)
   pruefeKostenart(eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   // Bleibt die Angabe aus, bleibt der gespeicherte Wert stehen. Der Katalog
   // belegt nur beim Anlegen vor — ein Umbenennen dürfte eine überschriebene
@@ -126,6 +128,6 @@ function pruefeKennung(id: number): void {
 }
 
 function pruefeKostenart(eingabe: KostenartEingabe): void {
-  pruefeForm('Kostenart', [['bezeichnung', eingabe?.bezeichnung, 'text']])
+  pruefeForm('Kostenart', [['bezeichnung', eingabe?.bezeichnung, 'name']])
   pruefeJaNeinFallsAngegeben('Kostenart', 'umlagefaehig', eingabe?.umlagefaehig)
 }

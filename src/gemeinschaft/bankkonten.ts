@@ -12,6 +12,7 @@ const zwecke: readonly Bankkontozweck[] = ['bewirtschaftung', 'erhaltungsrueckla
 
 export function anlegen(datenbank: DatabaseSync, eingabe: BankkontoEingabe): number {
   pruefeBankkonto(eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   const ergebnis = datenbank
     .prepare('INSERT INTO bankkonto (bezeichnung, zweck) VALUES (?, ?)')
@@ -23,6 +24,7 @@ export function anlegen(datenbank: DatabaseSync, eingabe: BankkontoEingabe): num
 export function aendern(datenbank: DatabaseSync, id: number, eingabe: BankkontoEingabe): void {
   pruefeKennung(id)
   pruefeBankkonto(eingabe)
+  eingabe = { ...eingabe, bezeichnung: eingabe.bezeichnung.trim() }
 
   // Der Zweck ändert sich hier für künftige Buchungen. Erfasste Buchungen
   // tragen ihre Umlagerelevanz selbst und bleiben unberührt — die Vorbelegung
@@ -124,7 +126,7 @@ function pruefeKennung(id: number): void {
 }
 
 function pruefeBankkonto(eingabe: BankkontoEingabe): void {
-  pruefeForm('Bankkonto', [['bezeichnung', eingabe?.bezeichnung, 'text']])
+  pruefeForm('Bankkonto', [['bezeichnung', eingabe?.bezeichnung, 'name']])
 
   if (!zwecke.includes(eingabe.zweck)) {
     throw new Eingabefehler(

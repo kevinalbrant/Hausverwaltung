@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { Eingabefehler, gemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
-import { beispielBankkonto, frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
+import {
+  beispielBankkonto,
+  beispielEigentuemer,
+  beispielStammdaten,
+  frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
 
 test('eine Kostenart ist anlegbar und erscheint in der Liste', () => {
   const anwendung = frischeAnwendung()
@@ -167,4 +171,43 @@ test('das Umbenennen lässt ein überschriebenes Merkmal stehen', () => {
   anwendung.kostenartAendern(id, { bezeichnung: 'Verwaltung' })
 
   assert.equal(anwendung.kostenartenuebersicht().kostenarten[0]?.umlagefaehig, true)
+})
+
+test('ein Name ohne Zeichen wird abgewiesen, ein Name mit Rand beschnitten gespeichert', () => {
+  const anwendung = frischeAnwendung()
+
+  assert.throws(() => anwendung.kostenartAnlegen({ bezeichnung: '' }), Eingabefehler)
+  assert.throws(() => anwendung.kostenartAnlegen({ bezeichnung: '   ' }), Eingabefehler)
+  assert.throws(() => anwendung.bankkontoAnlegen({ ...beispielBankkonto, bezeichnung: ' ' }), Eingabefehler)
+  assert.throws(
+    () => anwendung.eigentuemerAnlegen({ ...beispielEigentuemer, name: '\t' }),
+    Eingabefehler,
+  )
+  assert.throws(
+    () => anwendung.stammdatenPflegen({ ...beispielStammdaten, name: ' ' }),
+    Eingabefehler,
+  )
+
+  const id = anwendung.kostenartAnlegen({ bezeichnung: '  Hausreinigung ' })
+  assert.equal(anwendung.kostenartenuebersicht().kostenarten[0]?.bezeichnung, 'Hausreinigung')
+  // Die Eindeutigkeit greift auf dem beschnittenen Wert.
+  assert.throws(() => anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung  ' }), Eingabefehler)
+  assert.throws(() => anwendung.kostenartAendern(id, { bezeichnung: ' ' }), Eingabefehler)
+})
+
+test('Anschrift, Kopf- und Fußzeile dürfen leer bleiben', () => {
+  const anwendung = frischeAnwendung()
+
+  assert.doesNotThrow(() =>
+    anwendung.eigentuemerAnlegen({
+      name: 'Vera Brandt',
+      anschrift: { strasse: '', plz: '', ort: '' },
+    }),
+  )
+  assert.doesNotThrow(() =>
+    anwendung.stammdatenPflegen({
+      ...beispielStammdaten,
+      dokument: { ...beispielStammdaten.dokument, kopfzeile: '', fusszeile: '' },
+    }),
+  )
 })

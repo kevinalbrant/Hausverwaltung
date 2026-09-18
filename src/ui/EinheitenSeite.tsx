@@ -285,5 +285,7 @@ function Anteilsabgleich(eigenschaften: { uebersicht: Einheitenuebersicht }) {
 }
 
 function alsZeile({ anschrift }: Eigentuemer): string {
-  return `${anschrift.strasse}, ${anschrift.plz} ${anschrift.ort}`
+  return [anschrift.strasse, `${anschrift.plz} ${anschrift.ort}`.trim()]
+    .filter((teil) => teil.trim() !== '')
+    .join(', ')
 }

@@ -5,7 +5,7 @@ import { pruefeForm, type GemeinschaftStammdaten } from './begriffe.ts'
 /** Legt die Stammdaten der einen Gemeinschaft an oder ändert sie. */
 export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammdaten): void {
   pruefeForm('Stammdaten der Gemeinschaft', [
-    ['name', stammdaten?.name, 'text'],
+    ['name', stammdaten?.name, 'name'],
     ['anschrift.strasse', stammdaten?.anschrift?.strasse, 'text'],
     ['anschrift.plz', stammdaten?.anschrift?.plz, 'text'],
     ['anschrift.ort', stammdaten?.anschrift?.ort, 'text'],
@@ -31,6 +31,7 @@ export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammda
       'text',
     ],
   ])
+  stammdaten = { ...stammdaten, name: stammdaten.name.trim() }
 
   datenbank
     .prepare(

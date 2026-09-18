@@ -38,6 +38,7 @@ import { tage } from './kalender.ts'
 
 export function anlegen(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe): number {
   pruefeMietverhaeltnis(datenbank, eingabe)
+  eingabe = { ...eingabe, mieter: { ...eingabe.mieter, name: eingabe.mieter.name.trim() } }
 
   const ergebnis = datenbank
     .prepare(
@@ -66,6 +67,7 @@ export function aendern(
 ): void {
   pruefeKennung(id)
   pruefeMietverhaeltnis(datenbank, eingabe)
+  eingabe = { ...eingabe, mieter: { ...eingabe.mieter, name: eingabe.mieter.name.trim() } }
 
   const ergebnis = datenbank
     .prepare(
@@ -267,7 +269,7 @@ function pruefeKennung(id: number): void {
 function pruefeMietverhaeltnis(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe): void {
   pruefeForm('Mietverhältnis', [
     ['einheitId', eingabe?.einheitId, 'ganzzahlAbNull'],
-    ['mieter.name', eingabe?.mieter?.name, 'text'],
+    ['mieter.name', eingabe?.mieter?.name, 'name'],
     ['mieter.anschrift.strasse', eingabe?.mieter?.anschrift?.strasse, 'text'],
     ['mieter.anschrift.plz', eingabe?.mieter?.anschrift?.plz, 'text'],
     ['mieter.anschrift.ort', eingabe?.mieter?.anschrift?.ort, 'text'],
