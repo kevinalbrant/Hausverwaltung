@@ -544,6 +544,10 @@ test('ein Posten ohne Gewicht bleibt in der Jahresabrechnung als Abweichung steh
     text: 'Reinigung',
   })
 
+  const uebersicht = anwendung.verteilung(2026)
+  assert.equal(uebersicht.summeCent, -10001)
+  assert.equal(uebersicht.verteiltCent, 0)
+
   const { kostenCent, verteiltCent } = anwendung.jahresabrechnung(2026)
   assert.equal(kostenCent, -10001)
   assert.equal(verteiltCent, 0)

@@ -230,9 +230,6 @@ function Umlageschluessel(eigenschaften: {
   anteileAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
-  const verteiltCent = summe(
-    uebersicht.posten.flatMap((posten) => posten.anteile.map((anteil) => anteil.betragCent)),
-  )
 
   return (
     <div className="karte">
@@ -328,10 +325,10 @@ function Umlageschluessel(eigenschaften: {
               <td className="zahl">{alsEuro(uebersicht.summeCent)}</td>
               <td />
             </tr>
-            {verteiltCent !== uebersicht.summeCent && (
+            {uebersicht.verteiltCent !== uebersicht.summeCent && (
               <tr>
                 <td colSpan={2}>davon auf die Einheiten verteilt</td>
-                <td className="zahl">{alsEuro(verteiltCent)}</td>
+                <td className="zahl">{alsEuro(uebersicht.verteiltCent)}</td>
                 <td />
               </tr>
             )}

@@ -487,6 +487,8 @@ export type Verteilungsuebersicht = {
    */
   readonly posten: readonly Verteilungsposten[]
   readonly summeCent: number
+  /** Was davon auf die Einheiten verteilt wurde; weicht es von `summeCent` ab, bleibt ein Posten unverteilt. */
+  readonly verteiltCent: number
   /**
    * Ob die Periode abgeschlossen ist. Ihre Gewichte — Umlageschlüssel,
    * Personenzahlen, feste Anteile — sind dann mit der Fassung eingefroren.
