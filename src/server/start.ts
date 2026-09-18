@@ -16,6 +16,16 @@ const anwendung = gemeinschaftAnwendung(datenbankpfad)
 const vermietung = vermietungAnwendung(datenbankpfad)
 const server = erzeugeServer(anwendung, vermietung, join(projektwurzel, 'dist'))
 
+// Nur der belegte Port wird übersetzt: er ist der eine Fall, der der
+// verwaltenden Person begegnet, und der harmloseste. Jeder andere Fehler bleibt
+// mit seinem Stapelauszug stehen, statt hinter einem beruhigenden Satz zu
+// verschwinden.
+server.on('error', (fehler: NodeJS.ErrnoException) => {
+  if (fehler.code !== 'EADDRINUSE') throw fehler
+  console.error(`Port ${port} ist belegt — die Hausverwaltung läuft vermutlich schon.`)
+  process.exit(1)
+})
+
 server.listen(port, '127.0.0.1', () => {
   console.log(`Hausverwaltung läuft auf http://127.0.0.1:${port}`)
   console.log(`Daten in ${datenbankpfad}`)
