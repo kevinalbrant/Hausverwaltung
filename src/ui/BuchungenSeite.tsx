@@ -94,6 +94,11 @@ export function BuchungenSeite() {
     if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
+  function bankkontoLoeschen(bankkonto: Bankkonto): void {
+    if (!confirm(`Das Bankkonto „${bankkonto.bezeichnung}" löschen?`)) return
+    void aendere(sendeAnfrage(pfad(`bankkonten/${bankkonto.id}`, abfrage), 'DELETE'))
+  }
+
   function loeschen(buchung: Buchung): void {
     if (!confirm(`Die Buchung vom ${alsTag(buchung.datum)} über ${alsEuro(buchung.betragCent)} löschen?`)) {
       return
@@ -137,6 +142,7 @@ export function BuchungenSeite() {
       <Kontostaende
         bankkonten={uebersicht.bankkonten}
         aendern={(bankkonto) => setBearbeitung({ art: 'bankkonto', bankkonto })}
+        loeschen={bankkontoLoeschen}
       />
 
       <div className="karte filter">
@@ -335,6 +341,7 @@ export function BuchungenSeite() {
 function Kontostaende(eigenschaften: {
   bankkonten: readonly Bankkonto[]
   aendern: (bankkonto: Bankkonto) => void
+  loeschen: (bankkonto: Bankkonto) => void
 }) {
   if (eigenschaften.bankkonten.length === 0) {
     return (
@@ -378,6 +385,13 @@ function Kontostaende(eigenschaften: {
                   onClick={() => eigenschaften.aendern(bankkonto)}
                 >
                   Ändern
+                </button>{' '}
+                <button
+                  type="button"
+                  className="leise"
+                  onClick={() => eigenschaften.loeschen(bankkonto)}
+                >
+                  Löschen
                 </button>
               </td>
             </tr>

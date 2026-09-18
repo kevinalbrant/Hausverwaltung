@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { loescheOhneVerweis } from '../datenbank/datenbank.ts'
 import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
 import {
   einheitenDerPeriode,
@@ -260,6 +261,12 @@ function beginnVon(datenbank: DatabaseSync, id: number): string {
   if (zeile === undefined) throw new Eingabefehler(`Unbekanntes Mietverhältnis: ${id}`)
 
   return String(zeile['beginn'])
+}
+
+/** Löscht ein Mietverhältnis, an dem kein Heizkostenbetrag und keine geleistete Vorauszahlung hängt. */
+export function loeschen(datenbank: DatabaseSync, id: number): void {
+  pruefeKennung(id)
+  loescheOhneVerweis(datenbank, 'mietverhaeltnis', id, 'Das Mietverhältnis')
 }
 
 function pruefeKennung(id: number): void {

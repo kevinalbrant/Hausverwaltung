@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { loescheOhneVerweis } from '../datenbank/datenbank.ts'
 import {
   Eingabefehler,
   pruefeForm,
@@ -119,6 +120,12 @@ export function zweck(datenbank: DatabaseSync, id: number): Bankkontozweck {
   const zeile = datenbank.prepare('SELECT zweck FROM bankkonto WHERE id = ?').get(id)
   if (zeile === undefined) throw new Eingabefehler(`Unbekanntes Bankkonto: ${id}`)
   return zeile['zweck'] as Bankkontozweck
+}
+
+/** Löscht ein Bankkonto, auf dem keine Buchung, Umbuchung und kein Vorschuss liegt. */
+export function loeschen(datenbank: DatabaseSync, id: number): void {
+  pruefeKennung(id)
+  loescheOhneVerweis(datenbank, 'bankkonto', id, 'Das Bankkonto')
 }
 
 function pruefeKennung(id: number): void {

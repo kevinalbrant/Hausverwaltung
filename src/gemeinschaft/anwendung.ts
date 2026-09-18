@@ -129,6 +129,17 @@ export type GemeinschaftAnwendung = {
    */
   einheitAendern(id: number, eingabe: EinheitEingabe): void
   /**
+   * Löscht eine Einheit, solange keine Buchung, kein Vorschuss, keine
+   * Personenzahl, kein fester Anteil, kein Mietverhältnis und kein
+   * Heizkostenbetrag auf sie verweist — sonst ein `Eingabefehler`. Ihre
+   * Eigentumszuordnungen gehen mit ihr und zählen nicht als Verweis (ADR-0014).
+   */
+  einheitLoeschen(id: number): void
+  /** Löscht einen Eigentümer, dem keine Einheit gehört und von dem kein Vorschuss erfasst ist. */
+  eigentuemerLoeschen(id: number): void
+  /** Löscht ein Bankkonto, auf dem weder Buchung noch Umbuchung noch Vorschuss liegt. */
+  bankkontoLoeschen(id: number): void
+  /**
    * Erfasst einen Eigentümerwechsel: ab dem Stichtag ist der genannte
    * Eigentümer Adressat von Wirtschaftsplan und Jahresabrechnung dieser
    * Einheit. Ein zweiter Wechsel zum selben Stichtag ersetzt den ersten.
@@ -348,6 +359,9 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
 
     einheitAnlegen: (eingabe) => einheiten.einheitAnlegen(datenbank, eingabe),
     einheitAendern: (id, eingabe) => einheiten.einheitAendern(datenbank, id, eingabe),
+    einheitLoeschen: (id) => einheiten.einheitLoeschen(datenbank, id),
+    eigentuemerLoeschen: (id) => einheiten.eigentuemerLoeschen(datenbank, id),
+    bankkontoLoeschen: (id) => bankkonten.loeschen(datenbank, id),
     eigentuemerwechselErfassen: (eingabe) => einheiten.eigentuemerwechselErfassen(datenbank, eingabe),
     eigentuemerwechselLoeschen: (einheitId, ab) =>
       einheiten.eigentuemerwechselLoeschen(datenbank, einheitId, ab),

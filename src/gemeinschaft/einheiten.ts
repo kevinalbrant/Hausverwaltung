@@ -11,6 +11,7 @@ import {
   type EinheitEingabe,
   type Einheitenuebersicht,
 } from './begriffe.ts'
+import { loescheOhneVerweis } from '../datenbank/datenbank.ts'
 import { heute } from '../darstellung/format.ts'
 import { pruefeOffenAb } from './fassungen.ts'
 import { miteigentumsanteileGesamt } from './stammdaten.ts'
@@ -46,6 +47,27 @@ export function eigentuemerAnlegen(datenbank: DatabaseSync, eingabe: Eigentuemer
     .run(eingabe.name, eingabe.anschrift.strasse, eingabe.anschrift.plz, eingabe.anschrift.ort)
 
   return Number(ergebnis.lastInsertRowid)
+}
+
+/** Löscht einen Eigentümer, dem keine Einheit gehört und von dem kein Vorschuss erfasst ist. */
+export function eigentuemerLoeschen(datenbank: DatabaseSync, id: number): void {
+  pruefeKennung('Eigentümer', id)
+  loescheOhneVerweis(datenbank, 'eigentuemer', id, 'Der Eigentümer')
+}
+
+/**
+ * Löscht eine Einheit, auf die nichts verweist. Ihre Eigentumszuordnungen sterben
+ * mit ihr und zählen nicht als Verweis (ADR-0014).
+ */
+export function einheitLoeschen(datenbank: DatabaseSync, id: number): void {
+  pruefeKennung('Einheit', id)
+  loescheOhneVerweis(
+    datenbank,
+    'einheit',
+    id,
+    'Die Einheit',
+    'DELETE FROM eigentumszuordnung WHERE einheit_id = ?',
+  )
 }
 
 export function eigentuemerAendern(

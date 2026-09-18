@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 
+import { Eingabefehler } from '../eingaben/pruefung.ts'
 import { migrationen as alleMigrationen, type Migration } from './migrationen.ts'
 
 /**
@@ -45,5 +46,38 @@ function migriere(datenbank: DatabaseSync, migrationen: readonly Migration[]): v
       datenbank.exec('ROLLBACK')
       throw new Error(`Migration ${migration.version} (${migration.name}) fehlgeschlagen`, { cause: fehler })
     }
+  }
+}
+
+/**
+ * Löscht eine Zeile, solange nichts darauf verweist. Was verweist, weiß allein
+ * die Datenbank — ihre Fremdschlüssel kennen auch die Verweise späterer
+ * Migrationen, eine hier gepflegte Liste veraltete genau dann, wenn sie gebraucht
+ * würde. Ein Anstoß wird zum `Eingabefehler`.
+ *
+ * `vorher` löscht, was mit dem Gegenstand stirbt und kein Verweis ist; es läuft
+ * im selben Zug und wird mit zurückgerollt, wenn der Gegenstand bleibt.
+ */
+export function loescheOhneVerweis(
+  datenbank: DatabaseSync,
+  tabelle: 'einheit' | 'eigentuemer' | 'mietverhaeltnis' | 'bankkonto',
+  id: number,
+  was: string,
+  vorher?: string,
+): void {
+  datenbank.exec('BEGIN')
+  try {
+    if (vorher !== undefined) datenbank.prepare(vorher).run(id)
+    const ergebnis = datenbank.prepare(`DELETE FROM ${tabelle} WHERE id = ?`).run(id)
+    if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannt: ${was} ${id}`)
+    datenbank.exec('COMMIT')
+  } catch (fehler) {
+    datenbank.exec('ROLLBACK')
+    if (fehler instanceof Error && fehler.message.includes('FOREIGN KEY constraint failed')) {
+      throw new Eingabefehler(
+        `${was} ${id} ist nicht löschbar, weil noch etwas darauf verweist.`,
+      )
+    }
+    throw fehler
   }
 }

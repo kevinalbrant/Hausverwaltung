@@ -88,6 +88,16 @@ export function EinheitenSeite() {
     )
   }
 
+  function einheitLoeschen(einheit: Einheit): void {
+    if (!confirm(`Die Einheit „${einheit.bezeichnung}" löschen?`)) return
+    void aendere(sendeAnfrage<Uebersichtsantwort>(`/api/einheiten/${einheit.id}`, 'DELETE'))
+  }
+
+  function eigentuemerLoeschen(eigentuemer: Eigentuemer): void {
+    if (!confirm(`Den Eigentümer „${eigentuemer.name}" löschen?`)) return
+    void aendere(sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${eigentuemer.id}`, 'DELETE'))
+  }
+
   const kopf = (
     <Seitenkopf
       titel="Einheiten"
@@ -162,6 +172,9 @@ export function EinheitenSeite() {
                     onClick={() => setBearbeitung({ art: 'wechsel', einheit })}
                   >
                     Wechsel
+                  </button>{' '}
+                  <button type="button" className="leise" onClick={() => einheitLoeschen(einheit)}>
+                    Löschen
                   </button>
                 </td>
               </tr>
@@ -178,6 +191,46 @@ export function EinheitenSeite() {
       </div>
 
       <Anteilsabgleich uebersicht={uebersicht} />
+
+      <div className="karte">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Eigentümer</th>
+              <th scope="col">
+                <span className="nur-fuer-vorleser">Bearbeiten</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {uebersicht.eigentuemer.map((eigentuemer) => (
+              <tr key={eigentuemer.id}>
+                <td>
+                  {eigentuemer.name}
+                  <br />
+                  <span className="nebenbei">{alsZeile(eigentuemer)}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() => setBearbeitung({ art: 'eigentuemer', eigentuemer })}
+                  >
+                    Ändern
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="leise"
+                    onClick={() => eigentuemerLoeschen(eigentuemer)}
+                  >
+                    Löschen
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="knopfreihe">
         <button

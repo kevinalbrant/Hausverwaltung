@@ -63,6 +63,13 @@ export function MietverhaeltnisseSeite() {
     if (await aendere(sendeAnfrage(ziel, 'PUT', { ende }))) schliessen()
   }
 
+  function loeschen(mietverhaeltnis: Periodenmietverhaeltnis): void {
+    if (!confirm(`Das Mietverhältnis mit „${mietverhaeltnis.mieter.name}" löschen?`)) return
+    void aendere(
+      sendeAnfrage(`/api/mietverhaeltnisse/${mietverhaeltnis.id}${jahrAbfrage(uebersicht)}`, 'DELETE'),
+    )
+  }
+
   const kopf = (
     <Seitenkopf
       titel="Mietverhältnisse"
@@ -115,6 +122,7 @@ export function MietverhaeltnisseSeite() {
               bearbeite({ art: 'mietverhaeltnis', mietverhaeltnis, einheitId: null })
             }
             beenden={(mietverhaeltnis) => bearbeite({ art: 'beendigung', mietverhaeltnis })}
+            loeschen={loeschen}
           />
         ))
       )}
@@ -172,6 +180,7 @@ function Einheitskarte(eigenschaften: {
   erfassen: () => void
   aendern: (mietverhaeltnis: Periodenmietverhaeltnis) => void
   beenden: (mietverhaeltnis: Periodenmietverhaeltnis) => void
+  loeschen: (mietverhaeltnis: Periodenmietverhaeltnis) => void
 }) {
   const { einheit, mietverhaeltnisse } = eigenschaften.zeile
 
@@ -235,7 +244,14 @@ function Einheitskarte(eigenschaften: {
                   >
                     Beenden
                   </button>
-                )}
+                )}{' '}
+                <button
+                  type="button"
+                  className="leise"
+                  onClick={() => eigenschaften.loeschen(eintrag)}
+                >
+                  Löschen
+                </button>
               </td>
             </tr>
           ))}

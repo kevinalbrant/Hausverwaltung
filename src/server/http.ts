@@ -102,6 +102,18 @@ async function beantworteApi(
     return
   }
 
+  if (bereich === 'einheiten' && methode === 'DELETE' && mitKennung) {
+    anwendung.einheitLoeschen(Number(kennung))
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
+  if (bereich === 'eigentuemer' && methode === 'DELETE' && mitKennung) {
+    anwendung.eigentuemerLoeschen(Number(kennung))
+    sendeJson(antwort, 200, { uebersicht: anwendung.einheitenuebersicht() })
+    return
+  }
+
   // Der Eigentümerwechsel gibt denselben Stand zurück wie die Einheiten: er
   // ändert, wer in ihrer Liste steht.
   if (bereich === 'eigentuemerwechsel' && methode === 'POST' && ohneKennung) {
@@ -210,6 +222,12 @@ async function beantworteApi(
 
   if (bereich === 'bankkonten' && methode === 'PUT' && mitKennung) {
     anwendung.bankkontoAendern(Number(kennung), (await liesJson(anfrage)) as BankkontoEingabe)
+    sendeJson(antwort, 200, buchungsstand())
+    return
+  }
+
+  if (bereich === 'bankkonten' && methode === 'DELETE' && mitKennung) {
+    anwendung.bankkontoLoeschen(Number(kennung))
     sendeJson(antwort, 200, buchungsstand())
     return
   }
@@ -343,6 +361,12 @@ async function beantworteApi(
       Number(kennung),
       (await liesJson(anfrage)) as MietverhaeltnisEingabe,
     )
+    sendeJson(antwort, 200, vermietungsstand())
+    return
+  }
+
+  if (bereich === 'mietverhaeltnisse' && methode === 'DELETE' && mitKennung) {
+    vermietung.mietverhaeltnisLoeschen(Number(kennung))
     sendeJson(antwort, 200, vermietungsstand())
     return
   }

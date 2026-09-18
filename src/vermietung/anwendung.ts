@@ -84,6 +84,8 @@ export type VermietungAnwendung = {
    * dessen Beginn ist ein `Eingabefehler`.
    */
   mietverhaeltnisBeenden(id: number, zum: string): void
+  /** Löscht ein Mietverhältnis, an dem weder Heizkostenbetrag noch geleistete Vorauszahlung hängt. */
+  mietverhaeltnisLoeschen(id: number): void
   /**
    * Die Mietverhältnisse einer Wirtschaftsperiode, je Einheit und mit ihrem
    * Nutzungszeitraum — dazu die Überschneidungen des gesamten Bestands.
@@ -208,6 +210,7 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     mietverhaeltnisAnlegen: (eingabe) => mietverhaeltnisse.anlegen(datenbank, eingabe),
     mietverhaeltnisAendern: (id, eingabe) => mietverhaeltnisse.aendern(datenbank, id, eingabe),
     mietverhaeltnisBeenden: (id, zum) => mietverhaeltnisse.beenden(datenbank, id, zum),
+    mietverhaeltnisLoeschen: (id) => mietverhaeltnisse.loeschen(datenbank, id),
     mietverhaeltnisse: (jahr) => mietverhaeltnisse.uebersicht(datenbank, jahr),
 
     heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),

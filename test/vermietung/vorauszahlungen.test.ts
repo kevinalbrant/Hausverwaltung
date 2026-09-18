@@ -343,3 +343,33 @@ test('die Übersicht zeigt, für welche Mietverhältnisse ein Wert erfasst ist',
     ],
   )
 })
+
+test('ein Mietverhältnis ist löschbar, solange nichts daran hängt', () => {
+  const aufbau = bestand()
+  const { vermietung, einheiten } = aufbau
+
+  const frei = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheiten[1] ?? 0))
+  vermietung.mietverhaeltnisLoeschen(frei)
+  assert.equal(anzahl(vermietung), 0)
+
+  const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
+  vermietung.geleisteteVorauszahlungErfassen({
+    jahr: 2026,
+    mietverhaeltnisId: id,
+    art: 'betriebskosten',
+    betragCent: 1,
+  })
+  assert.throws(() => vermietung.mietverhaeltnisLoeschen(id), Eingabefehler)
+  assert.equal(anzahl(vermietung), 1)
+
+  vermietung.geleisteteVorauszahlungEntfernen(2026, id, 'betriebskosten')
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: 100,
+  })
+  assert.throws(() => vermietung.mietverhaeltnisLoeschen(id), Eingabefehler)
+})
+
+const anzahl = (vermietung: VermietungAnwendung): number =>
+  vermietung.mietverhaeltnisse(2026).jeEinheit.flatMap((e) => e.mietverhaeltnisse).length

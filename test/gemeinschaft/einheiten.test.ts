@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { Eingabefehler, gemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
 import {
+  beispielBankkonto,
   beispielEigentuemer,
   beispielStammdaten,
   frischeAnwendung,
@@ -229,4 +230,62 @@ test('die Einheiten überstehen einen Neustart der Anwendung', () => {
   } finally {
     zweiterStart.schliessen()
   }
+})
+
+test('eine versehentlich angelegte Einheit ist samt Eigentumszuordnung löschbar', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheit = anwendung.einheitAnlegen({
+    bezeichnung: 'Vertippt',
+    miteigentumsanteil: 125,
+    wohnflaecheQuadratdezimeter: 7245,
+    eigentuemerId: eigentuemer,
+  })
+
+  anwendung.einheitLoeschen(einheit)
+  assert.deepEqual(anwendung.einheitenuebersicht().einheiten, [])
+
+  // Der Eigentümer verweist nun auf nichts mehr und geht ebenfalls.
+  anwendung.eigentuemerLoeschen(eigentuemer)
+  assert.deepEqual(anwendung.einheitenuebersicht().eigentuemer, [])
+  assert.throws(() => anwendung.einheitLoeschen(einheit), Eingabefehler)
+})
+
+test('was verweist, verhindert das Löschen — und die Einheit bleibt ganz', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheit = anwendung.einheitAnlegen({
+    bezeichnung: 'Wohnung 1',
+    miteigentumsanteil: 125,
+    wohnflaecheQuadratdezimeter: 7245,
+    eigentuemerId: eigentuemer,
+  })
+  const konto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+
+  // Dem Eigentümer gehört eine Einheit.
+  assert.throws(() => anwendung.eigentuemerLoeschen(eigentuemer), /verweist/)
+
+  anwendung.vorschussErfassen({
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: eigentuemer,
+    bankkontoId: konto,
+  })
+  assert.throws(() => anwendung.bankkontoLoeschen(konto), /verweist/)
+
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+  anwendung.buchungErfassen({
+    datum: '2026-05-01',
+    betragCent: -1000,
+    bankkontoId: konto,
+    kostenartId: kostenart,
+    text: 'x',
+  })
+  anwendung.umlageschluesselFestlegen(2026, kostenart, { typ: 'personenzahl' })
+  anwendung.personenzahlenFestlegen(2026, [{ einheitId: einheit, anzahl: 2 }])
+  assert.throws(() => anwendung.einheitLoeschen(einheit), /verweist/)
+
+  // Die Zuordnung ist nicht mit gestorben: die Einheit hat weiter ihren Eigentümer.
+  assert.equal(anwendung.einheitenuebersicht().einheiten[0]?.eigentuemer.id, eigentuemer)
 })

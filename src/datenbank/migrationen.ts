@@ -590,4 +590,41 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 19,
+    name: 'mietverhaeltnis-loeschbar-nur-ohne-verweis',
+    sql: `
+      -- Heizkostenbetrag und geleistete Vorauszahlung hingen mit ON DELETE
+      -- CASCADE am Mietverhältnis. Löschen war bisher nicht vorgesehen; jetzt ist
+      -- es das, und ein Mietverhältnis darf nur gehen, solange nichts darauf
+      -- verweist — die Kaskade risse stillschweigend erfasste Beträge mit.
+      CREATE TABLE heizkostenbetrag_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER REFERENCES mietverhaeltnis (id),
+        einheit_id INTEGER REFERENCES einheit (id),
+        betrag_cent INTEGER NOT NULL,
+        CHECK ((mietverhaeltnis_id IS NULL) <> (einheit_id IS NULL))
+      );
+      INSERT INTO heizkostenbetrag_neu SELECT jahr, mietverhaeltnis_id, einheit_id, betrag_cent
+        FROM heizkostenbetrag;
+      DROP TABLE heizkostenbetrag;
+      ALTER TABLE heizkostenbetrag_neu RENAME TO heizkostenbetrag;
+      CREATE UNIQUE INDEX heizkostenbetrag_mietverhaeltnis
+        ON heizkostenbetrag (jahr, mietverhaeltnis_id) WHERE mietverhaeltnis_id IS NOT NULL;
+      CREATE UNIQUE INDEX heizkostenbetrag_einheit
+        ON heizkostenbetrag (jahr, einheit_id) WHERE einheit_id IS NOT NULL;
+
+      CREATE TABLE geleistete_vorauszahlung_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER NOT NULL REFERENCES mietverhaeltnis (id),
+        art TEXT NOT NULL CHECK (art IN ('betriebskosten', 'heizkosten')),
+        betrag_cent INTEGER NOT NULL CHECK (betrag_cent >= 0),
+        PRIMARY KEY (jahr, mietverhaeltnis_id, art)
+      );
+      INSERT INTO geleistete_vorauszahlung_neu
+        SELECT jahr, mietverhaeltnis_id, art, betrag_cent FROM geleistete_vorauszahlung;
+      DROP TABLE geleistete_vorauszahlung;
+      ALTER TABLE geleistete_vorauszahlung_neu RENAME TO geleistete_vorauszahlung;
+    `,
+  },
 ]
