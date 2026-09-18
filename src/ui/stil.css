@@ -220,8 +220,12 @@ th.zahl {
   text-align: right;
 }
 
-/* Die Spalte der Knöpfe drängt sich nicht vor. */
-td:last-child {
+/*
+ * Die Spalte der Knöpfe drängt sich nicht vor — und nur sie: auf die Stelle
+ * gezielt, erwischte die Regel auch eine Fußzeile mit einem ganzen Satz darin
+ * und machte die Tabelle so breit wie er.
+ */
+td:last-child:has(button) {
   white-space: nowrap;
   text-align: right;
 }
@@ -257,7 +261,12 @@ td .nebenbei {
 .filter {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  /*
+   * An der Oberkante und nicht an der Unterkante: das Datumsfeld des Browsers
+   * ist höher als ein Auswahlfeld, und unten ausgerichtet stünden die
+   * Beschriftungen auf zwei Höhen.
+   */
+  align-items: start;
   gap: 0.9rem;
   padding: 1rem 1.25rem;
 }
@@ -268,6 +277,7 @@ td .nebenbei {
 
 .filter button {
   margin-left: auto;
+  align-self: end;
 }
 
 /* `td.leer` und nicht `.leer`: sonst gewinnt die Rechtsbündigkeit der Knopfspalte. */
@@ -421,6 +431,13 @@ select,
 textarea {
   font: inherit;
   font-size: 0.9rem;
+  /*
+   * Innenabstand und Rahmen zählen zur Breite. Ohne das misst ein `input` die
+   * hundert Prozent am Inhalt und wird um beides breiter als der Platz, den es
+   * hat — ein `select` tut es von sich aus richtig, und die beiden standen
+   * deshalb in der Filterreihe verschieden breit übereinander.
+   */
+  box-sizing: border-box;
   width: 100%;
   max-width: 26rem;
   padding: 0.5rem 0.65rem;
