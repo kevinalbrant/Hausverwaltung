@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/ui/stil.css"
+        ],
+        "createdAt": "2026-09-18T19:15:24.138Z",
+        "reason": "documented in DESIGN.md as the deliberate .abweichung warning treatment (No Color Alone Rule); predates this session, not AI-slop"
+      }
+    ]
+  }
+}
