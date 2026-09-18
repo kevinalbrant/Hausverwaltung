@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import * as bankkonten from './bankkonten.ts'
+import { pruefeGeldbewegungstag } from './wirtschaftsperioden.ts'
 import {
   Eingabefehler,
   pruefeForm,
@@ -211,6 +212,7 @@ function pruefeBuchung(datenbank: DatabaseSync, eingabe: BuchungEingabe): Bankko
     ['kostenartId', eingabe?.kostenartId, 'ganzzahlAbNull'],
     ['text', eingabe?.text, 'text'],
   ])
+  pruefeGeldbewegungstag('Buchung', eingabe.datum)
   pruefeJaNeinFallsAngegeben('Buchung', 'umlagerelevant', eingabe.umlagerelevant)
 
   const kostenart = datenbank.prepare('SELECT id FROM kostenart WHERE id = ?').get(eingabe.kostenartId)

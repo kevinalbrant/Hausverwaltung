@@ -53,6 +53,32 @@ export function istAngelegt(datenbank: DatabaseSync, jahr: number): boolean {
 }
 
 /**
+ * Der Stichtag der ersten Zuordnung einer Einheit — „seit jeher".
+ *
+ * Wann sie ihrem ersten Eigentümer zugefallen ist, weiß die Verwaltung nicht;
+ * der Bestand beginnt mit dem Tag, an dem er erfasst wurde. Ein Datum vor jedem
+ * denkbaren Stichtag sagt das, ohne einen Tag zu erfinden — und sichert zu, dass
+ * jede Abfrage einen Eigentümer findet, auch die nach einem Jahr vor der
+ * Erfassung. Nach außen heißt dieser Tag `null`.
+ */
+export const seitJeher = '0001-01-01'
+
+/**
+ * Weist `0001-01-01` als Tag einer Geldbewegung ab: er ist der Eigentumszuordnung
+ * vorbehalten. Eine Bewegung an diesem Tag fiele in keine Wirtschaftsperiode und
+ * stünde trotzdem auf dem Kontostand — genau die stille Abweichung, gegen die
+ * dieses System gebaut ist. Andere Tage, auch weit entfernte, bleiben erfassbar.
+ */
+export function pruefeGeldbewegungstag(was: string, datum: string): void {
+  if (datum === seitJeher) {
+    throw new Eingabefehler(
+      `${was}: der ${datum} ist der Eigentumszuordnung („seit jeher") vorbehalten und ` +
+        'kein Tag einer Geldbewegung.',
+    )
+  }
+}
+
+/**
  * Führt mehrere Schreibvorgänge als einen aus. Eine zur Hälfte ersetzte Liste
  * wäre schlimmer als eine abgewiesene Eingabe: die alten Werte wären fort und
  * die neuen nicht da.

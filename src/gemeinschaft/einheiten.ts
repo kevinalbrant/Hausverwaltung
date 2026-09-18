@@ -15,7 +15,7 @@ import { loescheOhneVerweis } from '../datenbank/datenbank.ts'
 import { heute } from '../darstellung/format.ts'
 import { pruefeOffenAb } from './fassungen.ts'
 import { miteigentumsanteileGesamt } from './stammdaten.ts'
-import { grenzen, istKalenderjahr, schreibeInEinemZug } from './wirtschaftsperioden.ts'
+import { grenzen, istKalenderjahr, schreibeInEinemZug, seitJeher } from './wirtschaftsperioden.ts'
 
 /**
  * Die Einheiten des Hauses, ihre Eigentümer und die datierte Zuordnung zwischen
@@ -26,17 +26,6 @@ import { grenzen, istKalenderjahr, schreibeInEinemZug } from './wirtschaftsperio
  * seine Stelle, ohne dass der vorige verschwindet. Nur so bleibt eine Auskunft
  * über ein vergangenes Jahr eine Auskunft über dieses Jahr.
  */
-
-/**
- * Der Stichtag der ersten Zuordnung einer Einheit — „seit jeher".
- *
- * Wann sie ihrem ersten Eigentümer zugefallen ist, weiß die Verwaltung nicht;
- * der Bestand beginnt mit dem Tag, an dem er erfasst wurde. Ein Datum vor jedem
- * denkbaren Stichtag sagt das, ohne einen Tag zu erfinden — und sichert zu, dass
- * jede Abfrage einen Eigentümer findet, auch die nach einem Jahr vor der
- * Erfassung. Nach außen heißt dieser Tag `null`.
- */
-const seitJeher = '0001-01-01'
 
 export function eigentuemerAnlegen(datenbank: DatabaseSync, eingabe: EigentuemerEingabe): number {
   pruefeEigentuemer(eingabe)

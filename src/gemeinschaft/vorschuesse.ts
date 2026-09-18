@@ -16,6 +16,7 @@ import {
   grenzen,
   istAngelegt,
   liste as periodenliste,
+  pruefeGeldbewegungstag,
   pruefeAngelegt,
 } from './wirtschaftsperioden.ts'
 
@@ -175,6 +176,7 @@ function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): vo
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
   ])
+  pruefeGeldbewegungstag('Vorschuss', eingabe.datum)
 
   // Jede Auskunft über Vorschüsse ist die einer Periode. Ein Zahlungsdatum
   // außerhalb jeder angelegten Periode ergäbe deshalb einen Vorschuss, den

@@ -7,7 +7,12 @@ import {
   type BuchungEingabe,
   type GemeinschaftAnwendung,
 } from '../../src/gemeinschaft/anwendung.ts'
-import { beispielBankkonto, frischeAnwendung, frischeDatenbankdatei } from '../hilfen/anwendung.ts'
+import {
+  beispielBankkonto,
+  beispielEigentuemer,
+  frischeAnwendung,
+  frischeDatenbankdatei,
+} from '../hilfen/anwendung.ts'
 
 /**
  * Der Aufbau, den fast jeder Test hier braucht: ein Bewirtschaftungskonto, ein
@@ -326,4 +331,76 @@ test('Bankkonten und Buchungen überstehen einen Neustart der Anwendung', () => 
   } finally {
     zweiterStart.schliessen()
   }
+})
+
+test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', () => {
+  const anwendung = frischeAnwendung()
+  const konto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const zweitkonto = anwendung.bankkontoAnlegen({ ...beispielBankkonto, bezeichnung: 'Zweit' })
+  const tag = '0001-01-01'
+
+  assert.throws(
+    () =>
+      anwendung.buchungErfassen({
+        datum: tag,
+        betragCent: -100,
+        bankkontoId: konto,
+        kostenartId: kostenart,
+        text: 'x',
+      }),
+    /vorbehalten/,
+  )
+  assert.throws(
+    () =>
+      anwendung.umbuchungErfassen({
+        datum: tag,
+        betragCent: 100,
+        vonBankkontoId: konto,
+        nachBankkontoId: zweitkonto,
+        text: 'x',
+      }),
+    /vorbehalten/,
+  )
+  assert.throws(
+    () =>
+      anwendung.vorschussErfassen({
+        datum: tag,
+        betragCent: 100,
+        eigentuemerId: eigentuemer,
+        bankkontoId: konto,
+      }),
+    /vorbehalten/,
+  )
+
+  // Beim Ändern ebenso; ein anderer weit entfernter Tag bleibt erfassbar.
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  const id = anwendung.buchungErfassen({
+    datum: '2026-03-01',
+    betragCent: -100,
+    bankkontoId: konto,
+    kostenartId: kostenart,
+    text: 'x',
+  })
+  assert.throws(
+    () =>
+      anwendung.buchungAendern(id, {
+        datum: tag,
+        betragCent: -100,
+        bankkontoId: konto,
+        kostenartId: kostenart,
+        text: 'x',
+      }),
+    /vorbehalten/,
+  )
+  assert.doesNotThrow(() =>
+    anwendung.buchungErfassen({
+      datum: '0001-01-02',
+      betragCent: -100,
+      bankkontoId: konto,
+      kostenartId: kostenart,
+      text: 'x',
+    }),
+  )
 })

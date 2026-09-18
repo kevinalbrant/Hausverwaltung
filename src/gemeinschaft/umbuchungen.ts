@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import * as bankkonten from './bankkonten.ts'
+import { pruefeGeldbewegungstag } from './wirtschaftsperioden.ts'
 import {
   Eingabefehler,
   pruefeForm,
@@ -138,6 +139,7 @@ function pruefeUmbuchung(datenbank: DatabaseSync, eingabe: UmbuchungEingabe): vo
     ['nachBankkontoId', eingabe?.nachBankkontoId, 'ganzzahlAbNull'],
     ['text', eingabe?.text, 'text'],
   ])
+  pruefeGeldbewegungstag('Umbuchung', eingabe.datum)
 
   if (eingabe.betragCent === 0) {
     throw new Eingabefehler('Umbuchung: eine Umbuchung über null bewegt nichts.')
