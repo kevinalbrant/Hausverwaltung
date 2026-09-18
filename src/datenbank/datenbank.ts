@@ -54,20 +54,15 @@ function migriere(datenbank: DatabaseSync, migrationen: readonly Migration[]): v
  * die Datenbank — ihre Fremdschlüssel kennen auch die Verweise späterer
  * Migrationen, eine hier gepflegte Liste veraltete genau dann, wenn sie gebraucht
  * würde. Ein Anstoß wird zum `Eingabefehler`.
- *
- * `vorher` löscht, was mit dem Gegenstand stirbt und kein Verweis ist; es läuft
- * im selben Zug und wird mit zurückgerollt, wenn der Gegenstand bleibt.
  */
 export function loescheOhneVerweis(
   datenbank: DatabaseSync,
   tabelle: 'einheit' | 'eigentuemer' | 'mietverhaeltnis' | 'bankkonto',
   id: number,
   was: string,
-  vorher?: string,
 ): void {
   datenbank.exec('BEGIN')
   try {
-    if (vorher !== undefined) datenbank.prepare(vorher).run(id)
     const ergebnis = datenbank.prepare(`DELETE FROM ${tabelle} WHERE id = ?`).run(id)
     if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannt: ${was} ${id}`)
     datenbank.exec('COMMIT')

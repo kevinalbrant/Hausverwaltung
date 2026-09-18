@@ -50,13 +50,11 @@ export function eigentuemerLoeschen(datenbank: DatabaseSync, id: number): void {
  */
 export function einheitLoeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung('Einheit', id)
-  loescheOhneVerweis(
-    datenbank,
-    'einheit',
-    id,
-    'Die Einheit',
-    'DELETE FROM eigentumszuordnung WHERE einheit_id = ?',
-  )
+  schreibeInEinemZug(datenbank, `Die Einheit ${id} ist nicht löschbar, weil noch etwas darauf verweist.`, () => {
+    datenbank.prepare('DELETE FROM eigentumszuordnung WHERE einheit_id = ?').run(id)
+    const ergebnis = datenbank.prepare('DELETE FROM einheit WHERE id = ?').run(id)
+    if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekannte Einheit: ${id}`)
+  })
 }
 
 export function eigentuemerAendern(
