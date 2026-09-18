@@ -11,6 +11,7 @@ import {
   type EinheitEingabe,
   type Einheitenuebersicht,
 } from './begriffe.ts'
+import { heute } from '../darstellung/format.ts'
 import { pruefeOffenAb } from './fassungen.ts'
 import { miteigentumsanteileGesamt } from './stammdaten.ts'
 import { grenzen, istKalenderjahr, schreibeInEinemZug } from './wirtschaftsperioden.ts'
@@ -284,19 +285,6 @@ function zuordnungen(datenbank: DatabaseSync): readonly Eigentumszuordnung[] {
       ab: String(zeile['ab_datum']) === seitJeher ? null : String(zeile['ab_datum']),
       eigentuemer: zuEigentuemer(zeile),
     }))
-}
-
-/**
- * Der heutige Tag als `JJJJ-MM-TT` — der Stichtag, wenn niemand einen nennt.
- *
- * In der Zeitzone des Rechners und nicht der des Nullmeridians: die Anwendung
- * läuft auf dem Schreibtisch der verwaltenden Person (ADR-0004), und wer dort um
- * halb eins in der Nacht nachsieht, meint heute und nicht gestern.
- */
-function heute(): string {
-  const jetzt = new Date()
-  const zweistellig = (zahl: number): string => String(zahl).padStart(2, '0')
-  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
 }
 
 function pruefeKennung(was: string, id: number): void {

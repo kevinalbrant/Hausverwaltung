@@ -50,6 +50,30 @@ export function alsEuro(cent: number): string {
   return euro.format(cent / 100)
 }
 
+/**
+ * Der heutige Tag als `JJJJ-MM-TT`.
+ *
+ * In der Zeitzone des Rechners und nicht der des Nullmeridians: die Anwendung
+ * läuft auf dem Schreibtisch der verwaltenden Person (ADR-0004), und wer dort um
+ * halb eins in der Nacht nachsieht, meint heute und nicht gestern.
+ */
+export function heute(): string {
+  const jetzt = new Date()
+  const zweistellig = (zahl: number): string => String(zahl).padStart(2, '0')
+  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
+}
+
+const monate = [
+  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+]
+
+/** `2026-09-18` wird zu `18. September 2026` — ausgeschrieben, damit es sich nicht mit den Tagen der Tabellen verwechselt. */
+export function alsDrucktag(datum: string): string {
+  const [jahr, monat, tag] = datum.split('-')
+  return `${Number(tag)}. ${monate[Number(monat) - 1]} ${jahr}`
+}
+
 /** `2026-03-14` wird zu `14.03.2026` — ohne Umweg über eine Zeitzone. */
 export function alsTag(datum: string): string {
   const [jahr, monat, tag] = datum.split('-')

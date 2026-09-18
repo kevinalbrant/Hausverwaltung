@@ -225,7 +225,7 @@ test('ohne erfassten Heizkostenbetrag entsteht kein Dokument', () => {
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
     betragCent: 0,
   })
-  assert.match(aufbau.vermietung.betriebskostenabrechnungDokument(id).html, /Heiz- und Warmwasser/)
+  assert.match(aufbau.vermietung.betriebskostenabrechnungDokument(id, undefined, '2026-09-18').html, /Heiz- und Warmwasser/)
 })
 
 test('eine offene Periode und ein fremdes Mietverhältnis geben kein Dokument her', () => {
@@ -297,7 +297,7 @@ test('die Betriebskostenabrechnung sieht aus wie festgelegt', (t) => {
   const id = ganzesJahr(aufbau)
 
   t.assert.fileSnapshot(
-    aufbau.vermietung.betriebskostenabrechnungDokument(id).html,
+    aufbau.vermietung.betriebskostenabrechnungDokument(id, undefined, '2026-09-18').html,
     join(import.meta.dirname, '..', 'schnappschuesse', 'betriebskostenabrechnung.html'),
     { serializers: [(wert: unknown) => String(wert)] },
   )
@@ -343,7 +343,7 @@ test('die Betriebskostenabrechnung mit erfasster Vorauszahlung sieht aus wie fes
   })
 
   t.assert.fileSnapshot(
-    aufbau.vermietung.betriebskostenabrechnungDokument(id).html,
+    aufbau.vermietung.betriebskostenabrechnungDokument(id, undefined, '2026-09-18').html,
     join(import.meta.dirname, '..', 'schnappschuesse', 'betriebskostenabrechnung-geleistet.html'),
     { serializers: [(wert: unknown) => String(wert)] },
   )

@@ -44,6 +44,7 @@ import {
 export function gesamtabrechnung(
   abrechnung: Jahresabrechnung,
   stammdaten: GemeinschaftStammdaten | null,
+  drucktag: string,
 ): Dokument {
   const grund = grundlage(abrechnung, stammdaten)
   const titel = `Jahresabrechnung ${grund.jahr}`
@@ -55,6 +56,7 @@ export function gesamtabrechnung(
       titel,
       untertitel: `Gesamtabrechnung der Wirtschaftsperiode ${grund.jahr} — Fassung ${grund.fassung}`,
       vermerk: `Fassung ${grund.fassung}`,
+      drucktag,
       absender: grund.absender,
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
@@ -80,6 +82,7 @@ export function einzelabrechnung(
   abrechnung: Jahresabrechnung,
   stammdaten: GemeinschaftStammdaten | null,
   eigentuemerId: number,
+  drucktag: string,
 ): Dokument {
   const grund = grundlage(abrechnung, stammdaten)
   const eigene = abrechnung.einzelabrechnungen.filter(
@@ -104,6 +107,7 @@ export function einzelabrechnung(
       titel,
       untertitel: `Einzelabrechnung für ${eigentuemer.name} — Fassung ${grund.fassung}`,
       vermerk: `Fassung ${grund.fassung}`,
+      drucktag,
       absender: grund.absender,
       empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
       anschreiben: grund.stammdaten.dokument.anschreibenJahresabrechnung,

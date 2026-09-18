@@ -173,7 +173,7 @@ test('der Wirtschaftsplan sieht aus wie festgelegt', (t) => {
   const teile = aufbau(anwendung)
 
   t.assert.fileSnapshot(
-    anwendung.wirtschaftsplanDokument(teile.marlene, 2027).html,
+    anwendung.wirtschaftsplanDokument(teile.marlene, 2027, '2026-09-18').html,
     join(import.meta.dirname, '..', 'schnappschuesse', 'wirtschaftsplan.html'),
     { serializers: [(wert: unknown) => String(wert)] },
   )

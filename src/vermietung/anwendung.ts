@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import { heute } from '../darstellung/format.ts'
 import * as dokumente from '../dokumente/betriebskostenabrechnung.ts'
 import type { Dokument } from '../dokumente/blatt.ts'
 import { dokumentangaben } from '../gemeinschaft/leseschnittstelle.ts'
@@ -182,9 +183,10 @@ export type VermietungAnwendung = {
    *
    * Es entsteht nur vollständig: fehlt der Heizkostenbetrag des
    * Nutzungszeitraums oder fehlen die Stammdaten, ist das ein `Eingabefehler`.
+   * Ohne `drucktag` (`JJJJ-MM-TT`) gilt heute; er gehört nicht zur Fassung (ADR-0013).
    * Am Bildschirm darf eine Abrechnung unfertig dastehen, in der Post nicht.
    */
-  betriebskostenabrechnungDokument(mietverhaeltnisId: number, jahr?: number): Dokument
+  betriebskostenabrechnungDokument(mietverhaeltnisId: number, jahr?: number, drucktag?: string): Dokument
 
   schliessen(): void
 }
@@ -221,10 +223,11 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>
       betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
-    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr) =>
+    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr, drucktag) =>
       dokumente.betriebskostenabrechnung(
         betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
         dokumentangaben(datenbank),
+        drucktag ?? heute(),
       ),
 
     schliessen: () => datenbank.close(),

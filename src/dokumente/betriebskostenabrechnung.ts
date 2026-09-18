@@ -34,6 +34,7 @@ import {
 export function betriebskostenabrechnung(
   abrechnung: Betriebskostenabrechnung,
   angaben: Dokumentangaben | null,
+  drucktag: string,
 ): Dokument {
   const erfasst = erfassteDokumentangaben(angaben)
   const heizkostenCent = erfassteHeizkosten(abrechnung)
@@ -54,6 +55,7 @@ export function betriebskostenabrechnung(
       // abgeschlossen, unterscheiden sich zwei Abrechnungen desselben Mieters
       // nur durch diesen Vermerk.
       vermerk: `Fassung ${abrechnung.fassung}`,
+      drucktag,
       absender: {
         name: einheit.eigentuemer.name,
         anschrift: einheit.eigentuemer.anschrift,

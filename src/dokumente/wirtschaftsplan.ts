@@ -32,6 +32,7 @@ export function wirtschaftsplan(
   plan: Wirtschaftsplan,
   stammdaten: GemeinschaftStammdaten | null,
   eigentuemerId: number,
+  drucktag: string,
 ): Dokument {
   const erfasst = erfassteStammdaten(stammdaten)
   if (plan.jahr === null) {
@@ -60,6 +61,7 @@ export function wirtschaftsplan(
     html: blatt({
       titel,
       untertitel: `Geplante Vorschüsse für ${eigentuemer.name} — Wirtschaftsperiode ${plan.jahr}`,
+      drucktag,
       absender: alsAbsender(erfasst),
       empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
       anschreiben: erfasst.dokument.anschreibenWirtschaftsplan,

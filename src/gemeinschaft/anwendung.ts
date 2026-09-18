@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { oeffneDatenbank } from '../datenbank/datenbank.ts'
+import { heute } from '../darstellung/format.ts'
 import * as dokumente from '../dokumente/jahresabrechnung.ts'
 import * as plandokumente from '../dokumente/wirtschaftsplan.ts'
 import type { Dokument } from '../dokumente/blatt.ts'
@@ -297,8 +298,11 @@ export type GemeinschaftAnwendung = {
    * Ohne Jahr die jüngste Periode, ohne Fassung die geltende. Eine offene
    * Periode und fehlende Stammdaten sind ein `Eingabefehler`: ein Dokument im
    * Umlauf trägt eine Fassungsnummer und einen Absender (ADR-0005).
+   *
+   * Alle drei Dokumente nehmen einen `drucktag` (`JJJJ-MM-TT`) entgegen, ohne
+   * ihn gilt heute. Er gehört nicht zur Fassung (ADR-0013).
    */
-  gesamtabrechnungDokument(jahr?: number, fassung?: number): Dokument
+  gesamtabrechnungDokument(jahr?: number, fassung?: number, drucktag?: string): Dokument
   /**
    * Die Einzelabrechnung eines Eigentümers als druckfertiges HTML — ohne die
    * Zahlen der anderen Eigentümer.
@@ -307,7 +311,12 @@ export type GemeinschaftAnwendung = {
    * bekommt ein Dokument mit einem Abschnitt je Einheit. Wem in dieser Fassung
    * keine gehört, für den gibt es keines — das ist ein `Eingabefehler`.
    */
-  einzelabrechnungDokument(eigentuemerId: number, jahr?: number, fassung?: number): Dokument
+  einzelabrechnungDokument(
+    eigentuemerId: number,
+    jahr?: number,
+    fassung?: number,
+    drucktag?: string,
+  ): Dokument
   /**
    * Der Wirtschaftsplan eines Eigentümers als druckfertiges HTML — die
    * geplanten Kosten der Gemeinschaft und der Vorschuss, der auf seine
@@ -318,7 +327,7 @@ export type GemeinschaftAnwendung = {
    * Stammdaten sind ein `Eingabefehler`, und wem keine Einheit gehört, für den
    * gibt es keinen Plan.
    */
-  wirtschaftsplanDokument(eigentuemerId: number, jahr?: number): Dokument
+  wirtschaftsplanDokument(eigentuemerId: number, jahr?: number, drucktag?: string): Dokument
 
   schliessen(): void
 }
@@ -381,22 +390,25 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 
-    gesamtabrechnungDokument: (jahr, fassung) =>
+    gesamtabrechnungDokument: (jahr, fassung, drucktag) =>
       dokumente.gesamtabrechnung(
         jahresabrechnung.abrechnung(datenbank, jahr, fassung),
         stammdaten.lesen(datenbank),
+        drucktag ?? heute(),
       ),
-    einzelabrechnungDokument: (eigentuemerId, jahr, fassung) =>
+    einzelabrechnungDokument: (eigentuemerId, jahr, fassung, drucktag) =>
       dokumente.einzelabrechnung(
         jahresabrechnung.abrechnung(datenbank, jahr, fassung),
         stammdaten.lesen(datenbank),
         eigentuemerId,
+        drucktag ?? heute(),
       ),
-    wirtschaftsplanDokument: (eigentuemerId, jahr) =>
+    wirtschaftsplanDokument: (eigentuemerId, jahr, drucktag) =>
       plandokumente.wirtschaftsplan(
         wirtschaftsplan.plan(datenbank, jahr),
         stammdaten.lesen(datenbank),
         eigentuemerId,
+        drucktag ?? heute(),
       ),
 
     schliessen: () => datenbank.close(),

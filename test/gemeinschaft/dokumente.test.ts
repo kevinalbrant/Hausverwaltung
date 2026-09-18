@@ -213,7 +213,7 @@ test('die Gesamtabrechnung sieht aus wie festgelegt', (t) => {
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   t.assert.fileSnapshot(
-    anwendung.gesamtabrechnungDokument(2026).html,
+    anwendung.gesamtabrechnungDokument(2026, undefined, '2026-09-18').html,
     schnappschuss('gesamtabrechnung'),
     alsHtml,
   )
@@ -225,8 +225,34 @@ test('die Einzelabrechnung sieht aus wie festgelegt', (t) => {
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   t.assert.fileSnapshot(
-    anwendung.einzelabrechnungDokument(teile.vera, 2026).html,
+    anwendung.einzelabrechnungDokument(teile.vera, 2026, undefined, '2026-09-18').html,
     schnappschuss('einzelabrechnung'),
     alsHtml,
   )
+})
+
+test('jedes Dokument der Gemeinschaft trägt Ort und Drucktag ausgeschrieben', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  for (const dokument of [
+    anwendung.gesamtabrechnungDokument(2026, undefined, '2026-09-08'),
+    anwendung.einzelabrechnungDokument(teile.vera, 2026, undefined, '2026-09-08'),
+    anwendung.wirtschaftsplanDokument(teile.vera, 2026, '2026-09-08'),
+  ]) {
+    assert.match(dokument.html, /<p class="drucktag">Hannover, 8\. September 2026<\/p>/)
+  }
+})
+
+test('ohne Drucktag gilt heute, und ohne Ort steht der Tag allein', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  anwendung.stammdatenPflegen({
+    ...beispielStammdaten,
+    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: '' },
+  })
+
+  const html = anwendung.wirtschaftsplanDokument(teile.vera, 2026).html
+  assert.match(html, /<p class="drucktag">\d{1,2}\. [A-Zä]\p{L}+ \d{4}<\/p>/u)
 })

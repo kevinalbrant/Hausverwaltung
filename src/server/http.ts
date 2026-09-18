@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
+import { heute } from '../darstellung/format.ts'
 import { alsPdf } from '../dokumente/druck.ts'
 import {
   Eingabefehler,
@@ -440,7 +441,7 @@ async function beantworteApi(
   if (bereich === 'dokumente' && methode === 'GET' && kennung === 'gesamtabrechnung' && rest === undefined) {
     await sendePdf(
       antwort,
-      anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), zahl(adresse, 'fassung')),
+      anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), zahl(adresse, 'fassung'), heute()),
     )
     return
   }
@@ -454,6 +455,7 @@ async function beantworteApi(
         Number(rest),
         zahl(adresse, 'jahr'),
         zahl(adresse, 'fassung'),
+        heute(),
       ),
     )
     return
@@ -463,7 +465,7 @@ async function beantworteApi(
   // Ohne Fassungsangabe: ein Plan entsteht aus der Periode, nicht aus einem
   // abgeschlossenen Stand.
   if (bereich === 'dokumente' && methode === 'GET' && kennung === 'wirtschaftsplan' && rest !== undefined) {
-    await sendePdf(antwort, anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr')))
+    await sendePdf(antwort, anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr'), heute()))
     return
   }
 
@@ -478,7 +480,7 @@ async function beantworteApi(
   ) {
     await sendePdf(
       antwort,
-      vermietung.betriebskostenabrechnungDokument(Number(rest), zahl(adresse, 'jahr')),
+      vermietung.betriebskostenabrechnungDokument(Number(rest), zahl(adresse, 'jahr'), heute()),
     )
     return
   }

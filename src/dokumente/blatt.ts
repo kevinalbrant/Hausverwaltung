@@ -12,6 +12,7 @@
  * „Kupfer & Kupfer" heißt, ist ein Name und kein Markup.
  */
 
+import { alsDrucktag } from '../darstellung/format.ts'
 import {
   Eingabefehler,
   type Anschrift,
@@ -204,13 +205,15 @@ export function blatt(eigenschaften: {
   readonly titel: string
   readonly untertitel: string
   readonly vermerk?: string
+  /** Der Tag des Drucks, `JJJJ-MM-TT`. Er kommt von außen: das Blatt liest keine Uhr. */
+  readonly drucktag: string
   readonly absender: Absender
   readonly empfaenger?: Empfaenger
   readonly anschreiben?: string
   readonly fusszeile: string
   readonly abschnitte: readonly string[]
 }): string {
-  const { titel, untertitel, vermerk, absender, empfaenger, anschreiben, fusszeile } = eigenschaften
+  const { titel, untertitel, vermerk, drucktag, absender, empfaenger, anschreiben, fusszeile } = eigenschaften
 
   /**
    * Ein Anschriftenblock. Postleitzahl und Ort stehen in einer Zeile, wie auf
@@ -246,6 +249,11 @@ ${stil}
     }
   </div>${vermerk === undefined ? '' : `\n  <p class="fassungsvermerk">${text(vermerk)}</p>`}
 </header>
+<p class="drucktag">${text(
+    absender.anschrift.ort.trim() === ''
+      ? alsDrucktag(drucktag)
+      : `${absender.anschrift.ort.trim()}, ${alsDrucktag(drucktag)}`,
+  )}</p>
 
 ${
   empfaenger === undefined
@@ -349,8 +357,13 @@ body {
   white-space: nowrap;
 }
 
+.drucktag {
+  margin: 3mm 0 0;
+  text-align: right;
+}
+
 .empfaenger {
-  margin: 9mm 0 0;
+  margin: 6mm 0 0;
   font-style: normal;
 }
 
