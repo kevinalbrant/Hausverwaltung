@@ -590,6 +590,13 @@ export type Planvorschuss = {
  */
 export type Rueckstandszeile = {
   readonly eigentuemer: Eigentuemer
+  /**
+   * Ob ihm zum Ende der gezeigten Periode überhaupt eine Einheit gehört —
+   * unabhängig davon, was sein geplanter Vorschuss beträgt. Ein geplanter
+   * Vorschuss von 0 Cent kann auch heißen, dass der Wirtschaftsplan der
+   * Periode noch nicht befüllt wurde.
+   */
+  readonly hatEinheit: boolean
   /** Was seine Einheiten nach dem Plan zusammen aufzubringen haben. */
   readonly geplantCent: number
   /**

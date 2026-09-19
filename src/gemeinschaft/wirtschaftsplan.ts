@@ -176,11 +176,10 @@ function rueckstaende(
   jeEigentuemer: readonly Vorschusszeile[],
 ): readonly Rueckstandszeile[] {
   return jeEigentuemer.map((zeile) => {
-    const geplantCent = summe(
-      jeEinheit
-        .filter((eintrag) => eintrag.einheit.eigentuemer.id === zeile.eigentuemer.id)
-        .map((eintrag) => eintrag.vorschussCent),
+    const eigeneEinheiten = jeEinheit.filter(
+      (eintrag) => eintrag.einheit.eigentuemer.id === zeile.eigentuemer.id,
     )
+    const geplantCent = summe(eigeneEinheiten.map((eintrag) => eintrag.vorschussCent))
     const gezahltCent = summe(
       zeile.vorschuesse
         .map((vorschuss) => vorschuss.betragCent)
@@ -189,6 +188,7 @@ function rueckstaende(
 
     return {
       eigentuemer: zeile.eigentuemer,
+      hatEinheit: eigeneEinheiten.length > 0,
       geplantCent,
       gezahltCent,
       // Gezahlt minus geplant: negativ heißt Rückstand — dasselbe Vorzeichen

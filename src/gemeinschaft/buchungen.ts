@@ -210,8 +210,11 @@ function pruefeBuchung(datenbank: DatabaseSync, eingabe: BuchungEingabe): Bankko
     ['betragCent', eingabe?.betragCent, 'ganzzahl'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
     ['kostenartId', eingabe?.kostenartId, 'ganzzahlAbNull'],
-    ['text', eingabe?.text, 'text'],
+    ['text', eingabe?.text, 'name'],
   ])
+  if (eingabe.betragCent === 0) {
+    throw new Eingabefehler('Buchung: der Betrag darf nicht 0,00 € betragen.')
+  }
   pruefeGeldbewegungstag('Buchung', eingabe.datum)
   pruefeJaNeinFallsAngegeben('Buchung', 'umlagerelevant', eingabe.umlagerelevant)
 

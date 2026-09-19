@@ -297,7 +297,7 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
             <tr key={zeile.eigentuemer.id}>
               <td>
                 {zeile.eigentuemer.name}
-                {zeile.geplantCent === 0 && zeile.gezahltCent !== 0 && (
+                {!zeile.hatEinheit && zeile.gezahltCent !== 0 && (
                   <span className="nebenbei">
                     Ihm gehört keine Einheit — dieser Zahlung steht kein Plan gegenüber.
                   </span>

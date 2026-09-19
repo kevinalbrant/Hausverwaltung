@@ -314,6 +314,38 @@ test('Beträge und Daten, die keine sind, werden abgewiesen', () => {
   assert.deepEqual(anwendung.buchungsuebersicht().buchungen, [])
 })
 
+test('ein leerer Text oder ein Betrag von 0,00 € wird beim Erfassen und Ändern abgewiesen', () => {
+  const anwendung = frischeAnwendung()
+  const { bewirtschaftung, hausreinigung } = aufbau(anwendung)
+  const gemeinsam = { bankkontoId: bewirtschaftung, kostenartId: hausreinigung }
+
+  assert.throws(
+    () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, text: '' })),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.throws(
+    () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, text: '   ' })),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.throws(
+    () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, betragCent: 0 })),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  // Ein negativer Betrag (ein Abfluss) bleibt zulässig — die Berichtigung
+  // schränkt nur die Null ein.
+  const id = anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, betragCent: -500 }))
+
+  assert.throws(
+    () => anwendung.buchungAendern(id, beispielbuchung({ ...gemeinsam, text: '' })),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.throws(
+    () => anwendung.buchungAendern(id, beispielbuchung({ ...gemeinsam, betragCent: 0 })),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
 test('Bankkonten und Buchungen überstehen einen Neustart der Anwendung', () => {
   const datei = frischeDatenbankdatei()
 

@@ -68,6 +68,40 @@ test('unvollständige Stammdaten werden abgewiesen, statt halb gespeichert zu we
   assert.equal(anwendung.stammdaten(), null)
 })
 
+test('eine offensichtlich falsche IBAN wird abgewiesen', () => {
+  const anwendung = frischeAnwendung()
+
+  for (const iban of [
+    'DE02500105', // zu kurz
+    '5001051701370750301', // kein Ländercode
+    '12345678901234567890', // nur Ziffern
+  ]) {
+    assert.throws(
+      () =>
+        anwendung.stammdatenPflegen({
+          ...beispielStammdaten,
+          bankverbindung: { ...beispielStammdaten.bankverbindung, iban },
+        }),
+      (fehler: unknown) => fehler instanceof Eingabefehler,
+      `angenommen, obwohl unbrauchbar: ${iban}`,
+    )
+  }
+  assert.equal(anwendung.stammdaten(), null)
+})
+
+test('eine formal gültige IBAN wird mit und ohne Gruppierungs-Leerzeichen angenommen', () => {
+  const anwendung = frischeAnwendung()
+
+  anwendung.stammdatenPflegen({
+    ...beispielStammdaten,
+    bankverbindung: { ...beispielStammdaten.bankverbindung, iban: 'DE02 5001 0517 0137 0750 30' },
+  })
+
+  // Gespeichert wird der Wert unverändert, so wie eingegeben — die Prüfung
+  // normalisiert nichts.
+  assert.equal(anwendung.stammdaten()?.bankverbindung.iban, 'DE02 5001 0517 0137 0750 30')
+})
+
 test('die Stammdaten überstehen einen Neustart der Anwendung', () => {
   const datei = frischeDatenbankdatei()
 

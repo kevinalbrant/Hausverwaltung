@@ -284,6 +284,75 @@ test('ein Eigentümer ohne Einheit fällt mit seiner Zahlung auf', () => {
   )
 })
 
+test('ein noch nicht befüllter Wirtschaftsplan behauptet nicht fälschlich „keine Einheit"', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+
+  // Kein wirtschaftsplanFestlegen: geplante Kosten sind 0 € für alle
+  // Kostenarten, damit auch der geplante Vorschuss jedes Eigentümers 0 Cent
+  // beträgt — obwohl beide eine Einheit besitzen.
+  anwendung.vorschussErfassen({
+    datum: '2027-01-05',
+    betragCent: 10000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+
+  assert.equal(zeile(anwendung, 2027, teile.vera).hatEinheit, true)
+  assert.equal(zeile(anwendung, 2027, teile.marlene).hatEinheit, true)
+})
+
+test('ein Eigentümer ohne Einheit trägt hatEinheit: false', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const ohneEinheit = anwendung.eigentuemerAnlegen({
+    name: 'Jonas Wittkopp',
+    anschrift: { strasse: 'Wiesenweg 21', plz: '30974', ort: 'Wennigsen' },
+  })
+
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 100000 },
+  ])
+  anwendung.vorschussErfassen({
+    datum: '2027-01-05',
+    betragCent: 5000,
+    eigentuemerId: ohneEinheit,
+    bankkontoId: teile.giro,
+  })
+
+  assert.equal(zeile(anwendung, 2027, ohneEinheit).hatEinheit, false)
+})
+
+test('wer seine Einheit im Lauf der Periode verkauft, trägt für diese Periode hatEinheit: false', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const kaeufer = anwendung.eigentuemerAnlegen({
+    name: 'Jonas Wittkopp',
+    anschrift: { strasse: 'Wiesenweg 21', plz: '30974', ort: 'Wennigsen' },
+  })
+
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 100000 },
+  ])
+  anwendung.vorschussErfassen({
+    datum: '2027-01-05',
+    betragCent: 10000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+  anwendung.eigentuemerwechselErfassen({
+    einheitId: teile.wohnung1,
+    eigentuemerId: kaeufer,
+    ab: '2027-07-01',
+  })
+
+  // Zum Ende der Periode gehört wohnung1 dem Käufer — der Plan der Periode
+  // gehört ihm, nicht mehr Vera, die vor dem Verkauf gezahlt hat.
+  const vera = zeile(anwendung, 2027, teile.vera)
+  assert.equal(vera.hatEinheit, false)
+  assert.equal(vera.gezahltCent, 10000)
+})
+
 test('der Plan gilt für seine Periode und keine andere', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)

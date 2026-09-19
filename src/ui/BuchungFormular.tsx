@@ -55,7 +55,12 @@ export function BuchungFormular(eigenschaften: {
     gewaehltesBankkonto !== undefined && vorbelegungUmlagerelevanz(gewaehltesBankkonto.zweck)
   const umlagerelevant = eigeneAngabe ?? vorbelegt
 
-  const vollstaendig = betragCent !== null && datum !== '' && gewaehltesBankkonto !== undefined
+  const vollstaendig =
+    betragCent !== null &&
+    betragCent !== 0 &&
+    datum !== '' &&
+    gewaehltesBankkonto !== undefined &&
+    text.trim() !== ''
 
   return (
     <form
