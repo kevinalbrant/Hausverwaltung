@@ -9,7 +9,7 @@ import type {
   Umbuchung,
   UmbuchungEingabe,
 } from '../gemeinschaft/anwendung.ts'
-import { alsEuro, alsTag } from './anzeige.ts'
+import { alsEuro, alsTag, betragsklasse } from './anzeige.ts'
 import { sendeAnfrage, type Buchungsantwort } from './api.ts'
 import { BankkontoFormular, zweckwort } from './BankkontoFormular.tsx'
 import { BuchungFormular } from './BuchungFormular.tsx'
@@ -377,7 +377,9 @@ function Kontostaende(eigenschaften: {
             <tr key={bankkonto.id}>
               <td>{bankkonto.bezeichnung}</td>
               <td>{zweckwort(bankkonto.zweck)}</td>
-              <td className="zahl">{alsEuro(bankkonto.standCent)}</td>
+              <td className={`zahl ${betragsklasse(bankkonto.standCent)}`}>
+                {alsEuro(bankkonto.standCent)}
+              </td>
               <td>
                 <button
                   type="button"

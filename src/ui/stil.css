@@ -393,6 +393,17 @@ td.leer {
   font-weight: 500;
 }
 
+/*
+ * Rückstand, Nachzahlung, ein überzogenes Konto: derselbe Ton wie die
+ * Abweichung, aber ohne deren Fläche — die Zahl steht in einer Tabellenzeile,
+ * nicht für sich allein. Das Wort daneben (Rückstand/Nachzahlung) trägt die
+ * Aussage bereits; die Farbe macht sie beim Überfliegen der Spalte auffindbar.
+ */
+.betrag-achtung {
+  color: var(--warnung);
+  font-weight: 600;
+}
+
 /* ---------- Fenster ---------- */
 
 dialog {

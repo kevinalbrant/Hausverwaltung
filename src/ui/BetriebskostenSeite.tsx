@@ -6,7 +6,14 @@ import type {
   Vorauszahlungsangabe,
   Vorauszahlungsart,
 } from '../vermietung/anwendung.ts'
-import { alsAbrechnungsspitze, alsEuro, alsTag, alsZeitanteil, schluesselwort } from './anzeige.ts'
+import {
+  alsAbrechnungsspitze,
+  alsEuro,
+  alsTag,
+  alsZeitanteil,
+  betragsklasse,
+  schluesselwort,
+} from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Betriebskostenantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Zahlenfeld } from './Feld.tsx'
@@ -254,7 +261,9 @@ function Abrechnungskarte(eigenschaften: {
           </tr>
           <tr>
             <td colSpan={3}>Saldo</td>
-            <td className="zahl">{alsAbrechnungsspitze(abrechnung.saldoCent)}</td>
+            <td className={`zahl ${betragsklasse(abrechnung.saldoCent)}`}>
+              {alsAbrechnungsspitze(abrechnung.saldoCent)}
+            </td>
           </tr>
         </tfoot>
       </table>

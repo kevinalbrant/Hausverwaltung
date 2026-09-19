@@ -4,6 +4,7 @@ import type { Wirtschaftsplan } from '../gemeinschaft/anwendung.ts'
 import {
   alsEuro,
   alsRueckstand,
+  betragsklasse,
   postenschluessel,
   schluesselwort,
   summe,
@@ -305,7 +306,9 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
               </td>
               <td className="zahl">{alsEuro(zeile.geplantCent)}</td>
               <td className="zahl">{alsEuro(zeile.gezahltCent)}</td>
-              <td className="zahl">{alsRueckstand(zeile.differenzCent)}</td>
+              <td className={`zahl ${betragsklasse(zeile.differenzCent)}`}>
+                {alsRueckstand(zeile.differenzCent)}
+              </td>
             </tr>
           ))}
           {jeEigentuemer.length === 0 && (
@@ -326,7 +329,7 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
               <td className="zahl">
                 {alsEuro(summe(jeEigentuemer.map((zeile) => zeile.gezahltCent)))}
               </td>
-              <td className="zahl">
+              <td className={`zahl ${betragsklasse(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}`}>
                 {alsRueckstand(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}
               </td>
             </tr>

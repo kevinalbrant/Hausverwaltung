@@ -12,6 +12,7 @@ import {
   alsGewicht,
   alsTag,
   alsZeitpunkt,
+  betragsklasse,
   postenschluessel,
   schluesselwort,
   summe,
@@ -573,7 +574,9 @@ function Einzelabrechnungen(eigenschaften: {
                 </td>
                 <td className="zahl">{alsEuro(eintrag.kostenCent)}</td>
                 <td className="zahl">{alsEuro(eintrag.vorschuesseCent)}</td>
-                <td className="zahl">{alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent)}</td>
+                <td className={`zahl ${betragsklasse(eintrag.abrechnungsspitzeCent)}`}>
+                  {alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -582,7 +585,9 @@ function Einzelabrechnungen(eigenschaften: {
               <td>Summe</td>
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.kostenCent))}</td>
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.vorschuesseCent))}</td>
-              <td className="zahl">
+              <td
+                className={`zahl ${betragsklasse(spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent))}`}
+              >
                 {alsAbrechnungsspitze(
                   spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent),
                 )}

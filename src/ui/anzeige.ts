@@ -24,6 +24,16 @@ export {
 const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 
 /**
+ * Ob ein Betrag Aufmerksamkeit verlangt (Rückstand, Nachzahlung, ein
+ * überzogenes Konto) — die CSS-Klasse verstärkt nur, was das Wort daneben
+ * (alsRueckstand, alsAbrechnungsspitze) schon sagt, sie trägt die Aussage
+ * nicht allein.
+ */
+export function betragsklasse(betragCent: number): string {
+  return betragCent < 0 ? 'betrag-achtung' : ''
+}
+
+/**
  * Ein Zeitpunkt nach ISO 8601 in der Schreibweise und der Zeitzone des
  * Rechners. Anders als ein Buchungsdatum ist er ein Ereignis in der Zeit und
  * kein Tag im Kalender: wann abgeschlossen wurde, ist die Auskunft, die eine
