@@ -172,6 +172,23 @@ form + .karte {
   margin-top: 1.25rem;
 }
 
+/*
+ * Eine Tabelle trägt ihren Randabstand über die Zellenpolster (1rem); Text,
+ * Liste oder Knopfreihe direkt in der Karte haben kein solches Polster und
+ * lägen sonst am Kartenrand an — links wie unten.
+ */
+.karte > p,
+.karte > ul,
+.karte > .knopfreihe {
+  margin-inline: 1rem;
+}
+
+.karte > p:last-child,
+.karte > ul:last-child,
+.karte > .knopfreihe:last-child {
+  margin-bottom: 1rem;
+}
+
 /* ---------- Tabellen ---------- */
 
 table {
