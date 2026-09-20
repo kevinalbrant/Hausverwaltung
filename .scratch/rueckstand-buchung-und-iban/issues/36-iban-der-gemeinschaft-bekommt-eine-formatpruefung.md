@@ -18,14 +18,25 @@ keine neue Anzeige — ein `Eingabefehler` erscheint dort schon heute über den 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Eine zu kurze IBAN wird beim Speichern der Stammdaten mit einem `Eingabefehler` abgewiesen.
-- [ ] Eine IBAN ohne (oder mit ungültigem) Ländercode wird abgewiesen.
-- [ ] Eine IBAN, die nur aus Ziffern besteht, wird abgewiesen.
-- [ ] Eine formal gültige IBAN ohne Gruppierungs-Leerzeichen wird angenommen.
-- [ ] Dieselbe IBAN mit Gruppierungs-Leerzeichen (wie auf einem Kontoauszug gedruckt) wird ebenso
+- [x] Eine zu kurze IBAN wird beim Speichern der Stammdaten mit einem `Eingabefehler` abgewiesen.
+- [x] Eine IBAN ohne (oder mit ungültigem) Ländercode wird abgewiesen.
+- [x] Eine IBAN, die nur aus Ziffern besteht, wird abgewiesen.
+- [x] Eine formal gültige IBAN ohne Gruppierungs-Leerzeichen wird angenommen.
+- [x] Dieselbe IBAN mit Gruppierungs-Leerzeichen (wie auf einem Kontoauszug gedruckt) wird ebenso
       angenommen und unverändert (mit den Leerzeichen) gespeichert.
-- [ ] Im Gemeinschaft-Formular erscheint bei einer abgewiesenen IBAN die Fehlermeldung über den
+- [x] Im Gemeinschaft-Formular erscheint bei einer abgewiesenen IBAN die Fehlermeldung über den
       vorhandenen `hinweis`-Mechanismus, ohne dass eine neue Anzeigekomponente entsteht.
-- [ ] Bestehende Tests von `stammdaten.ts` laufen unverändert durch.
+- [x] Bestehende Tests von `stammdaten.ts` laufen unverändert durch.
+
+## Comments
+
+Bei einer QA-Sitzung (2026-09-20) im Browser gegengetestet und als bereits vollständig umgesetzt
+vorgefunden: `pruefeIban` in `stammdaten.ts` prüft genau die beschriebene Grundform, alle
+Testfälle existieren in `stammdaten.test.ts`, die volle Testsuite (305 Tests) läuft grün. Das
+Formular zeigt die Ablehnung tatsächlich über den bestehenden `hinweis`-Mechanismus. Status nur
+nachgezogen — daraus ist inzwischen außerdem
+`docs/adr/0015-feldfehler-werden-clientseitig-verdoppelt-nicht-durchgereicht.md` sowie das Spec
+`.scratch/sichtbare-feldfehler/` entstanden (u. a. Ticket 05 dort: dieselbe IBAN-Prüfung soll
+zusätzlich clientseitig schon beim Verlassen des Feldes laufen, nicht erst beim Speichern).

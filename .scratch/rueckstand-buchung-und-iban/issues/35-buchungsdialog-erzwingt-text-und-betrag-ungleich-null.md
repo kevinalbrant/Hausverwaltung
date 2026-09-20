@@ -19,14 +19,25 @@ Nullausschluss), sind aber kein gemeldeter Befund und werden hier nicht mit beho
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Eine Buchung mit leerem Text (auch nur Leerzeichen) wird beim Erfassen mit einem
+- [x] Eine Buchung mit leerem Text (auch nur Leerzeichen) wird beim Erfassen mit einem
       `Eingabefehler` abgewiesen.
-- [ ] Eine Buchung mit `betragCent: 0` wird beim Erfassen mit einem `Eingabefehler` abgewiesen.
-- [ ] Dieselben beiden Abweisungen gelten beim Ändern einer bestehenden Buchung.
-- [ ] Eine Buchung mit negativem Betrag (Abfluss) bleibt weiterhin zulässig — Gegenprobe, dass die
+- [x] Eine Buchung mit `betragCent: 0` wird beim Erfassen mit einem `Eingabefehler` abgewiesen.
+- [x] Dieselben beiden Abweisungen gelten beim Ändern einer bestehenden Buchung.
+- [x] Eine Buchung mit negativem Betrag (Abfluss) bleibt weiterhin zulässig — Gegenprobe, dass die
       vorhandene Regel nicht mit verschärft wurde.
-- [ ] Im Dialog „Neue Buchung" ist der „Speichern"-Knopf gesperrt, solange der Text leer ist oder
+- [x] Im Dialog „Neue Buchung" ist der „Speichern"-Knopf gesperrt, solange der Text leer ist oder
       der Betrag 0 beträgt, und entsperrt sich, sobald beides erfüllt ist.
-- [ ] Bestehende Tests von `buchungen.ts` laufen unverändert durch.
+- [x] Bestehende Tests von `buchungen.ts` laufen unverändert durch.
+
+## Comments
+
+Bei der Prüfung durch eine spätere QA-Sitzung (2026-09-20) als bereits vollständig umgesetzt
+vorgefunden: `pruefeBuchung` prüft `text` als Feldart `'name'` und weist `betragCent === 0` mit
+einem eigenen `Eingabefehler` ab; `BuchungFormular.tsx`s `vollstaendig` verlangt
+`text.trim() !== ''` und `betragCent !== 0`. Beide Serverfälle sind in `buchungen.test.ts` für
+`erfassen` und `aendern` getestet, die volle Testsuite (305 Tests) läuft grün. Status nur
+nachgezogen. (Die im Ticket bewusst offengelassene Lücke bei Umbuchungen bleibt unverändert:
+deren Text ist serverseitig weiterhin Feldart `'text'`, also frei — kein gemeldeter Befund, hier
+weiterhin nicht behoben.)

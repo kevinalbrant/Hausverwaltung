@@ -15,14 +15,21 @@ zeile.gezahltCent !== 0`. Der Anzeigetext selbst bleibt unverändert.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Zwei Eigentümer mit je einer Einheit, geplante Kosten der Periode 0 € für alle Kostenarten,
+- [x] Zwei Eigentümer mit je einer Einheit, geplante Kosten der Periode 0 € für alle Kostenarten,
       mindestens eine erfasste Zahlung von einem der beiden: kein Hinweis erscheint bei keinem der
       beiden, `hatEinheit` ist für beide `true`.
-- [ ] Ein Eigentümer, der zum Ende der Periode keine Einheit besitzt (auch nie eine besessen hat),
+- [x] Ein Eigentümer, der zum Ende der Periode keine Einheit besitzt (auch nie eine besessen hat),
       mit einer erfassten Zahlung: der Hinweis erscheint weiterhin, `hatEinheit` ist `false`.
-- [ ] Ein Eigentümer, der seine Einheit im Lauf der Periode verkauft und vor dem Verkauf gezahlt
+- [x] Ein Eigentümer, der seine Einheit im Lauf der Periode verkauft und vor dem Verkauf gezahlt
       hat: für diese Periode ist `hatEinheit` `false` (er kommt in `jeEinheit` der Periode nicht
       mehr vor) und der Hinweis erscheint — der Plan der Periode gehört dem neuen Eigentümer.
-- [ ] Bestehende Tests von `wirtschaftsplan.ts` laufen unverändert durch.
+- [x] Bestehende Tests von `wirtschaftsplan.ts` laufen unverändert durch.
+
+## Comments
+
+Bei der Prüfung durch eine spätere QA-Sitzung (2026-09-20) als bereits vollständig umgesetzt
+vorgefunden: `hatEinheit` existiert in `wirtschaftsplan.ts`, die Oberfläche prüft
+`!zeile.hatEinheit && zeile.gezahltCent !== 0`, alle drei Szenarien haben dedizierte Tests in
+`wirtschaftsplan.test.ts`, die volle Testsuite (305 Tests) läuft grün. Status nur nachgezogen.
