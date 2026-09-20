@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Einheit } from '../gemeinschaft/anwendung.ts'
 import type { Mietverhaeltnis, MietverhaeltnisEingabe } from '../vermietung/anwendung.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
 /**
@@ -60,6 +61,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
    * Fassungen davon liefen irgendwann auseinander.
    */
   const eingabe: MietverhaeltnisEingabe | null =
+    !istGueltigerPflichtname(name) ||
     personenzahl === null ||
     betriebskosten === null ||
     heizkosten === null ||
@@ -104,6 +106,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
           beschriftung="Name des Mieters"
           wert={name}
           aendern={setName}
+          art="name"
           platzhalter="z. B. Clara Mieterin"
         />
         <Feld

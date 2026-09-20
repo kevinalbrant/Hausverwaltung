@@ -443,6 +443,15 @@ dialog::backdrop {
   overflow-y: auto;
 }
 
+/*
+ * Der Hinweis eines Fensters steht zwischen Titel und Formular, statt im
+ * scrollenden Bereich — sonst bliebe eine Ablehnung in einem langen Fenster
+ * ohne Scrollen unbemerkt (siehe .scratch/sichtbare-feldfehler).
+ */
+dialog > .abweichung {
+  margin: 1rem 1.25rem 0;
+}
+
 /* Im Fenster trägt der Kopf den Titel — das Formular beginnt ohne Abstand. */
 .dialoginhalt form {
   margin-top: 0;

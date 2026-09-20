@@ -52,8 +52,33 @@ export function pruefeJaNeinFallsAngegeben(
   pruefeForm(was, [[feld, wert, 'jaNein']])
 }
 
+/**
+ * Ob ein Pflichtname taugt: ein Gegenstand ist benannt, sobald nach dem
+ * Beschneiden Zeichen übrig bleiben. Server und Oberfläche rufen dieselbe
+ * Funktion auf, damit ein am Feld schon abgelehnter Name nicht doch noch
+ * serverseitig durchkäme — oder umgekehrt.
+ */
+export function istGueltigerPflichtname(wert: unknown): boolean {
+  return typeof wert === 'string' && wert.trim() !== ''
+}
+
+/**
+ * Die Grundform einer IBAN: zwei Buchstaben Ländercode, zwei Ziffern
+ * Prüfsumme, gefolgt von 11 bis 30 alphanumerischen Zeichen (Gesamtlänge 15
+ * bis 34). Keine Mod-97-Prüfsumme — eine formal gültige, aber falsche IBAN
+ * bleibt bewusst unentdeckt.
+ *
+ * Leerzeichen werden nur für die Prüfung entfernt — eine wie auf dem
+ * Kontoauszug gruppierte Eingabe gilt damit nicht als Fehler.
+ */
+const IBAN_GRUNDFORM = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/
+
+export function istGueltigeIbanGrundform(iban: string): boolean {
+  return IBAN_GRUNDFORM.test(iban.replace(/\s/g, ''))
+}
+
 function istForm(wert: unknown, art: Feldart): boolean {
-  if (art === 'name') return typeof wert === 'string' && wert.trim() !== ''
+  if (art === 'name') return istGueltigerPflichtname(wert)
   if (art === 'text') return typeof wert === 'string'
   if (art === 'jaNein') return typeof wert === 'boolean'
   if (art === 'datum') return istDatum(wert)

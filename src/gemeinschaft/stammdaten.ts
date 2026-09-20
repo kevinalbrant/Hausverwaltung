@@ -1,23 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { Eingabefehler, pruefeForm, type GemeinschaftStammdaten } from './begriffe.ts'
+import { Eingabefehler, istGueltigeIbanGrundform, pruefeForm, type GemeinschaftStammdaten } from './begriffe.ts'
 
-/**
- * Die Grundform einer IBAN: zwei Buchstaben Ländercode, zwei Ziffern
- * Prüfsumme, gefolgt von 11 bis 30 alphanumerischen Zeichen (Gesamtlänge 15
- * bis 34). Keine Mod-97-Prüfsumme — eine formal gültige, aber falsche IBAN
- * bleibt bewusst unentdeckt.
- */
-const IBAN_GRUNDFORM = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/
-
-/**
- * Weist eine IBAN ab, deren Grundform offensichtlich nicht stimmt. Leerzeichen
- * werden nur für die Prüfung entfernt — eine wie auf dem Kontoauszug
- * gruppierte Eingabe gilt damit nicht als Fehler, gespeichert wird sie
- * unverändert.
- */
+/** Weist eine IBAN ab, deren Grundform offensichtlich nicht stimmt. */
 function pruefeIban(iban: string): void {
-  if (!IBAN_GRUNDFORM.test(iban.replace(/\s/g, ''))) {
+  if (!istGueltigeIbanGrundform(iban)) {
     throw new Eingabefehler('Stammdaten der Gemeinschaft: unbrauchbare Angabe in bankverbindung.iban')
   }
 }

@@ -11,13 +11,13 @@ ansteht — der Ladehinweis selbst bleibt unauffällig grau.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Auf jeder betroffenen Übersichtsseite führt eine fehlgeschlagene Aktion außerhalb eines
+- [x] Auf jeder betroffenen Übersichtsseite führt eine fehlgeschlagene Aktion außerhalb eines
       Bearbeitungsfensters (z. B. das Löschen einer noch referenzierten Kostenart) zu einer
       farblich hervorgehobenen Meldung, nicht mehr zu grauem Fließtext.
-- [ ] Im Gemeinschaft-Formular führt eine abgelehnte Eingabe (z. B. eine ungültige IBAN) zu einer
+- [x] Im Gemeinschaft-Formular führt eine abgelehnte Eingabe (z. B. eine ungültige IBAN) zu einer
       farblich hervorgehobenen Meldung am Ende des Formulars.
-- [ ] Der Ladehinweis „Wird geladen …" bleibt auf jeder betroffenen Seite weiterhin unauffällig
+- [x] Der Ladehinweis „Wird geladen …" bleibt auf jeder betroffenen Seite weiterhin unauffällig
       grau, auch dort, wo er dieselbe Textzeile wie eine echte Fehlermeldung teilt.
-- [ ] Keine bestehende Funktionalität der betroffenen Seiten ändert sich sonst.
+- [x] Keine bestehende Funktionalität der betroffenen Seiten ändert sich sonst.

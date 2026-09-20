@@ -14,6 +14,7 @@
  */
 export {
   Eingabefehler,
+  istGueltigeIbanGrundform,
   pruefeForm,
   pruefeJaNeinFallsAngegeben,
 } from '../eingaben/pruefung.ts'

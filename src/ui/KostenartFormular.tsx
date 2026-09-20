@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Katalogeintrag, Kostenart, KostenartEingabe } from '../gemeinschaft/anwendung.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
 
 const freiBenannt = 'frei'
@@ -71,6 +72,7 @@ export function KostenartFormular(eigenschaften: {
           beschriftung="Bezeichnung"
           wert={bezeichnung}
           aendern={setBezeichnung}
+          art="name"
           platzhalter="z. B. Verwaltungskosten"
         />
 
@@ -93,7 +95,7 @@ export function KostenartFormular(eigenschaften: {
       </fieldset>
 
       <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt">
+        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung)}>
           Speichern
         </button>
         <button type="button" onClick={eigenschaften.abbrechen}>

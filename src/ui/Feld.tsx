@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+
 /**
  * Wie breit ein Feld angezeigt wird. Die Breite ist eine Aussage darüber, was
  * hineingehört: ein Feld über die halbe Seite verspricht mehr Text, als eine
@@ -15,20 +17,43 @@ export function Feld(eigenschaften: {
   /**
    * `datum` gibt dem Browser sein Datumsfeld — es liefert `JJJJ-MM-TT` und
    * damit genau die Form, in der die Anwendung einen Tag entgegennimmt.
+   * `name` benennt einen Gegenstand und färbt sich rot, solange er nach dem
+   * Trimmen leer ist — dieselbe Prüfung, die serverseitig ohnehin abweist
+   * (`istGueltigerPflichtname`).
    */
-  art?: 'text' | 'datum'
+  art?: 'text' | 'datum' | 'name'
   /** Ein Beispiel, kein Vorgabewert — verschwindet mit der ersten Eingabe. */
   platzhalter?: string
+  /**
+   * Eine zusätzliche, von außen festgestellte Ablehnung (z. B. eine IBAN mit
+   * falscher Grundform) — mit derselben optischen Sprache wie `art="name"`,
+   * aber ohne eine eigene Feldart, weil es hier nur einen Aufrufer gibt.
+   */
+  fehler?: string
+  onBlur?: () => void
 }) {
+  const meldung =
+    eigenschaften.fehler ??
+    (eigenschaften.art === 'name' && !istGueltigerPflichtname(eigenschaften.wert)
+      ? 'Bitte einen Namen eintragen.'
+      : undefined)
+
   return (
     <label className={eigenschaften.breite}>
       {eigenschaften.beschriftung}
       <input
         type={eigenschaften.art === 'datum' ? 'date' : undefined}
         value={eigenschaften.wert}
+        aria-invalid={meldung === undefined ? undefined : true}
         placeholder={eigenschaften.art === 'datum' ? undefined : eigenschaften.platzhalter}
         onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
+        onBlur={eigenschaften.onBlur}
       />
+      {meldung !== undefined && (
+        <span className="abweichung" role="status">
+          {meldung}
+        </span>
+      )}
     </label>
   )
 }
@@ -76,10 +101,18 @@ export function Zahlenfeld(eigenschaften: {
   aendern: (wert: number | null) => void
   nachkommastellen?: number
   breite?: Breite
+  /**
+   * Eine zusätzliche Prüfung über die reine Lesbarkeit hinaus — z. B. „Betrag
+   * darf nicht 0,00 € sein". Wirkt nur, wenn die Zahl an sich lesbar ist, mit
+   * derselben optischen Sprache wie eine unlesbare Zahl.
+   */
+  meldungFalls?: (wert: number) => string | null
 }) {
   const nachkommastellen = eigenschaften.nachkommastellen ?? 0
   const [text, setText] = useState(() => alsText(eigenschaften.wert, nachkommastellen))
-  const lesbar = alsGanzzahl(text, nachkommastellen) !== null
+  const zahl = alsGanzzahl(text, nachkommastellen)
+  const lesbar = zahl !== null
+  const zusatzmeldung = zahl !== null ? (eigenschaften.meldungFalls?.(zahl) ?? null) : null
 
   return (
     <label className={eigenschaften.breite ?? 'kurz'}>
@@ -87,7 +120,7 @@ export function Zahlenfeld(eigenschaften: {
       <input
         inputMode="decimal"
         value={text}
-        aria-invalid={lesbar ? undefined : true}
+        aria-invalid={lesbar && zusatzmeldung === null ? undefined : true}
         onChange={(ereignis) => {
           setText(ereignis.target.value)
           eigenschaften.aendern(alsGanzzahl(ereignis.target.value, nachkommastellen))
@@ -98,6 +131,11 @@ export function Zahlenfeld(eigenschaften: {
           {nachkommastellen === 0
             ? 'Bitte eine ganze Zahl ab 0 eintragen.'
             : `Bitte eine Zahl ab 0 mit höchstens ${nachkommastellen} Nachkommastellen eintragen.`}
+        </span>
+      )}
+      {lesbar && zusatzmeldung !== null && (
+        <span className="abweichung" role="status">
+          {zusatzmeldung}
         </span>
       )}
     </label>

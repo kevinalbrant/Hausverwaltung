@@ -6,6 +6,7 @@ import type {
   Einheit,
   EinheitEingabe,
 } from '../gemeinschaft/anwendung.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { EigentuemerFelder, leererEigentuemer } from './EigentuemerFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
@@ -46,7 +47,14 @@ export function EinheitFormular(eigenschaften: {
   )
   const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(leererEigentuemer)
 
-  const vollstaendig = miteigentumsanteil !== null && wohnflaeche !== null
+  const neuerEigentuemerGueltig =
+    auswahl !== neuerEigentuemer || istGueltigerPflichtname(entwurf.name)
+
+  const vollstaendig =
+    istGueltigerPflichtname(bezeichnung) &&
+    miteigentumsanteil !== null &&
+    wohnflaeche !== null &&
+    neuerEigentuemerGueltig
 
   async function absenden(ereignis: React.FormEvent) {
     ereignis.preventDefault()
@@ -72,6 +80,7 @@ export function EinheitFormular(eigenschaften: {
           beschriftung="Bezeichnung"
           wert={bezeichnung}
           aendern={setBezeichnung}
+          art="name"
           platzhalter="z. B. Wohnung 1 EG"
         />
         <Zahlenfeld

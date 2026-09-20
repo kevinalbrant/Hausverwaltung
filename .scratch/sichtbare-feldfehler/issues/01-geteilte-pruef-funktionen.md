@@ -13,20 +13,20 @@ dieselben Funktionen auch clientseitig aufrufen werden.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die IBAN-Grundform-Prüfung ist eine eigenständige, exportierte Funktion im
+- [x] Die IBAN-Grundform-Prüfung ist eine eigenständige, exportierte Funktion im
       Eingabeprüfungsmodul, ohne Abhängigkeit auf `node:sqlite` oder ein anderes Node-natives
       Modul — sie muss sich gefahrlos auch in den Browser-Bundle importieren lassen.
-- [ ] Die Definition eines gültigen Pflichtnamens (nicht leer nach dem Trimmen) ist ebenso eine
+- [x] Die Definition eines gültigen Pflichtnamens (nicht leer nach dem Trimmen) ist ebenso eine
       eigenständige, exportierte Funktion im selben Modul.
-- [ ] Die bestehende serverseitige IBAN-Prüfung in den Gemeinschafts-Stammdaten ruft diese neue
+- [x] Die bestehende serverseitige IBAN-Prüfung in den Gemeinschafts-Stammdaten ruft diese neue
       Funktion auf, statt die Regel selbst zu formulieren.
-- [ ] Die bestehende allgemeine Formprüfung ruft für die Art „Pflichtname" dieselbe neue Funktion
+- [x] Die bestehende allgemeine Formprüfung ruft für die Art „Pflichtname" dieselbe neue Funktion
       auf, statt die Regel selbst zu formulieren.
-- [ ] Eine neue Testdatei für das Eingabeprüfungsmodul prüft beide Funktionen mit dem bestehenden
+- [x] Eine neue Testdatei für das Eingabeprüfungsmodul prüft beide Funktionen mit dem bestehenden
       `node:test`-Runner: eine zu kurze IBAN, eine IBAN ohne oder mit ungültigem Ländercode, eine
       rein numerische IBAN, eine formal gültige IBAN mit und ohne Gruppierungs-Leerzeichen, ein
       leerer Name, ein Name aus nur Leerzeichen, ein gültiger Name.
-- [ ] Alle bestehenden Tests der Gemeinschafts-Stammdaten und der allgemeinen Formprüfung laufen
+- [x] Alle bestehenden Tests der Gemeinschafts-Stammdaten und der allgemeinen Formprüfung laufen
       unverändert durch.

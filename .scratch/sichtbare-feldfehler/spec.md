@@ -1,6 +1,6 @@
 # Sichtbare Feldfehler
 
-Status: ready-for-agent
+Status: resolved
 
 Entstanden aus einer manuellen QA-Sitzung (Durchklicken der Anwendung im Browser) und einer
 anschließenden `/grill-with-docs`-Runde. Die Grundsatzentscheidung dieser Runde — clientseitig zu

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Eigentuemer, EigentuemerEingabe } from '../gemeinschaft/anwendung.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
 
 export const leererEigentuemer: EigentuemerEingabe = {
@@ -29,6 +30,7 @@ export function EigentuemerFelder(eigenschaften: {
         beschriftung="Name"
         wert={eigentuemer.name}
         aendern={(name) => aendern({ ...eigentuemer, name })}
+        art="name"
         platzhalter="z. B. Anna Beispiel"
       />
       <Feld
@@ -61,7 +63,7 @@ export function EigentuemerFormular(eigenschaften: {
         <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
       </fieldset>
       <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt">
+        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(entwurf.name)}>
           Speichern
         </button>
         <button type="button" onClick={eigenschaften.abbrechen}>

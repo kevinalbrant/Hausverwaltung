@@ -9,13 +9,13 @@ einem langen Fenster mit vielen Feldern.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In jedem Bearbeitungsfenster erscheint eine Fehlermeldung direkt unter dem Titel, oberhalb
+- [x] In jedem Bearbeitungsfenster erscheint eine Fehlermeldung direkt unter dem Titel, oberhalb
       der Formularfelder.
-- [ ] Reproduziert mit dem Fenster „Neue Buchung": eine Buchung mit Datum in einer bereits
+- [x] Reproduziert mit dem Fenster „Neue Buchung": eine Buchung mit Datum in einer bereits
       abgeschlossenen Wirtschaftsperiode wird nach Klick auf „Speichern" sofort sichtbar
       abgelehnt, ohne dass im Fenster gescrollt werden muss.
-- [ ] Reproduziert mit einem kürzeren Fenster (z. B. „Einheit ändern"): die Meldung erscheint
+- [x] Reproduziert mit einem kürzeren Fenster (z. B. „Einheit ändern"): die Meldung erscheint
       weiterhin korrekt oben, das Verhalten ist für kurze wie lange Fenster identisch.
-- [ ] Kein Bearbeitungsfenster der Anwendung zeigt die Meldung noch unterhalb der Knöpfe.
+- [x] Kein Bearbeitungsfenster der Anwendung zeigt die Meldung noch unterhalb der Knöpfe.

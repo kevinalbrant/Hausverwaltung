@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
+import { istGueltigeIbanGrundform, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { sendeAnfrage } from './api.ts'
 import { Feld, Textfeld, Zahlenfeld } from './Feld.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -24,6 +25,8 @@ export function GemeinschaftFormular() {
   const [gesamt, setGesamt] = useState<number | null>(leer.miteigentumsanteileGesamt)
   const [geladen, setGeladen] = useState(false)
   const [hinweis, setHinweis] = useState('')
+  const [fehlgeschlagen, setFehlgeschlagen] = useState(false)
+  const [ibanBeruehrt, setIbanBeruehrt] = useState(false)
 
   useEffect(() => {
     void sendeAnfrage<{ stammdaten: GemeinschaftStammdaten | null }>('/api/gemeinschaft')
@@ -39,6 +42,7 @@ export function GemeinschaftFormular() {
   async function speichern(ereignis: React.FormEvent) {
     ereignis.preventDefault()
     setHinweis('')
+    setFehlgeschlagen(false)
     if (gesamt === null) return
     try {
       await sendeAnfrage('/api/gemeinschaft', 'PUT', {
@@ -48,6 +52,7 @@ export function GemeinschaftFormular() {
       setHinweis('Gespeichert.')
     } catch (fehler) {
       setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+      setFehlgeschlagen(true)
     }
   }
 
@@ -95,6 +100,7 @@ export function GemeinschaftFormular() {
           beschriftung="Name"
           wert={stammdaten.name}
           aendern={(name) => setStammdaten({ ...stammdaten, name })}
+          art="name"
           platzhalter="z. B. WEG Musterstraße 7"
         />
 
@@ -124,6 +130,12 @@ export function GemeinschaftFormular() {
           <Feld
             beschriftung="IBAN"
             platzhalter="DE12 3456 7890 1234 5678 90"
+            fehler={
+              ibanBeruehrt && !istGueltigeIbanGrundform(stammdaten.bankverbindung.iban)
+                ? 'Bitte eine IBAN im gültigen Format eintragen.'
+                : undefined
+            }
+            onBlur={() => setIbanBeruehrt(true)}
             {...bankverbindung('iban')}
           />
           <Feld
@@ -168,10 +180,22 @@ export function GemeinschaftFormular() {
           />
         </fieldset>
 
-        <button type="submit" className="haupt" disabled={gesamt === null}>
+        <button
+          type="submit"
+          className="haupt"
+          disabled={
+            gesamt === null ||
+            !istGueltigerPflichtname(stammdaten.name) ||
+            !istGueltigeIbanGrundform(stammdaten.bankverbindung.iban)
+          }
+        >
           Speichern
         </button>
-        {hinweis !== '' && <p role="status">{hinweis}</p>}
+        {hinweis !== '' && (
+          <p role="status" className={fehlgeschlagen ? 'abweichung' : undefined}>
+            {hinweis}
+          </p>
+        )}
       </form>
     </>
   )

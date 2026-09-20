@@ -48,14 +48,13 @@ export function Dialog(eigenschaften: {
         </button>
       </header>
 
-      <div className="dialoginhalt">
-        {eigenschaften.children}
-        {eigenschaften.hinweis !== undefined && eigenschaften.hinweis !== '' && (
-          <p role="status" className="abweichung">
-            {eigenschaften.hinweis}
-          </p>
-        )}
-      </div>
+      {eigenschaften.hinweis !== undefined && eigenschaften.hinweis !== '' && (
+        <p role="status" className="abweichung">
+          {eigenschaften.hinweis}
+        </p>
+      )}
+
+      <div className="dialoginhalt">{eigenschaften.children}</div>
     </dialog>
   )
 }

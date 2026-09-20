@@ -13,24 +13,24 @@ Betrag- und IBAN-Regeln sind an ihrem Feld sichtbar, nicht nur am Zustand des Sp
 
 **Blocked by:** 04 (Pflichtname-Feldart, erste Anwendung auf Kostenart und Bankkonto)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Im Eigentümer-Formular bleibt „Speichern" gesperrt und das Namensfeld rot markiert, solange
+- [x] Im Eigentümer-Formular bleibt „Speichern" gesperrt und das Namensfeld rot markiert, solange
       der Name leer ist.
-- [ ] Im Einheit-Formular gilt dasselbe für die Bezeichnung, zusätzlich zur bestehenden Sperre für
+- [x] Im Einheit-Formular gilt dasselbe für die Bezeichnung, zusätzlich zur bestehenden Sperre für
       Miteigentumsanteil und Wohnfläche.
-- [ ] Im Gemeinschaft-Formular gilt dasselbe für den Namen der Gemeinschaft.
-- [ ] Im Mietverhältnis-Formular gilt dasselbe für den Namen des Mieters.
-- [ ] Im Buchungsformular zeigt das Textfeld bei leerem Text denselben roten Rahmen und dieselbe
+- [x] Im Gemeinschaft-Formular gilt dasselbe für den Namen der Gemeinschaft.
+- [x] Im Mietverhältnis-Formular gilt dasselbe für den Namen des Mieters.
+- [x] Im Buchungsformular zeigt das Textfeld bei leerem Text denselben roten Rahmen und dieselbe
       Inline-Meldung wie die übrigen Pflichtnamen-Felder, nicht mehr nur einen stillschweigend
       gesperrten Knopf.
-- [ ] Im Buchungsformular zeigt das Betragsfeld bei einem Betrag von genau 0,00 € einen roten
+- [x] Im Buchungsformular zeigt das Betragsfeld bei einem Betrag von genau 0,00 € einen roten
       Rahmen und eine Inline-Meldung; ein negativer Betrag als Abfluss bleibt weiterhin ohne
       Beanstandung möglich.
-- [ ] Im Gemeinschaft-Formular zeigt das IBAN-Feld beim Verlassen mit einer offensichtlich falsch
+- [x] Im Gemeinschaft-Formular zeigt das IBAN-Feld beim Verlassen mit einer offensichtlich falsch
       aufgebauten IBAN (zu kurz, kein Ländercode, nur Ziffern) einen roten Rahmen und eine
       Inline-Meldung, bevor überhaupt „Speichern" gedrückt wird.
-- [ ] Eine formal gültige IBAN wird dabei weiterhin angenommen, mit und ohne
+- [x] Eine formal gültige IBAN wird dabei weiterhin angenommen, mit und ohne
       Gruppierungs-Leerzeichen wie auf einem Kontoauszug.
-- [ ] Alle sechs betroffenen Formulare speichern eine vollständige, gültige Eingabe weiterhin
+- [x] Alle sechs betroffenen Formulare speichern eine vollständige, gültige Eingabe weiterhin
       klaglos.

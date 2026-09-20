@@ -56,7 +56,9 @@ export function VorschuesseSeite() {
     return (
       <>
         {kopf}
-        <p role="status">{hinweis === '' ? 'Wird geladen …' : hinweis}</p>
+        <p role="status" className={hinweis === '' ? undefined : 'abweichung'}>
+          {hinweis === '' ? 'Wird geladen …' : hinweis}
+        </p>
       </>
     )
   }
@@ -135,7 +137,11 @@ export function VorschuesseSeite() {
         </Dialog>
       )}
 
-      {bearbeitung === null && hinweis !== '' && <p role="status">{hinweis}</p>}
+      {bearbeitung === null && hinweis !== '' && (
+        <p role="status" className="abweichung">
+          {hinweis}
+        </p>
+      )}
     </>
   )
 }

@@ -12,15 +12,15 @@ ein Name eingetragen ist.
 
 **Blocked by:** 01 (Geteilte Prüf-Funktionen für IBAN-Grundform und Pflichtname)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die neue Feldart für Pflichtnamen zeigt bei leerem oder nur aus Leerzeichen bestehendem
+- [x] Die neue Feldart für Pflichtnamen zeigt bei leerem oder nur aus Leerzeichen bestehendem
       Wert einen roten Rahmen und eine Inline-Meldung, analog zur bestehenden Behandlung einer
       unlesbaren Zahl im Zahlenfeld.
-- [ ] Im Fenster „Kostenart anlegen/ändern" bleibt „Speichern" gesperrt, solange die Bezeichnung
+- [x] Im Fenster „Kostenart anlegen/ändern" bleibt „Speichern" gesperrt, solange die Bezeichnung
       leer ist, und wird klickbar, sobald ein Name eingetragen wird.
-- [ ] Im Fenster „Bankkonto anlegen/ändern" gilt dasselbe für dessen Bezeichnung.
-- [ ] Die Meldungstexte sind neu formuliert im Stil des Zahlenfelds, nicht der technische
+- [x] Im Fenster „Bankkonto anlegen/ändern" gilt dasselbe für dessen Bezeichnung.
+- [x] Die Meldungstexte sind neu formuliert im Stil des Zahlenfelds, nicht der technische
       Server-Fehlertext („unbrauchbare Angaben in …").
-- [ ] Eine formal gültige, nicht-leere Bezeichnung wird in beiden Fenstern weiterhin klaglos
+- [x] Eine formal gültige, nicht-leere Bezeichnung wird in beiden Fenstern weiterhin klaglos
       angenommen und gespeichert.

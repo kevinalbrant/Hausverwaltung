@@ -5,6 +5,7 @@ import type { Bankkonto, Buchung, BuchungEingabe, Kostenart } from '../gemeinsch
 // deshalb aus den Begriffen und wird hier nicht ein zweites Mal formuliert.
 // `begriffe.ts` hängt an nichts und lässt sich mitbauen.
 import { vorbelegungUmlagerelevanz } from '../gemeinschaft/begriffe.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { heute } from './anzeige.ts'
 import { zweckwort } from './BankkontoFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
@@ -60,7 +61,7 @@ export function BuchungFormular(eigenschaften: {
     betragCent !== 0 &&
     datum !== '' &&
     gewaehltesBankkonto !== undefined &&
-    text.trim() !== ''
+    istGueltigerPflichtname(text)
 
   return (
     <form
@@ -96,6 +97,7 @@ export function BuchungFormular(eigenschaften: {
           wert={betragCent}
           aendern={setBetragCent}
           nachkommastellen={2}
+          meldungFalls={(wert) => (wert === 0 ? 'Bitte einen Betrag ungleich 0,00 € eintragen.' : null)}
         />
 
         <label>
@@ -130,6 +132,7 @@ export function BuchungFormular(eigenschaften: {
           beschriftung="Text"
           wert={text}
           aendern={setText}
+          art="name"
           platzhalter="z. B. Treppenhausreinigung 2025"
         />
 

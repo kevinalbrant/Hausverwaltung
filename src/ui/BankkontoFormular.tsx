@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Bankkonto, BankkontoEingabe, Bankkontozweck } from '../gemeinschaft/anwendung.ts'
+import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
 
 /** Die Zwecke mit dem Satz, der sagt, was ihre Wahl für die Buchungen bedeutet. */
@@ -63,6 +64,7 @@ export function BankkontoFormular(eigenschaften: {
           beschriftung="Bezeichnung"
           wert={bezeichnung}
           aendern={setBezeichnung}
+          art="name"
           platzhalter="z. B. Girokonto WEG"
         />
 
@@ -90,7 +92,7 @@ export function BankkontoFormular(eigenschaften: {
       </fieldset>
 
       <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt">
+        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung)}>
           Speichern
         </button>
         <button type="button" onClick={eigenschaften.abbrechen}>
