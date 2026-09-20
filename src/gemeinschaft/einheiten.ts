@@ -318,9 +318,9 @@ function pruefeStichtag(ab: string): void {
 function pruefeEigentuemer(eingabe: EigentuemerEingabe): void {
   pruefeForm('Eigentümer', [
     ['name', eingabe?.name, 'name'],
-    ['anschrift.strasse', eingabe?.anschrift?.strasse, 'text'],
-    ['anschrift.plz', eingabe?.anschrift?.plz, 'text'],
-    ['anschrift.ort', eingabe?.anschrift?.ort, 'text'],
+    ['anschrift.strasse', eingabe?.anschrift?.strasse, 'name'],
+    ['anschrift.plz', eingabe?.anschrift?.plz, 'plz'],
+    ['anschrift.ort', eingabe?.anschrift?.ort, 'name'],
   ])
 }
 

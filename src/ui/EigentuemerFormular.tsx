@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import type { Eigentuemer, EigentuemerEingabe } from '../gemeinschaft/anwendung.ts'
-import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
 
 export const leererEigentuemer: EigentuemerEingabe = {
@@ -35,11 +35,26 @@ export function EigentuemerFelder(eigenschaften: {
       />
       <Feld
         beschriftung="Straße und Hausnummer"
+        art="name"
+        meldungLeer="Bitte eine Straße eintragen."
         platzhalter="Musterstraße 7"
         {...anschrift('strasse')}
       />
-      <Feld beschriftung="Postleitzahl" breite="kurz" platzhalter="10115" {...anschrift('plz')} />
-      <Feld beschriftung="Ort" breite="mittel" platzhalter="Berlin" {...anschrift('ort')} />
+      <Feld
+        beschriftung="Postleitzahl"
+        breite="kurz"
+        art="plz"
+        platzhalter="10115"
+        {...anschrift('plz')}
+      />
+      <Feld
+        beschriftung="Ort"
+        breite="mittel"
+        art="name"
+        meldungLeer="Bitte einen Ort eintragen."
+        platzhalter="Berlin"
+        {...anschrift('ort')}
+      />
     </>
   )
 }
@@ -63,7 +78,11 @@ export function EigentuemerFormular(eigenschaften: {
         <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
       </fieldset>
       <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(entwurf.name)}>
+        <button
+          type="submit"
+          className="haupt"
+          disabled={!istGueltigerPflichtname(entwurf.name) || !istGueltigeAnschrift(entwurf.anschrift)}
+        >
           Speichern
         </button>
         <button type="button" onClick={eigenschaften.abbrechen}>

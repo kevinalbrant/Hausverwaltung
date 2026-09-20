@@ -16,13 +16,15 @@
  */
 export class Eingabefehler extends Error {}
 
-export type Feldart = 'name' | 'text' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
+export type Feldart = 'name' | 'text' | 'plz' | 'ganzzahl' | 'ganzzahlAbNull' | 'datum' | 'jaNein'
 
 /**
- * Prüft die Form. Bei Text unterscheidet sie zwei Arten (siehe die Kontextkarten):
- * ein `name` benennt einen Gegenstand und muss nach dem Beschneiden Zeichen
- * enthalten, ein `text` ist freier Fließtext oder ein Anschriftsbestandteil und
- * darf leer sein. Ein fehlendes Feld ist in beiden Fällen ein Fehler des Aufrufers.
+ * Prüft die Form. Bei Text unterscheidet sie drei Arten (siehe die Kontextkarten):
+ * ein `name` benennt einen Gegenstand oder einen Adressbestandteil (Straße, Ort)
+ * und muss nach dem Beschneiden Zeichen enthalten; eine `plz` ist eine
+ * fünfstellige deutsche Postleitzahl; ein `text` ist freier Fließtext und darf
+ * leer sein. Ein fehlendes Feld ist in allen drei Fällen ein Fehler des
+ * Aufrufers.
  */
 export function pruefeForm(
   was: string,
@@ -62,6 +64,29 @@ export function istGueltigerPflichtname(wert: unknown): boolean {
   return typeof wert === 'string' && wert.trim() !== ''
 }
 
+/** Eine deutsche Postleitzahl: genau fünf Ziffern, führende Nullen eingeschlossen. */
+export function istGueltigePlz(wert: unknown): boolean {
+  return typeof wert === 'string' && /^\d{5}$/.test(wert.trim())
+}
+
+/**
+ * Ob eine Anschrift vollständig ist: Straße und Ort sind Pflichtnamen, die PLZ
+ * hat die deutsche Form. Server und Oberfläche rufen dieselbe Funktion auf, um
+ * dieselbe Regel nicht an drei Stellen (Gemeinschaft, Eigentümer,
+ * Mietverhältnis) getrennt nachzubauen.
+ */
+export function istGueltigeAnschrift(anschrift: {
+  readonly strasse: string
+  readonly plz: string
+  readonly ort: string
+}): boolean {
+  return (
+    istGueltigerPflichtname(anschrift.strasse) &&
+    istGueltigePlz(anschrift.plz) &&
+    istGueltigerPflichtname(anschrift.ort)
+  )
+}
+
 /**
  * Die Grundform einer IBAN: zwei Buchstaben Ländercode, zwei Ziffern
  * Prüfsumme, gefolgt von 11 bis 30 alphanumerischen Zeichen (Gesamtlänge 15
@@ -79,6 +104,7 @@ export function istGueltigeIbanGrundform(iban: string): boolean {
 
 function istForm(wert: unknown, art: Feldart): boolean {
   if (art === 'name') return istGueltigerPflichtname(wert)
+  if (art === 'plz') return istGueltigePlz(wert)
   if (art === 'text') return typeof wert === 'string'
   if (art === 'jaNein') return typeof wert === 'boolean'
   if (art === 'datum') return istDatum(wert)

@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 
-import { Eingabefehler, type GemeinschaftAnwendung } from '../../src/gemeinschaft/anwendung.ts'
+import {
+  Eingabefehler,
+  gemeinschaftAnwendung,
+  type GemeinschaftAnwendung,
+} from '../../src/gemeinschaft/anwendung.ts'
 import {
   beispielEigentuemer,
   beispielStammdaten,
   frischeAnwendung,
+  frischeDatenbankdatei,
 } from '../hilfen/anwendung.ts'
 
 /**
@@ -246,13 +252,19 @@ test('jedes Dokument der Gemeinschaft trägt Ort und Drucktag ausgeschrieben', (
 })
 
 test('ohne Drucktag gilt heute, und ohne Ort steht der Tag allein', () => {
-  const anwendung = frischeAnwendung()
+  const datei = frischeDatenbankdatei()
+  const anwendung = gemeinschaftAnwendung(datei)
   const teile = aufbau(anwendung)
-  anwendung.stammdatenPflegen({
-    ...beispielStammdaten,
-    anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: '' },
-  })
+
+  // Der eine Test, der an der Anwendungsschnittstelle vorbeigreift: ein Ort
+  // lässt sich über sie nicht mehr leer anlegen, seit die Anschrift zur
+  // Pflichtangabe wurde. Ein Bestand von vor dieser Änderung soll trotzdem
+  // lesbar bleiben.
+  const roh = new DatabaseSync(datei)
+  roh.prepare("UPDATE gemeinschaft SET ort = ''").run()
+  roh.close()
 
   const html = anwendung.wirtschaftsplanDokument(teile.vera, 2026).html
   assert.match(html, /<p class="drucktag">\d{1,2}\. [A-Zä]\p{L}+ \d{4}<\/p>/u)
+  anwendung.schliessen()
 })

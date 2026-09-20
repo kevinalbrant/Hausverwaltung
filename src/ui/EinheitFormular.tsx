@@ -6,7 +6,7 @@ import type {
   Einheit,
   EinheitEingabe,
 } from '../gemeinschaft/anwendung.ts'
-import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { EigentuemerFelder, leererEigentuemer } from './EigentuemerFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
@@ -48,7 +48,8 @@ export function EinheitFormular(eigenschaften: {
   const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(leererEigentuemer)
 
   const neuerEigentuemerGueltig =
-    auswahl !== neuerEigentuemer || istGueltigerPflichtname(entwurf.name)
+    auswahl !== neuerEigentuemer ||
+    (istGueltigerPflichtname(entwurf.name) && istGueltigeAnschrift(entwurf.anschrift))
 
   const vollstaendig =
     istGueltigerPflichtname(bezeichnung) &&

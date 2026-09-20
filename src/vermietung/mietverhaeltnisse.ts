@@ -277,9 +277,9 @@ function pruefeMietverhaeltnis(datenbank: DatabaseSync, eingabe: Mietverhaeltnis
   pruefeForm('Mietverhältnis', [
     ['einheitId', eingabe?.einheitId, 'ganzzahlAbNull'],
     ['mieter.name', eingabe?.mieter?.name, 'name'],
-    ['mieter.anschrift.strasse', eingabe?.mieter?.anschrift?.strasse, 'text'],
-    ['mieter.anschrift.plz', eingabe?.mieter?.anschrift?.plz, 'text'],
-    ['mieter.anschrift.ort', eingabe?.mieter?.anschrift?.ort, 'text'],
+    ['mieter.anschrift.strasse', eingabe?.mieter?.anschrift?.strasse, 'name'],
+    ['mieter.anschrift.plz', eingabe?.mieter?.anschrift?.plz, 'plz'],
+    ['mieter.anschrift.ort', eingabe?.mieter?.anschrift?.ort, 'name'],
     ['personenzahl', eingabe?.personenzahl, 'ganzzahlAbNull'],
     [
       'betriebskostenvorauszahlungMonatlichCent',

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 
 import type { GemeinschaftStammdaten } from '../gemeinschaft/anwendung.ts'
-import { istGueltigeIbanGrundform, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+import {
+  istGueltigeAnschrift,
+  istGueltigeIbanGrundform,
+  istGueltigerPflichtname,
+} from '../eingaben/pruefung.ts'
 import { sendeAnfrage } from './api.ts'
 import { Feld, Textfeld, Zahlenfeld } from './Feld.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -108,16 +112,26 @@ export function GemeinschaftFormular() {
           <legend>Anschrift</legend>
           <Feld
             beschriftung="Straße und Hausnummer"
+            art="name"
+            meldungLeer="Bitte eine Straße eintragen."
             platzhalter="Musterstraße 7"
             {...anschrift('strasse')}
           />
           <Feld
             beschriftung="Postleitzahl"
             breite="kurz"
+            art="plz"
             platzhalter="10115"
             {...anschrift('plz')}
           />
-          <Feld beschriftung="Ort" breite="mittel" platzhalter="Berlin" {...anschrift('ort')} />
+          <Feld
+            beschriftung="Ort"
+            breite="mittel"
+            art="name"
+            meldungLeer="Bitte einen Ort eintragen."
+            platzhalter="Berlin"
+            {...anschrift('ort')}
+          />
         </fieldset>
 
         <fieldset>
@@ -186,6 +200,7 @@ export function GemeinschaftFormular() {
           disabled={
             gesamt === null ||
             !istGueltigerPflichtname(stammdaten.name) ||
+            !istGueltigeAnschrift(stammdaten.anschrift) ||
             !istGueltigeIbanGrundform(stammdaten.bankverbindung.iban)
           }
         >

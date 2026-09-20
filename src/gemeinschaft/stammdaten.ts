@@ -13,9 +13,9 @@ function pruefeIban(iban: string): void {
 export function pflegen(datenbank: DatabaseSync, stammdaten: GemeinschaftStammdaten): void {
   pruefeForm('Stammdaten der Gemeinschaft', [
     ['name', stammdaten?.name, 'name'],
-    ['anschrift.strasse', stammdaten?.anschrift?.strasse, 'text'],
-    ['anschrift.plz', stammdaten?.anschrift?.plz, 'text'],
-    ['anschrift.ort', stammdaten?.anschrift?.ort, 'text'],
+    ['anschrift.strasse', stammdaten?.anschrift?.strasse, 'name'],
+    ['anschrift.plz', stammdaten?.anschrift?.plz, 'plz'],
+    ['anschrift.ort', stammdaten?.anschrift?.ort, 'name'],
     ['bankverbindung.kreditinstitut', stammdaten?.bankverbindung?.kreditinstitut, 'text'],
     ['bankverbindung.iban', stammdaten?.bankverbindung?.iban, 'text'],
     ['bankverbindung.bic', stammdaten?.bankverbindung?.bic, 'text'],

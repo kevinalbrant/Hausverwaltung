@@ -195,14 +195,16 @@ test('ein Name ohne Zeichen wird abgewiesen, ein Name mit Rand beschnitten gespe
   assert.throws(() => anwendung.kostenartAendern(id, { bezeichnung: ' ' }), Eingabefehler)
 })
 
-test('Anschrift, Kopf- und Fußzeile dürfen leer bleiben', () => {
+test('eine leere Anschrift wird abgewiesen, Kopf- und Fußzeile dürfen leer bleiben', () => {
   const anwendung = frischeAnwendung()
 
-  assert.doesNotThrow(() =>
-    anwendung.eigentuemerAnlegen({
-      name: 'Vera Brandt',
-      anschrift: { strasse: '', plz: '', ort: '' },
-    }),
+  assert.throws(
+    () =>
+      anwendung.eigentuemerAnlegen({
+        name: 'Vera Brandt',
+        anschrift: { strasse: '', plz: '', ort: '' },
+      }),
+    Eingabefehler,
   )
   assert.doesNotThrow(() =>
     anwendung.stammdatenPflegen({

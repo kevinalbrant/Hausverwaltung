@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { Einheit } from '../gemeinschaft/anwendung.ts'
 import type { Mietverhaeltnis, MietverhaeltnisEingabe } from '../vermietung/anwendung.ts'
-import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 
 /**
@@ -62,6 +62,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
    */
   const eingabe: MietverhaeltnisEingabe | null =
     !istGueltigerPflichtname(name) ||
+    !istGueltigeAnschrift({ strasse, plz, ort }) ||
     personenzahl === null ||
     betriebskosten === null ||
     heizkosten === null ||
@@ -113,6 +114,8 @@ export function MietverhaeltnisFormular(eigenschaften: {
           beschriftung="Straße und Hausnummer"
           wert={strasse}
           aendern={setStrasse}
+          art="name"
+          meldungLeer="Bitte eine Straße eintragen."
           platzhalter="Musterstraße 7"
         />
         <Feld
@@ -120,6 +123,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
           breite="kurz"
           wert={plz}
           aendern={setPlz}
+          art="plz"
           platzhalter="10115"
         />
         <Feld
@@ -127,6 +131,8 @@ export function MietverhaeltnisFormular(eigenschaften: {
           breite="mittel"
           wert={ort}
           aendern={setOrt}
+          art="name"
+          meldungLeer="Bitte einen Ort eintragen."
           platzhalter="Berlin"
         />
 

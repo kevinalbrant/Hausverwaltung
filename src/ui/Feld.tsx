@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
+import { istGueltigePlz, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 
 /**
  * Wie breit ein Feld angezeigt wird. Die Breite ist eine Aussage darüber, was
@@ -17,13 +17,18 @@ export function Feld(eigenschaften: {
   /**
    * `datum` gibt dem Browser sein Datumsfeld — es liefert `JJJJ-MM-TT` und
    * damit genau die Form, in der die Anwendung einen Tag entgegennimmt.
-   * `name` benennt einen Gegenstand und färbt sich rot, solange er nach dem
-   * Trimmen leer ist — dieselbe Prüfung, die serverseitig ohnehin abweist
-   * (`istGueltigerPflichtname`).
+   * `name` benennt einen Gegenstand oder einen Adressbestandteil (Straße,
+   * Ort) und färbt sich rot, solange er nach dem Trimmen leer ist — dieselbe
+   * Prüfung, die serverseitig ohnehin abweist (`istGueltigerPflichtname`).
+   * `plz` ist eine fünfstellige Postleitzahl; anders als bei `name` färbt sie
+   * sich erst nach dem Verlassen des Feldes rot, damit die Eingabe der ersten
+   * Ziffern nicht schon als Fehler erscheint.
    */
-  art?: 'text' | 'datum' | 'name'
+  art?: 'text' | 'datum' | 'name' | 'plz'
   /** Ein Beispiel, kein Vorgabewert — verschwindet mit der ersten Eingabe. */
   platzhalter?: string
+  /** Ersetzt die Standardmeldung „Bitte einen Namen eintragen." bei `art="name"`. */
+  meldungLeer?: string
   /**
    * Eine zusätzliche, von außen festgestellte Ablehnung (z. B. eine IBAN mit
    * falscher Grundform) — mit derselben optischen Sprache wie `art="name"`,
@@ -32,10 +37,15 @@ export function Feld(eigenschaften: {
   fehler?: string
   onBlur?: () => void
 }) {
+  const [beruehrt, setBeruehrt] = useState(false)
+
   const meldung =
     eigenschaften.fehler ??
     (eigenschaften.art === 'name' && !istGueltigerPflichtname(eigenschaften.wert)
-      ? 'Bitte einen Namen eintragen.'
+      ? (eigenschaften.meldungLeer ?? 'Bitte einen Namen eintragen.')
+      : undefined) ??
+    (eigenschaften.art === 'plz' && beruehrt && !istGueltigePlz(eigenschaften.wert)
+      ? 'Bitte eine fünfstellige Postleitzahl eintragen.'
       : undefined)
 
   return (
@@ -47,7 +57,10 @@ export function Feld(eigenschaften: {
         aria-invalid={meldung === undefined ? undefined : true}
         placeholder={eigenschaften.art === 'datum' ? undefined : eigenschaften.platzhalter}
         onChange={(ereignis) => eigenschaften.aendern(ereignis.target.value)}
-        onBlur={eigenschaften.onBlur}
+        onBlur={() => {
+          setBeruehrt(true)
+          eigenschaften.onBlur?.()
+        }}
       />
       {meldung !== undefined && (
         <span className="feldmeldung" role="status">
