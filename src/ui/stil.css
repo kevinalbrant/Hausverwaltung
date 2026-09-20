@@ -394,6 +394,17 @@ td.leer {
 }
 
 /*
+ * Eine Feldmeldung gehört zu genau einem Eingabefeld, nicht zu einer ganzen
+ * Aktion — sie steht deshalb ohne die Fläche der Abweichung: kleiner Text in
+ * Warnfarbe direkt unter dem schon rot umrandeten Feld, keine zweite Box.
+ */
+.feldmeldung {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--warnung);
+}
+
+/*
  * Rückstand, Nachzahlung, ein überzogenes Konto: derselbe Ton wie die
  * Abweichung, aber ohne deren Fläche — die Zahl steht in einer Tabellenzeile,
  * nicht für sich allein. Das Wort daneben (Rückstand/Nachzahlung) trägt die

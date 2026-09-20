@@ -50,7 +50,7 @@ export function Feld(eigenschaften: {
         onBlur={eigenschaften.onBlur}
       />
       {meldung !== undefined && (
-        <span className="abweichung" role="status">
+        <span className="feldmeldung" role="status">
           {meldung}
         </span>
       )}
@@ -127,14 +127,14 @@ export function Zahlenfeld(eigenschaften: {
         }}
       />
       {!lesbar && (
-        <span className="abweichung" role="status">
+        <span className="feldmeldung" role="status">
           {nachkommastellen === 0
             ? 'Bitte eine ganze Zahl ab 0 eintragen.'
             : `Bitte eine Zahl ab 0 mit höchstens ${nachkommastellen} Nachkommastellen eintragen.`}
         </span>
       )}
       {lesbar && zusatzmeldung !== null && (
-        <span className="abweichung" role="status">
+        <span className="feldmeldung" role="status">
           {zusatzmeldung}
         </span>
       )}

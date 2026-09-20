@@ -202,7 +202,10 @@ bleibt zurückhaltend und einheitlich.
 - **Focus:** durchgängiger 2px-Fokusring in der Akzentfarbe mit 2px Abstand (`:focus-visible`,
   seitenweit einheitlich, nie nur Farbe ohne Kontur).
 - **Error:** roter Rand *und* rosafarbener Hintergrund (`aria-invalid`) *und* eine Fehlermeldung als
-  `.abweichung`-Text darunter — nie nur eines davon.
+  `.feldmeldung`-Text darunter — nie nur eines davon. `.feldmeldung` ist bewusst schlicht (kleine
+  Schrift, Warnfarbe, keine Fläche): sie gehört zu genau diesem einen Feld, das schon rot umrandet
+  ist. `.abweichung` (Fläche, linker Akzentrand) bleibt der ganzen Aktion vorbehalten — einem
+  Dialog-Banner oder einer Seitenmeldung, die eine Aktion und nicht ein einzelnes Feld betrifft.
 - **Breitenstufen:** `kurz` (8rem) für kurze Zahlen/Codes, `mittel` (15rem) für Namen, sonst bis
   26rem Maximalbreite.
 
