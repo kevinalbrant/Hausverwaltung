@@ -71,7 +71,7 @@ export function BetriebskostenSeite() {
             : 'Die Betriebskostenabrechnungen konnten nicht berechnet werden.',
         ),
       )
-  }, [abfrage])
+  }, [abfrage, melde, uebernimm])
 
   async function speichern(bezug: Bearbeitung, betragCent: number): Promise<void> {
     if (

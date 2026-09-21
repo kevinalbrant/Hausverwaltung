@@ -57,7 +57,7 @@ export function MietverhaeltnisseSeite() {
     void sendeAnfrage<Mietverhaeltnisantwort>(`/api/mietverhaeltnisse${abfrage}`)
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Mietverhältnisse konnten nicht geladen werden.'))
-  }, [abfrage])
+  }, [abfrage, melde, uebernimm])
 
   async function speichern(id: number | null, eingabe: MietverhaeltnisEingabe): Promise<void> {
     const angefragt = jahrAbfrage(uebersicht)

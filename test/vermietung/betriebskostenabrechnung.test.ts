@@ -108,7 +108,7 @@ test('der Mieteranteil leitet sich aus dem Einheitsbetrag ab und nicht aus der G
 
 test('nur umlagefähige Kostenarten gehen ein', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
   buchenUndAbschliessen(aufbau)
 
@@ -157,7 +157,7 @@ test('die Zuführung zur Erhaltungsrücklage bleibt außen vor', () => {
 
 test('bei einem Mieterwechsel wird der Einheitsbetrag tagesanteilig aufgeteilt', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const vorlage = beispielmietverhaeltnis(einheitId)
   const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
@@ -214,7 +214,7 @@ test('die Summe der Anteile geht auch dann exakt auf, wenn sie sich nicht glatt 
 
 test('die Tage ohne Mietverhältnis tragen ihren Anteil und mindern den des Mieters', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen({
     ...beispielmietverhaeltnis(einheitId),
     beginn: '2026-04-01',
@@ -232,7 +232,7 @@ test('die Tage ohne Mietverhältnis tragen ihren Anteil und mindern den des Miet
 
 test('ein Mietverhältnis über den Periodenrand wird an ihm abgeschnitten', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen({
     ...beispielmietverhaeltnis(einheitId),
     beginn: '2025-11-01',
@@ -289,7 +289,7 @@ test('im Schaltjahr wird auf 366 Tage geteilt', () => {
 
 test('die Heizkosten stehen getrennt neben den übrigen Betriebskosten', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const vorlage = beispielmietverhaeltnis(einheitId)
   const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
@@ -322,7 +322,7 @@ test('die Heizkosten stehen getrennt neben den übrigen Betriebskosten', () => {
 
 test('die Vorauszahlungen des Nutzungszeitraums ergeben mit den Kosten den Saldo', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
   buchenUndAbschliessen(aufbau)
   vermietung.heizkostenbetragErfassen({
@@ -343,7 +343,7 @@ test('die Vorauszahlungen des Nutzungszeitraums ergeben mit den Kosten den Saldo
 
 test('ein Mieter zahlt für die Monate, die er bewohnt hat', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen({
     ...beispielmietverhaeltnis(einheitId),
     beginn: '2026-04-01',
@@ -359,7 +359,7 @@ test('ein Mieter zahlt für die Monate, die er bewohnt hat', () => {
 
 test('ein angebrochener Monat teilt sich tagesanteilig auf beide Mieter auf', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const vorlage = beispielmietverhaeltnis(einheitId)
   const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-04-14' })
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-04-15' })
@@ -376,7 +376,7 @@ test('ein angebrochener Monat teilt sich tagesanteilig auf beide Mieter auf', ()
 
 test('jedes Mietverhältnis wird für sich gerundet, auch wenn es beiden nützt', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   // 90,01 € im Monat und ein Wechsel zur Monatsmitte: 15 von 30 Tagen sind
   // 45,005 € — für beide.
   const vorlage = {
@@ -459,7 +459,7 @@ test('die Abrechnung folgt der Fassung und nicht dem heutigen Stand der Kostenar
 
 test('eine unvermietete Einheit erzeugt keine Abrechnung', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung } = aufbau
+  const { vermietung } = aufbau
   buchenUndAbschliessen(aufbau)
 
   assert.deepEqual(vermietung.betriebskostenabrechnungen(2026).abrechnungen, [])
@@ -467,7 +467,7 @@ test('eine unvermietete Einheit erzeugt keine Abrechnung', () => {
 
 test('die Abrechnungen stehen je Einheit und darin nach Beginn', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheiten } = aufbau
+  const { vermietung, einheiten } = aufbau
   const erste = einheiten[0] ?? 0
   const zweite = einheiten[1] ?? 0
 
@@ -497,7 +497,7 @@ test('die Abrechnungen stehen je Einheit und darin nach Beginn', () => {
 
 test('unbekanntes Jahr und unbekanntes Mietverhältnis werden abgewiesen', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
   buchenUndAbschliessen(aufbau)
 

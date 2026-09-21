@@ -39,7 +39,7 @@ export function betriebskostenabrechnung(
   const erfasst = erfassteDokumentangaben(angaben)
   const heizkostenCent = erfassteHeizkosten(abrechnung)
 
-  const { einheit, mietverhaeltnis, periodentage } = abrechnung
+  const { einheit, mietverhaeltnis } = abrechnung
   const { mieter, nutzungszeitraum } = mietverhaeltnis
   const zeitraum = `${alsTag(nutzungszeitraum.von)} bis ${alsTag(nutzungszeitraum.bis)}`
   const titel = `Betriebskostenabrechnung ${abrechnung.jahr}`

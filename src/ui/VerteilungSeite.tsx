@@ -58,7 +58,7 @@ export function VerteilungSeite() {
     void sendeAnfrage<Verteilungsantwort>(`/api/verteilung${abfrage}`)
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Verteilung konnte nicht geladen werden.'))
-  }, [abfrage])
+  }, [abfrage, melde, uebernimm])
 
   useEffect(() => {
     // Bleibt der Vorschlag aus, fehlt eine Hilfe und keine Zahl: die Seite

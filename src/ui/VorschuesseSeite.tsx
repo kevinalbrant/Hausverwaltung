@@ -30,7 +30,7 @@ export function VorschuesseSeite() {
     void sendeAnfrage<Vorschussantwort>(`/api/vorschuesse${abfrage}`)
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Vorschüsse konnten nicht geladen werden.'))
-  }, [abfrage])
+  }, [abfrage, melde, uebernimm])
 
   async function speichern(id: number | null, eingabe: VorschussEingabe): Promise<void> {
     const abgefragtesJahr = jahrAbfrage(uebersicht)
