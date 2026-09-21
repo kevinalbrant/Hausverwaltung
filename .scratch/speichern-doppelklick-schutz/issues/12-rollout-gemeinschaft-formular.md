@@ -9,14 +9,14 @@ drehenden Ladezeichen, das die gesamte Seite überlagert, solange die Anfrage l�
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Doppelklick auf „Speichern" im Gemeinschaft-Formular erzeugt nur eine Änderung.
-- [ ] Der Speichern-Knopf zeigt „Speichert …" und ist zusätzlich zur bestehenden
+- [x] Doppelklick auf „Speichern" im Gemeinschaft-Formular erzeugt nur eine Änderung.
+- [x] Der Speichern-Knopf zeigt „Speichert …" und ist zusätzlich zur bestehenden
       Vollständigkeitsprüfung gesperrt, solange die Anfrage läuft.
-- [ ] Ein Overlay mit drehendem Ladezeichen legt sich über die komplette sichtbare Seite
+- [x] Ein Overlay mit drehendem Ladezeichen legt sich über die komplette sichtbare Seite
       (inklusive Seitenleiste), solange die Anfrage läuft.
-- [ ] Nach einer Ablehnung ist die Sperre sofort wieder aufgehoben und die bestehende
+- [x] Nach einer Ablehnung ist die Sperre sofort wieder aufgehoben und die bestehende
       Fehlermeldung erscheint unverändert.
-- [ ] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
-- [ ] `npm run typecheck` und `npm test` sind grün.
+- [x] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
+- [x] `npm run typecheck` und `npm test` sind grün.

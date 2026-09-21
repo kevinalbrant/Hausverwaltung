@@ -8,12 +8,12 @@ Knopftext-Verhalten wie im Buchungsformular.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Doppelklick auf „Speichern" bei einem Mietverhältnis erzeugt nur eine Änderung.
-- [ ] Doppelklick auf „Speichern" im zweiten, inline eingebetteten Fenster dieser Seite erzeugt
+- [x] Doppelklick auf „Speichern" bei einem Mietverhältnis erzeugt nur eine Änderung.
+- [x] Doppelklick auf „Speichern" im zweiten, inline eingebetteten Fenster dieser Seite erzeugt
       nur eine Änderung.
-- [ ] Beide Fenster zeigen Ladezeichen, „Speichert …"-Knopftext und gesperrtes
+- [x] Beide Fenster zeigen Ladezeichen, „Speichert …"-Knopftext und gesperrtes
       „Abbrechen"/„Schließen" während der Anfrage, wie in Ticket 01 festgelegt.
-- [ ] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
-- [ ] `npm run typecheck` und `npm test` sind grün.
+- [x] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
+- [x] `npm run typecheck` und `npm test` sind grün.

@@ -8,12 +8,12 @@ Buchungsformular.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Doppelklick auf „Speichern" bei einer Einheit erzeugt nur eine Änderung.
-- [ ] Doppelklick auf „Speichern" bei einem Eigentümer erzeugt nur eine Änderung.
-- [ ] Doppelklick auf „Speichern" bei einem Eigentümerwechsel erzeugt nur einen Wechsel.
-- [ ] Alle drei Fenster zeigen Ladezeichen, „Speichert …"-Knopftext und gesperrtes
+- [x] Doppelklick auf „Speichern" bei einer Einheit erzeugt nur eine Änderung.
+- [x] Doppelklick auf „Speichern" bei einem Eigentümer erzeugt nur eine Änderung.
+- [x] Doppelklick auf „Speichern" bei einem Eigentümerwechsel erzeugt nur einen Wechsel.
+- [x] Alle drei Fenster zeigen Ladezeichen, „Speichert …"-Knopftext und gesperrtes
       „Abbrechen"/„Schließen" während der Anfrage, wie in Ticket 01 festgelegt.
-- [ ] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
-- [ ] `npm run typecheck` und `npm test` sind grün.
+- [x] Ein einzelner normaler Klick verhält sich wie vor dieser Änderung.
+- [x] `npm run typecheck` und `npm test` sind grün.

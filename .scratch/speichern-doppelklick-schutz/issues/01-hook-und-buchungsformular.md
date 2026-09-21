@@ -13,18 +13,18 @@ unverändert (siehe `docs/adr/0016-speichern-sperre-als-geteilter-hook-nicht-in-
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Die Sperr-Logik ist als ein Stück wiederverwendbarer Code geschrieben, nicht spezifisch fürs
+- [x] Die Sperr-Logik ist als ein Stück wiederverwendbarer Code geschrieben, nicht spezifisch fürs
       Buchungsformular.
-- [ ] Ein schneller Doppelklick auf „Speichern" im Buchungsformular erzeugt nur eine Buchung.
-- [ ] Der Speichern-Knopf zeigt „Speichert …" und ist zusätzlich zur bestehenden
+- [x] Ein schneller Doppelklick auf „Speichern" im Buchungsformular erzeugt nur eine Buchung.
+- [x] Der Speichern-Knopf zeigt „Speichert …" und ist zusätzlich zur bestehenden
       Vollständigkeitsprüfung gesperrt, solange die Anfrage läuft.
-- [ ] Ein drehendes Ladezeichen erscheint über dem Fensterinhalt, solange die Anfrage läuft.
-- [ ] „Abbrechen" und „Schließen" (inkl. Escape) sind während der Anfrage wirkungslos.
-- [ ] Nach einer Ablehnung ist die Sperre sofort wieder aufgehoben und die bestehende
+- [x] Ein drehendes Ladezeichen erscheint über dem Fensterinhalt, solange die Anfrage läuft.
+- [x] „Abbrechen" und „Schließen" (inkl. Escape) sind während der Anfrage wirkungslos.
+- [x] Nach einer Ablehnung ist die Sperre sofort wieder aufgehoben und die bestehende
       Fehlermeldung (siehe `sichtbare-feldfehler`) erscheint unverändert.
-- [ ] Ein einzelner normaler Klick auf „Speichern" verhält sich wie vor dieser Änderung (Fenster
+- [x] Ein einzelner normaler Klick auf „Speichern" verhält sich wie vor dieser Änderung (Fenster
       schließt nach Erfolg).
-- [ ] Die Fenster-Komponente (`Dialog`) ist unverändert.
-- [ ] `npm run typecheck` und `npm test` sind grün.
+- [x] Die Fenster-Komponente (`Dialog`) ist unverändert.
+- [x] `npm run typecheck` und `npm test` sind grün.

@@ -1,6 +1,6 @@
 # Speichern-Doppelklick-Schutz
 
-Status: ready-for-agent
+Status: resolved
 
 Entstanden aus einer manuellen QA-Sitzung
 (`.scratch/qa-testauftrag/2026-09-20-abendtest-ungeschickte-nutzung.md`) und einer anschließenden
