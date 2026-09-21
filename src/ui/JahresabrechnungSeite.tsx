@@ -45,7 +45,10 @@ export function JahresabrechnungSeite() {
   // zeigte irgendwann etwas anderes als die Tabelle darunter.
   const [nachweisstelle, setNachweisstelle] = useState<number | null>(null)
   const [hinweis, setHinweis] = useState('')
-  const { laeuft: oeffnungGesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
+  // Dieselbe Sperre schützt Abschluss und Öffnen — beide Knöpfe sind nie
+  // gleichzeitig sichtbar (siehe Fassungsstand), sie teilen sich denselben
+  // Zustand wie jede andere Anfrage dieser Seite.
+  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   const abfrage = [
     ...(jahr === '' ? [] : [`jahr=${jahr}`]),
@@ -147,8 +150,9 @@ export function JahresabrechnungSeite() {
               ) {
                 return
               }
-              void sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`)
+              void geschuetzt(() => sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`))
             }}
+            gesperrt={gesperrt}
             oeffnen={() => {
               setHinweis('')
               setOeffnung(true)
@@ -203,7 +207,7 @@ export function JahresabrechnungSeite() {
                 setHinweis('')
               })
             }
-            gesperrt={oeffnungGesperrt}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}
@@ -232,6 +236,7 @@ function Fassungsstand(eigenschaften: {
   waehleFassung: (nummer: string) => void
   abschliessen: () => void
   oeffnen: () => void
+  gesperrt: boolean
 }) {
   const { abgeschlossen, fassung, fassungen } = eigenschaften.abrechnung
   const geltend = fassungen.find((eintrag) => eintrag.geoeffnet === null) ?? null
@@ -331,8 +336,13 @@ function Fassungsstand(eigenschaften: {
             Öffnen mit einem Kommentar.
           </p>
           <div className="knopfreihe">
-            <button type="button" className="haupt" onClick={eigenschaften.abschliessen}>
-              Wirtschaftsperiode abschließen
+            <button
+              type="button"
+              className="haupt"
+              disabled={eigenschaften.gesperrt}
+              onClick={eigenschaften.abschliessen}
+            >
+              {eigenschaften.gesperrt ? 'Schließt ab …' : 'Wirtschaftsperiode abschließen'}
             </button>
           </div>
         </>
