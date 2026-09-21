@@ -4,6 +4,7 @@ import type { Bankkonto, Umbuchung, UmbuchungEingabe } from '../gemeinschaft/anw
 import { heute } from './anzeige.ts'
 import { zweckwort } from './BankkontoFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /**
  * Erfasst eine Umbuchung zwischen zwei eigenen Bankkonten oder ändert sie.
@@ -18,6 +19,7 @@ export function UmbuchungFormular(eigenschaften: {
   bankkonten: readonly Bankkonto[]
   speichern: (eingabe: UmbuchungEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { umbuchung, bankkonten } = eigenschaften
 
@@ -52,60 +54,67 @@ export function UmbuchungFormular(eigenschaften: {
   )
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (betragCent === null) return
-        void eigenschaften.speichern({
-          datum,
-          betragCent,
-          vonBankkontoId,
-          nachBankkontoId,
-          text,
-        })
-      }}
-    >
-      <fieldset className="blank">
-        <Feld beschriftung="Datum" wert={datum} aendern={setDatum} art="datum" breite="mittel" />
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (betragCent === null) return
+          void eigenschaften.speichern({
+            datum,
+            betragCent,
+            vonBankkontoId,
+            nachBankkontoId,
+            text,
+          })
+        }}
+      >
+        <fieldset className="blank">
+          <Feld beschriftung="Datum" wert={datum} aendern={setDatum} art="datum" breite="mittel" />
 
-        <Zahlenfeld
-          beschriftung="Betrag in €"
-          wert={betragCent}
-          aendern={setBetragCent}
-          nachkommastellen={2}
-        />
+          <Zahlenfeld
+            beschriftung="Betrag in €"
+            wert={betragCent}
+            aendern={setBetragCent}
+            nachkommastellen={2}
+          />
 
-        {kontoauswahl('Von Bankkonto', vonBankkontoId, setVon)}
-        {kontoauswahl('Auf Bankkonto', nachBankkontoId, setNach)}
+          {kontoauswahl('Von Bankkonto', vonBankkontoId, setVon)}
+          {kontoauswahl('Auf Bankkonto', nachBankkontoId, setNach)}
 
-        {dasselbeKonto && (
-          <p className="abweichung" role="status">
-            Herkunft und Ziel sind dasselbe Bankkonto — so bewegt sich nichts.
+          {dasselbeKonto && (
+            <p className="abweichung" role="status">
+              Herkunft und Ziel sind dasselbe Bankkonto — so bewegt sich nichts.
+            </p>
+          )}
+
+          <Feld
+            beschriftung="Text"
+            wert={text}
+            aendern={setText}
+            platzhalter="z. B. Überweisung auf das Rücklagenkonto"
+          />
+
+          <p className="nebenbei">
+            Eine Umbuchung hat keine Kostenart und geht in keine Verteilung ein. Was auf ein
+            Rücklagenkonto fließt, erscheint in der Jahresabrechnung als Zuführung zur
+            Erhaltungsrücklage.
           </p>
-        )}
+        </fieldset>
 
-        <Feld
-          beschriftung="Text"
-          wert={text}
-          aendern={setText}
-          platzhalter="z. B. Überweisung auf das Rücklagenkonto"
-        />
-
-        <p className="nebenbei">
-          Eine Umbuchung hat keine Kostenart und geht in keine Verteilung ein. Was auf ein
-          Rücklagenkonto fließt, erscheint in der Jahresabrechnung als Zuführung zur
-          Erhaltungsrücklage.
-        </p>
-      </fieldset>
-
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!vollstaendig}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={!vollstaendig || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

@@ -31,8 +31,17 @@ type Bearbeitung =
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
-  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
-    useFormular<Verteilungsantwort, Bearbeitung>()
+  const {
+    uebersicht,
+    bearbeitung,
+    hinweis,
+    gesperrt,
+    aendere,
+    bearbeite,
+    schliessen,
+    melde,
+    uebernimm,
+  } = useFormular<Verteilungsantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
   /**
@@ -60,7 +69,7 @@ export function VerteilungSeite() {
   }, [abfrage])
 
   async function periodeAnlegen(neuesJahr: number): Promise<void> {
-    if (await aendere(sendeAnfrage('/api/verteilung', 'POST', { jahr: neuesJahr }))) {
+    if (await aendere(() => sendeAnfrage('/api/verteilung', 'POST', { jahr: neuesJahr }))) {
       setJahr(String(neuesJahr))
       schliessen()
     }
@@ -73,7 +82,7 @@ export function VerteilungSeite() {
    * gar keine Auswahl an.
    */
   function schluesselWaehlen(kostenartId: number, typ: Schluesseltyp): void {
-    void aendere(
+    void aendere(() =>
       sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', { typ }),
     )
   }
@@ -83,9 +92,10 @@ export function VerteilungSeite() {
     gewichte: ReadonlyMap<number, number>,
   ): Promise<void> {
     if (posten.kostenart === null) return
+    const kostenartId = posten.kostenart.id
 
-    const gelungen = await aendere(
-      sendeAnfrage(`/api/verteilung/${posten.kostenart.id}${jahrAbfrage(uebersicht)}`, 'PUT', {
+    const gelungen = await aendere(() =>
+      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
         typ: 'festeAnteile',
         festeAnteile: [...gewichte].map(([einheitId, gewicht]) => ({ einheitId, gewicht })),
       }),
@@ -108,7 +118,7 @@ export function VerteilungSeite() {
       einheitId,
       anzahl,
     }))
-    return aendere(sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'PUT', koerper))
+    return aendere(() => sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'PUT', koerper))
   }
 
   const kopf = (
@@ -193,6 +203,7 @@ export function VerteilungSeite() {
               vorschlag={naechstesJahr(uebersicht)}
               speichern={periodeAnlegen}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'personenzahlen' && (
@@ -202,6 +213,7 @@ export function VerteilungSeite() {
               beschriftung="Personen"
               speichern={personenzahlenSpeichern}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'festeAnteile' && (
@@ -215,6 +227,7 @@ export function VerteilungSeite() {
               beschriftung="Anteil"
               speichern={(gewichte) => festeAnteileSpeichern(bearbeitung.posten, gewichte)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
         </Dialog>

@@ -23,6 +23,7 @@ import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 /**
  * Die Jahresabrechnung einer Wirtschaftsperiode.
@@ -44,6 +45,7 @@ export function JahresabrechnungSeite() {
   // zeigte irgendwann etwas anderes als die Tabelle darunter.
   const [nachweisstelle, setNachweisstelle] = useState<number | null>(null)
   const [hinweis, setHinweis] = useState('')
+  const { laeuft: oeffnungGesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   const abfrage = [
     ...(jahr === '' ? [] : [`jahr=${jahr}`]),
@@ -176,23 +178,32 @@ export function JahresabrechnungSeite() {
         <Dialog
           titel={`Wirtschaftsperiode ${gezeigtesJahr} öffnen`}
           hinweis={hinweis}
-          schliessen={() => {
-            setOeffnung(false)
-            setHinweis('')
-          }}
+          schliessen={() =>
+            schliessenGesperrt(() => {
+              setOeffnung(false)
+              setHinweis('')
+            })
+          }
         >
           <OeffnungFormular
             jahr={gezeigtesJahr}
             fassung={abrechnung.fassung}
             oeffnen={async (kommentar) => {
-              if (await sendeUndUebernimm(`/api/oeffnung?jahr=${gezeigtesJahr}`, { kommentar })) {
+              await geschuetzt(async () => {
+                if (
+                  await sendeUndUebernimm(`/api/oeffnung?jahr=${gezeigtesJahr}`, { kommentar })
+                ) {
+                  setOeffnung(false)
+                }
+              })
+            }}
+            abbrechen={() =>
+              schliessenGesperrt(() => {
                 setOeffnung(false)
-              }
-            }}
-            abbrechen={() => {
-              setOeffnung(false)
-              setHinweis('')
-            }}
+                setHinweis('')
+              })
+            }
+            gesperrt={oeffnungGesperrt}
           />
         </Dialog>
       )}

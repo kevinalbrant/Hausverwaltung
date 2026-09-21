@@ -15,6 +15,7 @@ import { Dialog } from './Dialog.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { GeplanteKostenFormular } from './GeplanteKostenFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 /**
  * Der Wirtschaftsplan einer Wirtschaftsperiode.
@@ -33,6 +34,7 @@ export function WirtschaftsplanSeite() {
   const [jahr, setJahr] = useState('')
   const [bearbeitung, setBearbeitung] = useState(false)
   const [hinweis, setHinweis] = useState('')
+  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -42,10 +44,15 @@ export function WirtschaftsplanSeite() {
       .catch(() => setHinweis('Der Wirtschaftsplan konnte nicht geladen werden.'))
   }, [abfrage])
 
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
+  /**
+   * Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte —
+   * wirkungslos, solange eine Anfrage läuft (siehe useSpeichernSperre).
+   */
   function schliessen(): void {
-    setBearbeitung(false)
-    setHinweis('')
+    schliessenGesperrt(() => {
+      setBearbeitung(false)
+      setHinweis('')
+    })
   }
 
   /**
@@ -54,18 +61,20 @@ export function WirtschaftsplanSeite() {
    * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
    */
   async function speichern(betraege: ReadonlyMap<number, number>): Promise<void> {
-    setHinweis('')
-    try {
-      const antwort = await sendeAnfrage<Wirtschaftsplanantwort>(
-        `/api/wirtschaftsplan${jahrAbfrage(plan)}`,
-        'PUT',
-        [...betraege].map(([kostenartId, betragCent]) => ({ kostenartId, betragCent })),
-      )
-      setPlan(antwort.plan)
-      schliessen()
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-    }
+    await geschuetzt(async () => {
+      setHinweis('')
+      try {
+        const antwort = await sendeAnfrage<Wirtschaftsplanantwort>(
+          `/api/wirtschaftsplan${jahrAbfrage(plan)}`,
+          'PUT',
+          [...betraege].map(([kostenartId, betragCent]) => ({ kostenartId, betragCent })),
+        )
+        setPlan(antwort.plan)
+        schliessen()
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+      }
+    })
   }
 
   const kopf = (
@@ -121,6 +130,7 @@ export function WirtschaftsplanSeite() {
             posten={plan.posten}
             speichern={speichern}
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}

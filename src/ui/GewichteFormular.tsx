@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Einheit } from '../gemeinschaft/anwendung.ts'
 import { Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Eine Zahl je Einheit, wie das Formular sie führt: `null` heißt „unlesbar". */
 type Eingaben = ReadonlyMap<number, number | null>
@@ -20,6 +21,7 @@ export function GewichteFormular(eigenschaften: {
   beschriftung: string
   speichern: (werte: ReadonlyMap<number, number>) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const [eingaben, setEingaben] = useState<Eingaben>(
     () => new Map(eigenschaften.einheiten.map((einheit) => [einheit.id, eigenschaften.werte.get(einheit.id) ?? 0])),
@@ -28,34 +30,37 @@ export function GewichteFormular(eigenschaften: {
   const lesbar = [...eingaben.values()].every((wert) => wert !== null)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (!lesbar) return
-        void eigenschaften.speichern(
-          new Map([...eingaben].map(([einheitId, wert]) => [einheitId, wert ?? 0])),
-        )
-      }}
-    >
-      <fieldset className="blank">
-        {eigenschaften.einheiten.map((einheit) => (
-          <Zahlenfeld
-            key={einheit.id}
-            beschriftung={`${einheit.bezeichnung} — ${eigenschaften.beschriftung}`}
-            wert={eingaben.get(einheit.id) ?? 0}
-            aendern={(wert) => setEingaben(new Map(eingaben).set(einheit.id, wert))}
-          />
-        ))}
-      </fieldset>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (!lesbar) return
+          void eigenschaften.speichern(
+            new Map([...eingaben].map(([einheitId, wert]) => [einheitId, wert ?? 0])),
+          )
+        }}
+      >
+        <fieldset className="blank">
+          {eigenschaften.einheiten.map((einheit) => (
+            <Zahlenfeld
+              key={einheit.id}
+              beschriftung={`${einheit.bezeichnung} — ${eigenschaften.beschriftung}`}
+              wert={eingaben.get(einheit.id) ?? 0}
+              aendern={(wert) => setEingaben(new Map(eingaben).set(einheit.id, wert))}
+            />
+          ))}
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!lesbar}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={!lesbar || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

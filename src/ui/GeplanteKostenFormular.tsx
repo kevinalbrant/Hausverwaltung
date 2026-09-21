@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Verteilungsposten } from '../gemeinschaft/anwendung.ts'
 import { Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Ein Betrag je Kostenart, wie das Formular ihn führt: `null` heißt „unlesbar". */
 type Eingaben = ReadonlyMap<number, number | null>
@@ -21,6 +22,7 @@ export function GeplanteKostenFormular(eigenschaften: {
   posten: readonly Verteilungsposten[]
   speichern: (betraege: ReadonlyMap<number, number>) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const kostenarten = eigenschaften.posten.flatMap((posten) =>
     posten.kostenart === null ? [] : [{ id: posten.kostenart.id, posten }],
@@ -33,36 +35,39 @@ export function GeplanteKostenFormular(eigenschaften: {
   const lesbar = [...eingaben.values()].every((wert) => wert !== null)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (!lesbar) return
-        void eigenschaften.speichern(
-          new Map([...eingaben].map(([kostenartId, wert]) => [kostenartId, wert ?? 0])),
-        )
-      }}
-    >
-      <fieldset className="blank">
-        {kostenarten.map(({ id, posten }) => (
-          <Zahlenfeld
-            key={id}
-            beschriftung={`${posten.bezeichnung} — geplant in €`}
-            wert={eingaben.get(id) ?? 0}
-            nachkommastellen={2}
-            breite="mittel"
-            aendern={(wert) => setEingaben(new Map(eingaben).set(id, wert))}
-          />
-        ))}
-      </fieldset>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (!lesbar) return
+          void eigenschaften.speichern(
+            new Map([...eingaben].map(([kostenartId, wert]) => [kostenartId, wert ?? 0])),
+          )
+        }}
+      >
+        <fieldset className="blank">
+          {kostenarten.map(({ id, posten }) => (
+            <Zahlenfeld
+              key={id}
+              beschriftung={`${posten.bezeichnung} — geplant in €`}
+              wert={eingaben.get(id) ?? 0}
+              nachkommastellen={2}
+              breite="mittel"
+              aendern={(wert) => setEingaben(new Map(eingaben).set(id, wert))}
+            />
+          ))}
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!lesbar}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={!lesbar || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

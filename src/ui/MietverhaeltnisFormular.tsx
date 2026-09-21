@@ -4,6 +4,7 @@ import type { Einheit } from '../gemeinschaft/anwendung.ts'
 import type { Mietverhaeltnis, MietverhaeltnisEingabe } from '../vermietung/anwendung.ts'
 import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /**
  * Erfasst ein Mietverhältnis oder ändert es.
@@ -25,6 +26,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
   vorgabeEinheitId: number | null
   speichern: (eingabe: MietverhaeltnisEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { mietverhaeltnis, einheiten } = eigenschaften
 
@@ -82,110 +84,113 @@ export function MietverhaeltnisFormular(eigenschaften: {
         }
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (eingabe !== null) void eigenschaften.speichern(eingabe)
-      }}
-    >
-      <fieldset className="blank">
-        <label>
-          Einheit
-          <select
-            value={einheitId}
-            onChange={(ereignis) => setEinheitId(Number(ereignis.target.value))}
-          >
-            {einheiten.map((einheit) => (
-              <option key={einheit.id} value={einheit.id}>
-                {einheit.bezeichnung}
-              </option>
-            ))}
-          </select>
-        </label>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (eingabe !== null) void eigenschaften.speichern(eingabe)
+        }}
+      >
+        <fieldset className="blank">
+          <label>
+            Einheit
+            <select
+              value={einheitId}
+              onChange={(ereignis) => setEinheitId(Number(ereignis.target.value))}
+            >
+              {einheiten.map((einheit) => (
+                <option key={einheit.id} value={einheit.id}>
+                  {einheit.bezeichnung}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <Feld
-          beschriftung="Name des Mieters"
-          wert={name}
-          aendern={setName}
-          art="name"
-          platzhalter="z. B. Clara Mieterin"
-        />
-        <Feld
-          beschriftung="Straße und Hausnummer"
-          wert={strasse}
-          aendern={setStrasse}
-          art="name"
-          meldungLeer="Bitte eine Straße eintragen."
-          platzhalter="Musterstraße 7"
-        />
-        <Feld
-          beschriftung="Postleitzahl"
-          breite="kurz"
-          wert={plz}
-          aendern={setPlz}
-          art="plz"
-          platzhalter="10115"
-        />
-        <Feld
-          beschriftung="Ort"
-          breite="mittel"
-          wert={ort}
-          aendern={setOrt}
-          art="name"
-          meldungLeer="Bitte einen Ort eintragen."
-          platzhalter="Berlin"
-        />
+          <Feld
+            beschriftung="Name des Mieters"
+            wert={name}
+            aendern={setName}
+            art="name"
+            platzhalter="z. B. Clara Mieterin"
+          />
+          <Feld
+            beschriftung="Straße und Hausnummer"
+            wert={strasse}
+            aendern={setStrasse}
+            art="name"
+            meldungLeer="Bitte eine Straße eintragen."
+            platzhalter="Musterstraße 7"
+          />
+          <Feld
+            beschriftung="Postleitzahl"
+            breite="kurz"
+            wert={plz}
+            aendern={setPlz}
+            art="plz"
+            platzhalter="10115"
+          />
+          <Feld
+            beschriftung="Ort"
+            breite="mittel"
+            wert={ort}
+            aendern={setOrt}
+            art="name"
+            meldungLeer="Bitte einen Ort eintragen."
+            platzhalter="Berlin"
+          />
 
-        <p className="nebenbei">
-          Die Anschrift ist die, unter der der Mieter erreichbar ist — nach einem Auszug die neue.
-        </p>
+          <p className="nebenbei">
+            Die Anschrift ist die, unter der der Mieter erreichbar ist — nach einem Auszug die neue.
+          </p>
 
-        <Feld beschriftung="Beginn" wert={beginn} aendern={setBeginn} art="datum" breite="mittel" />
-        <Feld
-          beschriftung="Ende (leer: läuft noch)"
-          wert={ende}
-          aendern={setEnde}
-          art="datum"
-          breite="mittel"
-        />
+          <Feld beschriftung="Beginn" wert={beginn} aendern={setBeginn} art="datum" breite="mittel" />
+          <Feld
+            beschriftung="Ende (leer: läuft noch)"
+            wert={ende}
+            aendern={setEnde}
+            art="datum"
+            breite="mittel"
+          />
 
-        <Zahlenfeld beschriftung="Personen" wert={personenzahl} aendern={setPersonenzahl} />
+          <Zahlenfeld beschriftung="Personen" wert={personenzahl} aendern={setPersonenzahl} />
 
-        <Zahlenfeld
-          beschriftung="Vorauszahlung Betriebskosten in € je Monat"
-          wert={betriebskosten}
-          aendern={setBetriebskosten}
-          nachkommastellen={2}
-          breite="mittel"
-        />
-        <Zahlenfeld
-          beschriftung="Vorauszahlung Heizkosten in € je Monat"
-          wert={heizkosten}
-          aendern={setHeizkosten}
-          nachkommastellen={2}
-          breite="mittel"
-        />
-        <Zahlenfeld
-          beschriftung="Kaltmiete in € je Monat"
-          wert={kaltmiete}
-          aendern={setKaltmiete}
-          nachkommastellen={2}
-          breite="mittel"
-        />
+          <Zahlenfeld
+            beschriftung="Vorauszahlung Betriebskosten in € je Monat"
+            wert={betriebskosten}
+            aendern={setBetriebskosten}
+            nachkommastellen={2}
+            breite="mittel"
+          />
+          <Zahlenfeld
+            beschriftung="Vorauszahlung Heizkosten in € je Monat"
+            wert={heizkosten}
+            aendern={setHeizkosten}
+            nachkommastellen={2}
+            breite="mittel"
+          />
+          <Zahlenfeld
+            beschriftung="Kaltmiete in € je Monat"
+            wert={kaltmiete}
+            aendern={setKaltmiete}
+            nachkommastellen={2}
+            breite="mittel"
+          />
 
-        <p className="nebenbei">
-          Die Kaltmiete ist ein reines Stammdatum: sie geht in keine Abrechnung ein.
-        </p>
-      </fieldset>
+          <p className="nebenbei">
+            Die Kaltmiete ist ein reines Stammdatum: sie geht in keine Abrechnung ein.
+          </p>
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={eingabe === null}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={eingabe === null || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

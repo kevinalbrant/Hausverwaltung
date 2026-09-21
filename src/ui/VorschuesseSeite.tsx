@@ -10,8 +10,17 @@ import { Seitenkopf } from './Seitenkopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 
 export function VorschuesseSeite() {
-  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
-    useFormular<Vorschussantwort, { readonly vorschuss: Vorschuss | null }>()
+  const {
+    uebersicht,
+    bearbeitung,
+    hinweis,
+    gesperrt,
+    aendere,
+    bearbeite,
+    schliessen,
+    melde,
+    uebernimm,
+  } = useFormular<Vorschussantwort, { readonly vorschuss: Vorschuss | null }>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
 
@@ -29,7 +38,7 @@ export function VorschuesseSeite() {
       id === null
         ? `/api/vorschuesse${abgefragtesJahr}`
         : `/api/vorschuesse/${id}${abgefragtesJahr}`
-    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
   function loeschen(vorschuss: Vorschuss, name: string): void {
@@ -40,7 +49,7 @@ export function VorschuesseSeite() {
     ) {
       return
     }
-    void aendere(
+    void aendere(() =>
       sendeAnfrage(`/api/vorschuesse/${vorschuss.id}${jahrAbfrage(uebersicht)}`, 'DELETE'),
     )
   }
@@ -133,6 +142,7 @@ export function VorschuesseSeite() {
             jahr={uebersicht.jahr}
             speichern={(eingabe) => speichern(bearbeitung.vorschuss?.id ?? null, eingabe)}
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}

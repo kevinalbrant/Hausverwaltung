@@ -8,6 +8,7 @@ import type {
 } from '../gemeinschaft/anwendung.ts'
 import { heute } from './anzeige.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Wohin das Geld fließt — zur Gemeinschaft oder zurück an den Eigentümer. */
 type Art = 'zahlung' | 'erstattung'
@@ -35,6 +36,7 @@ export function VorschussFormular(eigenschaften: {
   jahr: number | null
   speichern: (eingabe: VorschussEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { vorschuss, eigentuemer, bankkonten } = eigenschaften
 
@@ -57,95 +59,102 @@ export function VorschussFormular(eigenschaften: {
     betragCent !== null && datum !== '' && eigentuemer.length > 0 && bankkonten.length > 0
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (betragCent === null) return
-        void eigenschaften.speichern({
-          datum,
-          betragCent: art === 'erstattung' ? -betragCent : betragCent,
-          eigentuemerId,
-          bankkontoId,
-        })
-      }}
-    >
-      <fieldset className="blank">
-        <label>
-          Eigentümer
-          <select
-            value={eigentuemerId}
-            onChange={(ereignis) => setEigentuemerId(Number(ereignis.target.value))}
-          >
-            {eigentuemer.map((eintrag) => (
-              <option key={eintrag.id} value={eintrag.id}>
-                {eintrag.name}
-              </option>
-            ))}
-          </select>
-        </label>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (betragCent === null) return
+          void eigenschaften.speichern({
+            datum,
+            betragCent: art === 'erstattung' ? -betragCent : betragCent,
+            eigentuemerId,
+            bankkontoId,
+          })
+        }}
+      >
+        <fieldset className="blank">
+          <label>
+            Eigentümer
+            <select
+              value={eigentuemerId}
+              onChange={(ereignis) => setEigentuemerId(Number(ereignis.target.value))}
+            >
+              {eigentuemer.map((eintrag) => (
+                <option key={eintrag.id} value={eintrag.id}>
+                  {eintrag.name}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <Feld
-          beschriftung="Zahlungsdatum"
-          wert={datum}
-          aendern={setDatum}
-          art="datum"
-          breite="mittel"
-        />
+          <Feld
+            beschriftung="Zahlungsdatum"
+            wert={datum}
+            aendern={setDatum}
+            art="datum"
+            breite="mittel"
+          />
 
-        <label className="kurz">
-          Art
-          <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
-            <option value="zahlung">Zahlung</option>
-            <option value="erstattung">Erstattung</option>
-          </select>
-        </label>
+          <label className="kurz">
+            Art
+            <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
+              <option value="zahlung">Zahlung</option>
+              <option value="erstattung">Erstattung</option>
+            </select>
+          </label>
 
-        <Zahlenfeld
-          beschriftung="Betrag in €"
-          wert={betragCent}
-          aendern={setBetragCent}
-          nachkommastellen={2}
-        />
+          <Zahlenfeld
+            beschriftung="Betrag in €"
+            wert={betragCent}
+            aendern={setBetragCent}
+            nachkommastellen={2}
+          />
 
-        <label>
-          Bankkonto
-          <select
-            value={bankkontoId}
-            onChange={(ereignis) => setBankkontoId(Number(ereignis.target.value))}
-          >
-            {bankkonten.map((konto) => (
-              <option key={konto.id} value={konto.id}>
-                {konto.bezeichnung}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label>
+            Bankkonto
+            <select
+              value={bankkontoId}
+              onChange={(ereignis) => setBankkontoId(Number(ereignis.target.value))}
+            >
+              {bankkonten.map((konto) => (
+                <option key={konto.id} value={konto.id}>
+                  {konto.bezeichnung}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <p className="nebenbei">
-          Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und ändert
-          den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht. Eine
-          Erstattung ist die Rückzahlung eines Guthabens: sie mindert den Kontostand und das, was in
-          ihrer Periode von diesem Eigentümer eingegangen ist. Die Rückstandsanzeige des
-          Wirtschaftsplans lässt sie aus.
-        </p>
-
-        {bankkonten.length === 0 && (
-          <p className="abweichung" role="status">
-            Ohne Bankkonto lässt sich kein Vorschuss erfassen. Legen Sie im Bereich Buchungen zuerst
-            eines an.
+          <p className="nebenbei">
+            Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und ändert
+            den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht. Eine
+            Erstattung ist die Rückzahlung eines Guthabens: sie mindert den Kontostand und das, was in
+            ihrer Periode von diesem Eigentümer eingegangen ist. Die Rückstandsanzeige des
+            Wirtschaftsplans lässt sie aus.
           </p>
-        )}
-      </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!vollstaendig}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+          {bankkonten.length === 0 && (
+            <p className="abweichung" role="status">
+              Ohne Bankkonto lässt sich kein Vorschuss erfassen. Legen Sie im Bereich Buchungen zuerst
+              eines an.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={!vollstaendig || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }
 

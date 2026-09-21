@@ -15,6 +15,7 @@ import { EigentuemerFormular } from './EigentuemerFormular.tsx'
 import { EigentuemerwechselFormular } from './EigentuemerwechselFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 type Bearbeitung =
   | { readonly art: 'einheit'; readonly einheit: Einheit | null }
@@ -25,6 +26,7 @@ export function EinheitenSeite() {
   const [uebersicht, setUebersicht] = useState<Einheitenuebersicht | null>(null)
   const [bearbeitung, setBearbeitung] = useState<Bearbeitung | null>(null)
   const [hinweis, setHinweis] = useState('')
+  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   useEffect(() => {
     void sendeAnfrage<Uebersichtsantwort>('/api/einheiten')
@@ -37,39 +39,48 @@ export function EinheitenSeite() {
    * Ob danach ein Formular schließt, entscheidet der Aufrufer — das Anlegen
    * eines Eigentümers ist nur der erste Schritt beim Anlegen einer Einheit.
    */
-  async function aendere<T extends Uebersichtsantwort>(auftrag: Promise<T>): Promise<T> {
-    setHinweis('')
-    try {
-      const antwort = await auftrag
-      setUebersicht(antwort.uebersicht)
-      return antwort
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      throw fehler
-    }
+  async function aendere<T extends Uebersichtsantwort>(auftrag: () => Promise<T>): Promise<T> {
+    const ergebnis = await geschuetzt(async () => {
+      setHinweis('')
+      try {
+        const antwort = await auftrag()
+        setUebersicht(antwort.uebersicht)
+        return antwort
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+        throw fehler
+      }
+    })
+    if (ergebnis === undefined) throw new Error('Es läuft bereits eine Anfrage.')
+    return ergebnis
   }
 
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
+  /**
+   * Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte —
+   * wirkungslos, solange eine Anfrage läuft (siehe useSpeichernSperre).
+   */
   function schliessen(): void {
-    setBearbeitung(null)
-    setHinweis('')
+    schliessenGesperrt(() => {
+      setBearbeitung(null)
+      setHinweis('')
+    })
   }
 
   async function einheitSpeichern(id: number | null, eingabe: EinheitEingabe): Promise<void> {
     const pfad = id === null ? '/api/einheiten' : `/api/einheiten/${id}`
-    await aendere(sendeAnfrage<Uebersichtsantwort>(pfad, id === null ? 'POST' : 'PUT', eingabe))
+    await aendere(() => sendeAnfrage<Uebersichtsantwort>(pfad, id === null ? 'POST' : 'PUT', eingabe))
     schliessen()
   }
 
   async function eigentuemerAnlegen(eingabe: EigentuemerEingabe): Promise<number> {
-    const antwort = await aendere(
+    const antwort = await aendere(() =>
       sendeAnfrage<Uebersichtsantwort & { id: number }>('/api/eigentuemer', 'POST', eingabe),
     )
     return antwort.id
   }
 
   async function eigentuemerSpeichern(id: number, eingabe: EigentuemerEingabe): Promise<void> {
-    await aendere(sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${id}`, 'PUT', eingabe))
+    await aendere(() => sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${id}`, 'PUT', eingabe))
     schliessen()
   }
 
@@ -79,23 +90,23 @@ export function EinheitenSeite() {
    * ihn im selben Zug zurück.
    */
   async function wechselErfassen(eingabe: EigentuemerwechselEingabe): Promise<void> {
-    await aendere(sendeAnfrage<Uebersichtsantwort>('/api/eigentuemerwechsel', 'POST', eingabe))
+    await aendere(() => sendeAnfrage<Uebersichtsantwort>('/api/eigentuemerwechsel', 'POST', eingabe))
   }
 
   async function wechselZuruecknehmen(einheitId: number, ab: string): Promise<void> {
-    await aendere(
+    await aendere(() =>
       sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemerwechsel/${einheitId}?ab=${ab}`, 'DELETE'),
     )
   }
 
   function einheitLoeschen(einheit: Einheit): void {
     if (!confirm(`Die Einheit „${einheit.bezeichnung}" löschen?`)) return
-    void aendere(sendeAnfrage<Uebersichtsantwort>(`/api/einheiten/${einheit.id}`, 'DELETE'))
+    void aendere(() => sendeAnfrage<Uebersichtsantwort>(`/api/einheiten/${einheit.id}`, 'DELETE'))
   }
 
   function eigentuemerLoeschen(eigentuemer: Eigentuemer): void {
     if (!confirm(`Den Eigentümer „${eigentuemer.name}" löschen?`)) return
-    void aendere(sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${eigentuemer.id}`, 'DELETE'))
+    void aendere(() => sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${eigentuemer.id}`, 'DELETE'))
   }
 
   const kopf = (
@@ -258,6 +269,7 @@ export function EinheitenSeite() {
               eigentuemerAnlegen={eigentuemerAnlegen}
               speichern={(eingabe) => einheitSpeichern(bearbeitung.einheit?.id ?? null, eingabe)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'eigentuemer' && (
@@ -265,6 +277,7 @@ export function EinheitenSeite() {
               eigentuemer={bearbeitung.eigentuemer}
               speichern={(eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'wechsel' && (
@@ -278,6 +291,7 @@ export function EinheitenSeite() {
               erfassen={wechselErfassen}
               zuruecknehmen={(ab) => wechselZuruecknehmen(bearbeitung.einheit.id, ab)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
         </Dialog>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Katalogeintrag, Kostenart, KostenartEingabe } from '../gemeinschaft/anwendung.ts'
 import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 const freiBenannt = 'frei'
 
@@ -20,6 +21,7 @@ export function KostenartFormular(eigenschaften: {
   betriebskostenkatalog: readonly Katalogeintrag[]
   speichern: (eingabe: KostenartEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { kostenart, betriebskostenkatalog } = eigenschaften
 
@@ -47,61 +49,64 @@ export function KostenartFormular(eigenschaften: {
   }
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        void eigenschaften.speichern({ bezeichnung, umlagefaehig })
-      }}
-    >
-      <fieldset className="blank">
-        {kostenart === null && (
-          <label>
-            Aus dem Betriebskostenkatalog
-            <select value={auswahl} onChange={(ereignis) => ausKatalog(ereignis.target.value)}>
-              <option value={freiBenannt}>— frei benennen —</option>
-              {betriebskostenkatalog.map((eintrag) => (
-                <option key={eintrag.bezeichnung} value={eintrag.bezeichnung}>
-                  {eintrag.bezeichnung}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <Feld
-          beschriftung="Bezeichnung"
-          wert={bezeichnung}
-          aendern={setBezeichnung}
-          art="name"
-          platzhalter="z. B. Verwaltungskosten"
-        />
-
-        <label>
-          <span>
-            <input
-              type="checkbox"
-              checked={umlagefaehig}
-              onChange={(ereignis) => setEigeneAngabe(ereignis.target.checked)}
-            />{' '}
-            Auf Mieter umlagefähig
-          </span>
-          {katalogeintrag !== undefined && (
-            <span className="nebenbei">
-              Der Katalog sieht {katalogeintrag.umlagefaehig ? 'umlagefähig' : 'nicht umlagefähig'} vor —{' '}
-              {katalogeintrag.fundstelle}. Sie dürfen davon abweichen.
-            </span>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          void eigenschaften.speichern({ bezeichnung, umlagefaehig })
+        }}
+      >
+        <fieldset className="blank">
+          {kostenart === null && (
+            <label>
+              Aus dem Betriebskostenkatalog
+              <select value={auswahl} onChange={(ereignis) => ausKatalog(ereignis.target.value)}>
+                <option value={freiBenannt}>— frei benennen —</option>
+                {betriebskostenkatalog.map((eintrag) => (
+                  <option key={eintrag.bezeichnung} value={eintrag.bezeichnung}>
+                    {eintrag.bezeichnung}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
-        </label>
-      </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung)}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+          <Feld
+            beschriftung="Bezeichnung"
+            wert={bezeichnung}
+            aendern={setBezeichnung}
+            art="name"
+            platzhalter="z. B. Verwaltungskosten"
+          />
+
+          <label>
+            <span>
+              <input
+                type="checkbox"
+                checked={umlagefaehig}
+                onChange={(ereignis) => setEigeneAngabe(ereignis.target.checked)}
+              />{' '}
+              Auf Mieter umlagefähig
+            </span>
+            {katalogeintrag !== undefined && (
+              <span className="nebenbei">
+                Der Katalog sieht {katalogeintrag.umlagefaehig ? 'umlagefähig' : 'nicht umlagefähig'} vor —{' '}
+                {katalogeintrag.fundstelle}. Sie dürfen davon abweichen.
+              </span>
+            )}
+          </label>
+        </fieldset>
+
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung) || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

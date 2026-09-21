@@ -9,6 +9,7 @@ import type {
 import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { EigentuemerFelder, leererEigentuemer } from './EigentuemerFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 const neuerEigentuemer = 'neu'
 
@@ -30,6 +31,7 @@ export function EinheitFormular(eigenschaften: {
   eigentuemerAnlegen: (eingabe: EigentuemerEingabe) => Promise<number>
   speichern: (eingabe: EinheitEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { einheit, eigentuemer } = eigenschaften
 
@@ -75,60 +77,63 @@ export function EinheitFormular(eigenschaften: {
   }
 
   return (
-    <form onSubmit={(ereignis) => void absenden(ereignis)}>
-      <fieldset className="blank">
-        <Feld
-          beschriftung="Bezeichnung"
-          wert={bezeichnung}
-          aendern={setBezeichnung}
-          art="name"
-          platzhalter="z. B. Wohnung 1 EG"
-        />
-        <Zahlenfeld
-          beschriftung="Miteigentumsanteil"
-          wert={miteigentumsanteil}
-          aendern={setMiteigentumsanteil}
-        />
-        <Zahlenfeld
-          beschriftung="Wohnfläche in m²"
-          wert={wohnflaeche}
-          aendern={setWohnflaeche}
-          nachkommastellen={2}
-        />
-      </fieldset>
+    <div className="speicherflaeche">
+      <form onSubmit={(ereignis) => void absenden(ereignis)}>
+        <fieldset className="blank">
+          <Feld
+            beschriftung="Bezeichnung"
+            wert={bezeichnung}
+            aendern={setBezeichnung}
+            art="name"
+            platzhalter="z. B. Wohnung 1 EG"
+          />
+          <Zahlenfeld
+            beschriftung="Miteigentumsanteil"
+            wert={miteigentumsanteil}
+            aendern={setMiteigentumsanteil}
+          />
+          <Zahlenfeld
+            beschriftung="Wohnfläche in m²"
+            wert={wohnflaeche}
+            aendern={setWohnflaeche}
+            nachkommastellen={2}
+          />
+        </fieldset>
 
-      <fieldset>
-        <legend>Erster Eigentümer</legend>
-        <label>
-          Gehörte ursprünglich
-          <select value={auswahl} onChange={(ereignis) => setAuswahl(ereignis.target.value)}>
-            {eigentuemer.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-            <option value={neuerEigentuemer}>— neuer Eigentümer —</option>
-          </select>
-        </label>
-        {auswahl === neuerEigentuemer && (
-          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
-        )}
-        {einheit !== null && (
-          <p className="nebenbei">
-            Hier steht der Anfang der Eigentümerfolge — die Angabe wirkt bis in die erste
-            Abrechnung dieser Einheit zurück. Einen Verkauf erfassen Sie über „Wechsel“.
-          </p>
-        )}
-      </fieldset>
+        <fieldset>
+          <legend>Erster Eigentümer</legend>
+          <label>
+            Gehörte ursprünglich
+            <select value={auswahl} onChange={(ereignis) => setAuswahl(ereignis.target.value)}>
+              {eigentuemer.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+              <option value={neuerEigentuemer}>— neuer Eigentümer —</option>
+            </select>
+          </label>
+          {auswahl === neuerEigentuemer && (
+            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+          )}
+          {einheit !== null && (
+            <p className="nebenbei">
+              Hier steht der Anfang der Eigentümerfolge — die Angabe wirkt bis in die erste
+              Abrechnung dieser Einheit zurück. Einen Verkauf erfassen Sie über „Wechsel“.
+            </p>
+          )}
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!vollstaendig}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={!vollstaendig || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

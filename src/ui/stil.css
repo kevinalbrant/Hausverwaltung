@@ -468,6 +468,50 @@ dialog > .abweichung {
   margin-top: 0;
 }
 
+/*
+ * Der Rahmen, über dem sich das Ladezeichen während einer laufenden
+ * Speichern-Anfrage legt (siehe useSpeichernSperre). `position: relative`
+ * allein hier, statt an jedem Formular einzeln.
+ */
+.speicherflaeche {
+  position: relative;
+}
+
+.ladeflaeche {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / 70%);
+  border-radius: var(--radius);
+}
+
+.ladekreis {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 3px solid var(--rand-kraeftig);
+  border-top-color: var(--akzent);
+  border-radius: 50%;
+  animation: drehen 0.7s linear infinite;
+}
+
+@keyframes drehen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Das Gemeinschaft-Formular hat kein Bearbeitungsfenster mit eigenem
+ * Abdunkeln — das Ladezeichen legt sich deshalb über die komplette sichtbare
+ * Seite inklusive Seitenleiste (siehe ADR-0016).
+ */
+.ladeflaeche.seitenweit {
+  position: fixed;
+  border-radius: 0;
+}
+
 /* ---------- Formulare ---------- */
 
 form {

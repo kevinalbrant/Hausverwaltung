@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Bankkonto, BankkontoEingabe, Bankkontozweck } from '../gemeinschaft/anwendung.ts'
 import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Die Zwecke mit dem Satz, der sagt, was ihre Wahl für die Buchungen bedeutet. */
 export const zwecke: ReadonlyArray<{
@@ -44,6 +45,7 @@ export function BankkontoFormular(eigenschaften: {
   bankkonto: Bankkonto | null
   speichern: (eingabe: BankkontoEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { bankkonto } = eigenschaften
 
@@ -53,52 +55,59 @@ export function BankkontoFormular(eigenschaften: {
   const gewaehlt = zwecke.find((eintrag) => eintrag.wert === zweck)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        void eigenschaften.speichern({ bezeichnung, zweck })
-      }}
-    >
-      <fieldset className="blank">
-        <Feld
-          beschriftung="Bezeichnung"
-          wert={bezeichnung}
-          aendern={setBezeichnung}
-          art="name"
-          platzhalter="z. B. Girokonto WEG"
-        />
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          void eigenschaften.speichern({ bezeichnung, zweck })
+        }}
+      >
+        <fieldset className="blank">
+          <Feld
+            beschriftung="Bezeichnung"
+            wert={bezeichnung}
+            aendern={setBezeichnung}
+            art="name"
+            platzhalter="z. B. Girokonto WEG"
+          />
 
-        <label>
-          Zweck
-          <select
-            value={zweck}
-            onChange={(ereignis) => setZweck(ereignis.target.value as Bankkontozweck)}
+          <label>
+            Zweck
+            <select
+              value={zweck}
+              onChange={(ereignis) => setZweck(ereignis.target.value as Bankkontozweck)}
+            >
+              {zwecke.map((eintrag) => (
+                <option key={eintrag.wert} value={eintrag.wert}>
+                  {eintrag.beschriftung}
+                </option>
+              ))}
+            </select>
+            <span className="nebenbei">{gewaehlt?.folge}</span>
+          </label>
+
+          {bankkonto !== null && (
+            <p className="nebenbei">
+              Ein anderer Zweck wirkt auf künftige Buchungen. Bereits erfasste behalten ihr
+              Umlage-Merkmal.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={!istGueltigerPflichtname(bezeichnung) || eigenschaften.gesperrt}
           >
-            {zwecke.map((eintrag) => (
-              <option key={eintrag.wert} value={eintrag.wert}>
-                {eintrag.beschriftung}
-              </option>
-            ))}
-          </select>
-          <span className="nebenbei">{gewaehlt?.folge}</span>
-        </label>
-
-        {bankkonto !== null && (
-          <p className="nebenbei">
-            Ein anderer Zweck wirkt auf künftige Buchungen. Bereits erfasste behalten ihr
-            Umlage-Merkmal.
-          </p>
-        )}
-      </fieldset>
-
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung)}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

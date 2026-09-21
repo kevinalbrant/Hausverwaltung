@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Eigentuemer, EigentuemerEingabe } from '../gemeinschaft/anwendung.ts'
 import { istGueltigeAnschrift, istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { Feld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 export const leererEigentuemer: EigentuemerEingabe = {
   name: '',
@@ -64,31 +65,39 @@ export function EigentuemerFormular(eigenschaften: {
   eigentuemer: Eigentuemer
   speichern: (eingabe: EigentuemerEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(eigenschaften.eigentuemer)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        void eigenschaften.speichern(entwurf)
-      }}
-    >
-      <fieldset className="blank">
-        <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
-      </fieldset>
-      <div className="knopfreihe abschluss">
-        <button
-          type="submit"
-          className="haupt"
-          disabled={!istGueltigerPflichtname(entwurf.name) || !istGueltigeAnschrift(entwurf.anschrift)}
-        >
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          void eigenschaften.speichern(entwurf)
+        }}
+      >
+        <fieldset className="blank">
+          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+        </fieldset>
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={
+              !istGueltigerPflichtname(entwurf.name) ||
+              !istGueltigeAnschrift(entwurf.anschrift) ||
+              eigenschaften.gesperrt
+            }
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

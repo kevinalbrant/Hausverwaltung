@@ -10,6 +10,7 @@ import type {
 import { alsTag } from './anzeige.ts'
 import { EigentuemerFelder, leererEigentuemer } from './EigentuemerFormular.tsx'
 import { Feld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 const neuerEigentuemer = 'neu'
 
@@ -29,6 +30,7 @@ export function EigentuemerwechselFormular(eigenschaften: {
   erfassen: (eingabe: EigentuemerwechselEingabe) => Promise<void>
   zuruecknehmen: (ab: string) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { einheit, zuordnungen, eigentuemer } = eigenschaften
 
@@ -50,71 +52,74 @@ export function EigentuemerwechselFormular(eigenschaften: {
   }
 
   return (
-    <form onSubmit={(ereignis) => void absenden(ereignis)}>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Gehört ab</th>
-            <th scope="col">Eigentümer</th>
-            <th scope="col">
-              <span className="nur-fuer-vorleser">Zurücknehmen</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {zuordnungen.map(({ ab, eigentuemer: person }) => (
-            <tr key={ab ?? 'seit-jeher'}>
-              <td>{ab === null ? 'seit jeher' : alsTag(ab)}</td>
-              <td>{person.name}</td>
-              <td>
-                {/* Die erste Zuordnung bleibt: ohne sie gehörte die Einheit
-                    niemandem. Sie wird über „Ändern" berichtigt. */}
-                {ab !== null && (
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => void eigenschaften.zuruecknehmen(ab)}
-                  >
-                    Zurücknehmen
-                  </button>
-                )}
-              </td>
+    <div className="speicherflaeche">
+      <form onSubmit={(ereignis) => void absenden(ereignis)}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Gehört ab</th>
+              <th scope="col">Eigentümer</th>
+              <th scope="col">
+                <span className="nur-fuer-vorleser">Zurücknehmen</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <fieldset>
-        <legend>Wechsel erfassen</legend>
-        <Feld beschriftung="Stichtag" wert={ab} aendern={setAb} art="datum" breite="kurz" />
-        <label>
-          Gehört ab dann
-          <select value={auswahl} onChange={(ereignis) => setAuswahl(ereignis.target.value)}>
-            {eigentuemer.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
+          </thead>
+          <tbody>
+            {zuordnungen.map(({ ab, eigentuemer: person }) => (
+              <tr key={ab ?? 'seit-jeher'}>
+                <td>{ab === null ? 'seit jeher' : alsTag(ab)}</td>
+                <td>{person.name}</td>
+                <td>
+                  {/* Die erste Zuordnung bleibt: ohne sie gehörte die Einheit
+                      niemandem. Sie wird über „Ändern" berichtigt. */}
+                  {ab !== null && (
+                    <button
+                      type="button"
+                      className="leise"
+                      onClick={() => void eigenschaften.zuruecknehmen(ab)}
+                    >
+                      Zurücknehmen
+                    </button>
+                  )}
+                </td>
+              </tr>
             ))}
-            <option value={neuerEigentuemer}>— neuer Eigentümer —</option>
-          </select>
-        </label>
-        {auswahl === neuerEigentuemer && (
-          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
-        )}
-        <p className="nebenbei">
-          Ab diesem Tag geht die Abrechnung an den neuen Eigentümer. Bereits abgeschlossene
-          Fassungen bleiben an den gerichtet, dem die Einheit damals gehörte.
-        </p>
-      </fieldset>
+          </tbody>
+        </table>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={ab === ''}>
-          Wechsel erfassen
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Schließen
-        </button>
-      </div>
-    </form>
+        <fieldset>
+          <legend>Wechsel erfassen</legend>
+          <Feld beschriftung="Stichtag" wert={ab} aendern={setAb} art="datum" breite="kurz" />
+          <label>
+            Gehört ab dann
+            <select value={auswahl} onChange={(ereignis) => setAuswahl(ereignis.target.value)}>
+              {eigentuemer.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+              <option value={neuerEigentuemer}>— neuer Eigentümer —</option>
+            </select>
+          </label>
+          {auswahl === neuerEigentuemer && (
+            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+          )}
+          <p className="nebenbei">
+            Ab diesem Tag geht die Abrechnung an den neuen Eigentümer. Bereits abgeschlossene
+            Fassungen bleiben an den gerichtet, dem die Einheit damals gehörte.
+          </p>
+        </fieldset>
+
+        <div className="knopfreihe abschluss">
+          <button type="submit" className="haupt" disabled={ab === '' || eigenschaften.gesperrt}>
+            {eigenschaften.gesperrt ? 'Erfasst …' : 'Wechsel erfassen'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Schließen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

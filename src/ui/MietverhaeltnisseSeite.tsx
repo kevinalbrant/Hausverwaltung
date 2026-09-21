@@ -12,6 +12,7 @@ import { jahrAbfrage, sendeAnfrage, type Mietverhaeltnisantwort } from './api.ts
 import { Dialog } from './Dialog.tsx'
 import { Feld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
+import { Ladezeichen } from './Ladezeichen.tsx'
 import { MietverhaeltnisFormular } from './MietverhaeltnisFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -36,8 +37,17 @@ type Bearbeitung =
  * ausschließlich auf dem Rechner der verwaltenden Person läuft.
  */
 export function MietverhaeltnisseSeite() {
-  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
-    useFormular<Mietverhaeltnisantwort, Bearbeitung>()
+  const {
+    uebersicht,
+    bearbeitung,
+    hinweis,
+    gesperrt,
+    aendere,
+    bearbeite,
+    schliessen,
+    melde,
+    uebernimm,
+  } = useFormular<Mietverhaeltnisantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
 
@@ -55,17 +65,17 @@ export function MietverhaeltnisseSeite() {
       id === null
         ? `/api/mietverhaeltnisse${angefragt}`
         : `/api/mietverhaeltnisse/${id}${angefragt}`
-    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
   async function beenden(id: number, ende: string): Promise<void> {
     const ziel = `/api/mietverhaeltnisse/${id}/ende${jahrAbfrage(uebersicht)}`
-    if (await aendere(sendeAnfrage(ziel, 'PUT', { ende }))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, 'PUT', { ende }))) schliessen()
   }
 
   function loeschen(mietverhaeltnis: Periodenmietverhaeltnis): void {
     if (!confirm(`Das Mietverhältnis mit „${mietverhaeltnis.mieter.name}" löschen?`)) return
-    void aendere(
+    void aendere(() =>
       sendeAnfrage(`/api/mietverhaeltnisse/${mietverhaeltnis.id}${jahrAbfrage(uebersicht)}`, 'DELETE'),
     )
   }
@@ -150,6 +160,7 @@ export function MietverhaeltnisseSeite() {
             vorgabeEinheitId={bearbeitung.einheitId}
             speichern={(eingabe) => speichern(bearbeitung.mietverhaeltnis?.id ?? null, eingabe)}
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}
@@ -160,6 +171,7 @@ export function MietverhaeltnisseSeite() {
             mietverhaeltnis={bearbeitung.mietverhaeltnis}
             beenden={(ende) => beenden(bearbeitung.mietverhaeltnis.id, ende)}
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}
@@ -323,38 +335,46 @@ function Beendigungsformular(eigenschaften: {
   mietverhaeltnis: Periodenmietverhaeltnis
   beenden: (ende: string) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const [ende, setEnde] = useState(eigenschaften.mietverhaeltnis.nutzungszeitraum.bis)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        void eigenschaften.beenden(ende)
-      }}
-    >
-      <fieldset className="blank">
-        <p className="nebenbei">
-          {eigenschaften.mietverhaeltnis.mieter.name}, seit dem{' '}
-          {alsTag(eigenschaften.mietverhaeltnis.beginn)}.
-        </p>
-        <Feld
-          beschriftung="Letzter Tag"
-          wert={ende}
-          aendern={setEnde}
-          art="datum"
-          breite="mittel"
-        />
-      </fieldset>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          void eigenschaften.beenden(ende)
+        }}
+      >
+        <fieldset className="blank">
+          <p className="nebenbei">
+            {eigenschaften.mietverhaeltnis.mieter.name}, seit dem{' '}
+            {alsTag(eigenschaften.mietverhaeltnis.beginn)}.
+          </p>
+          <Feld
+            beschriftung="Letzter Tag"
+            wert={ende}
+            aendern={setEnde}
+            art="datum"
+            breite="mittel"
+          />
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={ende === ''}>
-          Beenden
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={ende === '' || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Beenden'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

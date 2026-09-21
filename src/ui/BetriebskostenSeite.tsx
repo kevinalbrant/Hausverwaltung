@@ -18,6 +18,7 @@ import { jahrAbfrage, sendeAnfrage, type Betriebskostenantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Zahlenfeld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
+import { Ladezeichen } from './Ladezeichen.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
@@ -40,8 +41,17 @@ type Bearbeitung = {
  * eine Auswahl anzubieten, die als Fehlermeldung endet.
  */
 export function BetriebskostenSeite() {
-  const { uebersicht, bearbeitung, hinweis, aendere, bearbeite, schliessen, melde, uebernimm } =
-    useFormular<Betriebskostenantwort, Bearbeitung>()
+  const {
+    uebersicht,
+    bearbeitung,
+    hinweis,
+    gesperrt,
+    aendere,
+    bearbeite,
+    schliessen,
+    melde,
+    uebernimm,
+  } = useFormular<Betriebskostenantwort, Bearbeitung>()
   // Leer heißt „die jüngste abgeschlossene Periode" — welche das ist, weiß die
   // Anwendung.
   const [jahr, setJahr] = useState('')
@@ -64,21 +74,30 @@ export function BetriebskostenSeite() {
   }, [abfrage])
 
   async function speichern(bezug: Bearbeitung, betragCent: number): Promise<void> {
-    const auftrag = sendeAnfrage<Betriebskostenantwort>(
-      `/api/vorauszahlungen${jahrAbfrage(uebersicht)}`,
-      'PUT',
-      { mietverhaeltnisId: bezug.abrechnung.mietverhaeltnis.id, art: bezug.art, betragCent },
-    )
-    if (await aendere(auftrag)) schliessen()
+    if (
+      await aendere(() =>
+        sendeAnfrage<Betriebskostenantwort>(`/api/vorauszahlungen${jahrAbfrage(uebersicht)}`, 'PUT', {
+          mietverhaeltnisId: bezug.abrechnung.mietverhaeltnis.id,
+          art: bezug.art,
+          betragCent,
+        }),
+      )
+    ) {
+      schliessen()
+    }
   }
 
   async function entfernen(mietverhaeltnisId: number, art: Vorauszahlungsart): Promise<void> {
-    const auftrag = sendeAnfrage<Betriebskostenantwort>(
-      `/api/vorauszahlungen${jahrAbfrage(uebersicht)}`,
-      'DELETE',
-      { mietverhaeltnisId, art },
-    )
-    if (await aendere(auftrag)) schliessen()
+    if (
+      await aendere(() =>
+        sendeAnfrage<Betriebskostenantwort>(`/api/vorauszahlungen${jahrAbfrage(uebersicht)}`, 'DELETE', {
+          mietverhaeltnisId,
+          art,
+        }),
+      )
+    ) {
+      schliessen()
+    }
   }
 
   const kopf = (
@@ -160,6 +179,7 @@ export function BetriebskostenSeite() {
               entfernen(bearbeitung.abrechnung.mietverhaeltnis.id, bearbeitung.art)
             }
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}
@@ -356,6 +376,7 @@ function Vorauszahlungsformular(eigenschaften: {
   speichern: (betragCent: number) => Promise<void>
   entfernen: () => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { abrechnung, art } = eigenschaften.bearbeitung
   const angabe =
@@ -371,48 +392,59 @@ function Vorauszahlungsformular(eigenschaften: {
   )
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (betrag === null) return
-        void eigenschaften.speichern(betrag)
-      }}
-    >
-      <fieldset className="blank">
-        <p className="nebenbei">
-          {abrechnung.mietverhaeltnis.mieter.name} — {abrechnung.einheit.bezeichnung},{' '}
-          {art === 'betriebskosten' ? 'Betriebskosten' : 'Heizkosten'} {abrechnung.jahr}.
-          {angabe.herkunft === 'vereinbart' &&
-            ` Vereinbart sind ${alsEuro(angabe.monatlichCent)} monatlich.`}
-        </p>
-        <Zahlenfeld
-          beschriftung="Tatsächlich geleistet in €"
-          wert={betrag}
-          aendern={setBetrag}
-          nachkommastellen={2}
-          breite="mittel"
-        />
-        <p className="nebenbei">
-          Die Jahressumme und keine einzelne Zahlung — ein Zahlungsjournal führt dieses Programm
-          nicht. Null Euro ist eine Angabe: „hat nichts gezahlt". Wer nichts erfasst, bei dem gilt
-          die vereinbarte Vorauszahlung aus dem Mietvertrag.
-        </p>
-      </fieldset>
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (betrag === null) return
+          void eigenschaften.speichern(betrag)
+        }}
+      >
+        <fieldset className="blank">
+          <p className="nebenbei">
+            {abrechnung.mietverhaeltnis.mieter.name} — {abrechnung.einheit.bezeichnung},{' '}
+            {art === 'betriebskosten' ? 'Betriebskosten' : 'Heizkosten'} {abrechnung.jahr}.
+            {angabe.herkunft === 'vereinbart' &&
+              ` Vereinbart sind ${alsEuro(angabe.monatlichCent)} monatlich.`}
+          </p>
+          <Zahlenfeld
+            beschriftung="Tatsächlich geleistet in €"
+            wert={betrag}
+            aendern={setBetrag}
+            nachkommastellen={2}
+            breite="mittel"
+          />
+          <p className="nebenbei">
+            Die Jahressumme und keine einzelne Zahlung — ein Zahlungsjournal führt dieses Programm
+            nicht. Null Euro ist eine Angabe: „hat nichts gezahlt". Wer nichts erfasst, bei dem gilt
+            die vereinbarte Vorauszahlung aus dem Mietvertrag.
+          </p>
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={betrag === null}>
-          Speichern
-        </button>
-        {angabe.herkunft === 'geleistet' && (
-          <button type="button" onClick={() => void eigenschaften.entfernen()}>
-            Entfernen
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={betrag === null || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
           </button>
-        )}
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+          {angabe.herkunft === 'geleistet' && (
+            <button
+              type="button"
+              onClick={() => void eigenschaften.entfernen()}
+              disabled={eigenschaften.gesperrt}
+            >
+              Entfernen
+            </button>
+          )}
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }
 

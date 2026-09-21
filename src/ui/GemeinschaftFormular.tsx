@@ -8,7 +8,9 @@ import {
 } from '../eingaben/pruefung.ts'
 import { sendeAnfrage } from './api.ts'
 import { Feld, Textfeld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 const leer: GemeinschaftStammdaten = {
   name: '',
@@ -31,6 +33,7 @@ export function GemeinschaftFormular() {
   const [hinweis, setHinweis] = useState('')
   const [fehlgeschlagen, setFehlgeschlagen] = useState(false)
   const [ibanBeruehrt, setIbanBeruehrt] = useState(false)
+  const { laeuft: gesperrt, geschuetzt } = useSpeichernSperre()
 
   useEffect(() => {
     void sendeAnfrage<{ stammdaten: GemeinschaftStammdaten | null }>('/api/gemeinschaft')
@@ -45,19 +48,21 @@ export function GemeinschaftFormular() {
 
   async function speichern(ereignis: React.FormEvent) {
     ereignis.preventDefault()
-    setHinweis('')
-    setFehlgeschlagen(false)
     if (gesamt === null) return
-    try {
-      await sendeAnfrage('/api/gemeinschaft', 'PUT', {
-        ...stammdaten,
-        miteigentumsanteileGesamt: gesamt,
-      })
-      setHinweis('Gespeichert.')
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      setFehlgeschlagen(true)
-    }
+    await geschuetzt(async () => {
+      setHinweis('')
+      setFehlgeschlagen(false)
+      try {
+        await sendeAnfrage('/api/gemeinschaft', 'PUT', {
+          ...stammdaten,
+          miteigentumsanteileGesamt: gesamt,
+        })
+        setHinweis('Gespeichert.')
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+        setFehlgeschlagen(true)
+      }
+    })
   }
 
   const anschrift = (feld: keyof GemeinschaftStammdaten['anschrift']) => ({
@@ -201,10 +206,11 @@ export function GemeinschaftFormular() {
             gesamt === null ||
             !istGueltigerPflichtname(stammdaten.name) ||
             !istGueltigeAnschrift(stammdaten.anschrift) ||
-            !istGueltigeIbanGrundform(stammdaten.bankverbindung.iban)
+            !istGueltigeIbanGrundform(stammdaten.bankverbindung.iban) ||
+            gesperrt
           }
         >
-          Speichern
+          {gesperrt ? 'Speichert …' : 'Speichern'}
         </button>
         {hinweis !== '' && (
           <p role="status" className={fehlgeschlagen ? 'abweichung' : undefined}>
@@ -212,6 +218,7 @@ export function GemeinschaftFormular() {
           </p>
         )}
       </form>
+      {gesperrt && <Ladezeichen seitenweit />}
     </>
   )
 }

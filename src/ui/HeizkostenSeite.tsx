@@ -11,8 +11,10 @@ import { alsEuro, alsTag } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Heizkostenantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 /**
  * Die Heizkostenbeträge je Einheit und Nutzungszeitraum.
@@ -31,6 +33,7 @@ export function HeizkostenSeite() {
   const [jahr, setJahr] = useState('')
   const [bearbeitung, setBearbeitung] = useState<Heizkostenzeitraum | null>(null)
   const [hinweis, setHinweis] = useState('')
+  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -45,34 +48,43 @@ export function HeizkostenSeite() {
    * Was schiefging, steht als Hinweis da und lässt das Fenster offen — die
    * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
    */
-  async function aendere(auftrag: Promise<Heizkostenantwort>): Promise<boolean> {
-    setHinweis('')
-    try {
-      setUebersicht((await auftrag).uebersicht)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      return false
-    }
+  async function aendere(auftrag: () => Promise<Heizkostenantwort>): Promise<boolean> {
+    return (
+      (await geschuetzt(async () => {
+        setHinweis('')
+        try {
+          setUebersicht((await auftrag()).uebersicht)
+          return true
+        } catch (fehler) {
+          setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+          return false
+        }
+      })) ?? false
+    )
   }
 
+  /** Wirkungslos, solange eine Anfrage läuft (siehe useSpeichernSperre). */
   function schliessen(): void {
-    setBearbeitung(null)
-    setHinweis('')
+    schliessenGesperrt(() => {
+      setBearbeitung(null)
+      setHinweis('')
+    })
   }
 
   async function speichern(zeitraum: Heizkostenzeitraum, betragCent: number): Promise<void> {
     const pfad = `/api/heizkosten${jahrAbfrage(uebersicht)}`
-    const auftrag = sendeAnfrage<Heizkostenantwort>(pfad, 'PUT', {
-      ziel: zeitraum.ziel,
-      betragCent,
-    })
-    if (await aendere(auftrag)) schliessen()
+    if (
+      await aendere(() =>
+        sendeAnfrage<Heizkostenantwort>(pfad, 'PUT', { ziel: zeitraum.ziel, betragCent }),
+      )
+    ) {
+      schliessen()
+    }
   }
 
   async function entfernen(ziel: Heizkostenziel): Promise<void> {
     const pfad = `/api/heizkosten${jahrAbfrage(uebersicht)}`
-    if (await aendere(sendeAnfrage<Heizkostenantwort>(pfad, 'DELETE', { ziel }))) schliessen()
+    if (await aendere(() => sendeAnfrage<Heizkostenantwort>(pfad, 'DELETE', { ziel }))) schliessen()
   }
 
   const kopf = (
@@ -150,6 +162,7 @@ export function HeizkostenSeite() {
             speichern={(betragCent) => speichern(bearbeitung, betragCent)}
             entfernen={() => entfernen(bearbeitung.ziel)}
             abbrechen={schliessen}
+            gesperrt={gesperrt}
           />
         </Dialog>
       )}
@@ -302,6 +315,7 @@ function Betragsformular(eigenschaften: {
   speichern: (betragCent: number) => Promise<void>
   entfernen: () => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { zeitraum } = eigenschaften
   const [art, setArt] = useState<Art>(
@@ -310,65 +324,77 @@ function Betragsformular(eigenschaften: {
   const [betrag, setBetrag] = useState<number | null>(Math.abs(zeitraum.betragCent ?? 0))
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (betrag === null) return
-        void eigenschaften.speichern(art === 'gutschrift' ? -betrag : betrag)
-      }}
-    >
-      <fieldset className="blank">
-        <p className="nebenbei">
-          {zeitraum.mieter?.name ?? 'Ohne Mietverhältnis'} — {alsTag(zeitraum.von)} bis{' '}
-          {alsTag(zeitraum.bis)}, {zeitraum.tage} Tage{zeitraum.unterbrochen ? ' (unterbrochen)' : ''}.
-        </p>
-
-        <label className="kurz">
-          Art
-          <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
-            <option value="betrag">Betrag</option>
-            <option value="gutschrift">Gutschrift</option>
-          </select>
-        </label>
-
-        <Zahlenfeld
-          beschriftung="Heizkosten in €"
-          wert={betrag}
-          aendern={setBetrag}
-          nachkommastellen={2}
-          breite="mittel"
-        />
-
-        {/*
-          Ein Hinweis und keine Sperre: für eine Gutschrift von zwölf Euro acht
-          berichtigte Abrechnungen zu verschicken, ist unverhältnismäßig, und
-          gesetzliche Regeln sind in diesem Modell Voreinstellungen und keine
-          Invarianten.
-        */}
-        {art === 'gutschrift' && (
-          <p className="nebenbei" role="status">
-            Gehört die Gutschrift in eine abgeschlossene Periode, ist deren Berichtigung der
-            sauberere Weg: die Periode mit Begründung öffnen, den Betrag dort ändern, neu
-            abschließen und die berichtigte Abrechnung verschicken. Hier erfasst, mindert sie die
-            Kosten dieses Zeitraums — und bei einem Mieterwechsel die des falschen Mieters.
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (betrag === null) return
+          void eigenschaften.speichern(art === 'gutschrift' ? -betrag : betrag)
+        }}
+      >
+        <fieldset className="blank">
+          <p className="nebenbei">
+            {zeitraum.mieter?.name ?? 'Ohne Mietverhältnis'} — {alsTag(zeitraum.von)} bis{' '}
+            {alsTag(zeitraum.bis)}, {zeitraum.tage} Tage
+            {zeitraum.unterbrochen ? ' (unterbrochen)' : ''}.
           </p>
-        )}
-      </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={betrag === null}>
-          Speichern
-        </button>
-        {zeitraum.betragCent !== null && (
-          <button type="button" onClick={() => void eigenschaften.entfernen()}>
-            Entfernen
+          <label className="kurz">
+            Art
+            <select value={art} onChange={(ereignis) => setArt(ereignis.target.value as Art)}>
+              <option value="betrag">Betrag</option>
+              <option value="gutschrift">Gutschrift</option>
+            </select>
+          </label>
+
+          <Zahlenfeld
+            beschriftung="Heizkosten in €"
+            wert={betrag}
+            aendern={setBetrag}
+            nachkommastellen={2}
+            breite="mittel"
+          />
+
+          {/*
+            Ein Hinweis und keine Sperre: für eine Gutschrift von zwölf Euro acht
+            berichtigte Abrechnungen zu verschicken, ist unverhältnismäßig, und
+            gesetzliche Regeln sind in diesem Modell Voreinstellungen und keine
+            Invarianten.
+          */}
+          {art === 'gutschrift' && (
+            <p className="nebenbei" role="status">
+              Gehört die Gutschrift in eine abgeschlossene Periode, ist deren Berichtigung der
+              sauberere Weg: die Periode mit Begründung öffnen, den Betrag dort ändern, neu
+              abschließen und die berichtigte Abrechnung verschicken. Hier erfasst, mindert sie die
+              Kosten dieses Zeitraums — und bei einem Mieterwechsel die des falschen Mieters.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={betrag === null || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
           </button>
-        )}
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+          {zeitraum.betragCent !== null && (
+            <button
+              type="button"
+              onClick={() => void eigenschaften.entfernen()}
+              disabled={eigenschaften.gesperrt}
+            >
+              Entfernen
+            </button>
+          )}
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }
 

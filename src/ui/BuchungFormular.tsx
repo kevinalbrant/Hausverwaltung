@@ -9,6 +9,7 @@ import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
 import { heute } from './anzeige.ts'
 import { zweckwort } from './BankkontoFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
 type Richtung = 'abfluss' | 'zufluss'
 
@@ -25,6 +26,7 @@ export function BuchungFormular(eigenschaften: {
   kostenarten: readonly Kostenart[]
   speichern: (eingabe: BuchungEingabe) => Promise<void>
   abbrechen: () => void
+  gesperrt: boolean
 }) {
   const { buchung, bankkonten, kostenarten } = eigenschaften
 
@@ -64,104 +66,113 @@ export function BuchungFormular(eigenschaften: {
     istGueltigerPflichtname(text)
 
   return (
-    <form
-      onSubmit={(ereignis) => {
-        ereignis.preventDefault()
-        if (betragCent === null) return
-        void eigenschaften.speichern({
-          datum,
-          betragCent: richtung === 'abfluss' ? -betragCent : betragCent,
-          bankkontoId,
-          kostenartId,
-          text,
-          umlagerelevant,
-        })
-      }}
-    >
-      <fieldset className="blank">
-        <Feld beschriftung="Datum" wert={datum} aendern={setDatum} art="datum" breite="mittel" />
+    <div className="speicherflaeche">
+      <form
+        onSubmit={(ereignis) => {
+          ereignis.preventDefault()
+          if (betragCent === null) return
+          void eigenschaften.speichern({
+            datum,
+            betragCent: richtung === 'abfluss' ? -betragCent : betragCent,
+            bankkontoId,
+            kostenartId,
+            text,
+            umlagerelevant,
+          })
+        }}
+      >
+        <fieldset className="blank">
+          <Feld beschriftung="Datum" wert={datum} aendern={setDatum} art="datum" breite="mittel" />
 
-        <label className="kurz">
-          Richtung
-          <select
-            value={richtung}
-            onChange={(ereignis) => setRichtung(ereignis.target.value as Richtung)}
-          >
-            <option value="abfluss">Abfluss</option>
-            <option value="zufluss">Zufluss</option>
-          </select>
-        </label>
+          <label className="kurz">
+            Richtung
+            <select
+              value={richtung}
+              onChange={(ereignis) => setRichtung(ereignis.target.value as Richtung)}
+            >
+              <option value="abfluss">Abfluss</option>
+              <option value="zufluss">Zufluss</option>
+            </select>
+          </label>
 
-        <Zahlenfeld
-          beschriftung="Betrag in €"
-          wert={betragCent}
-          aendern={setBetragCent}
-          nachkommastellen={2}
-          meldungFalls={(wert) => (wert === 0 ? 'Bitte einen Betrag ungleich 0,00 € eintragen.' : null)}
-        />
+          <Zahlenfeld
+            beschriftung="Betrag in €"
+            wert={betragCent}
+            aendern={setBetragCent}
+            nachkommastellen={2}
+            meldungFalls={(wert) =>
+              wert === 0 ? 'Bitte einen Betrag ungleich 0,00 € eintragen.' : null
+            }
+          />
 
-        <label>
-          Bankkonto
-          <select
-            value={bankkontoId}
-            onChange={(ereignis) => setBankkontoId(Number(ereignis.target.value))}
-          >
-            {bankkonten.map((bankkonto) => (
-              <option key={bankkonto.id} value={bankkonto.id}>
-                {bankkonto.bezeichnung}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label>
+            Bankkonto
+            <select
+              value={bankkontoId}
+              onChange={(ereignis) => setBankkontoId(Number(ereignis.target.value))}
+            >
+              {bankkonten.map((bankkonto) => (
+                <option key={bankkonto.id} value={bankkonto.id}>
+                  {bankkonto.bezeichnung}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label>
-          Kostenart
-          <select
-            value={kostenartId}
-            onChange={(ereignis) => setKostenartId(Number(ereignis.target.value))}
-          >
-            {kostenarten.map((kostenart) => (
-              <option key={kostenart.id} value={kostenart.id}>
-                {kostenart.bezeichnung}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label>
+            Kostenart
+            <select
+              value={kostenartId}
+              onChange={(ereignis) => setKostenartId(Number(ereignis.target.value))}
+            >
+              {kostenarten.map((kostenart) => (
+                <option key={kostenart.id} value={kostenart.id}>
+                  {kostenart.bezeichnung}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <Feld
-          beschriftung="Text"
-          wert={text}
-          aendern={setText}
-          art="name"
-          platzhalter="z. B. Treppenhausreinigung 2025"
-        />
+          <Feld
+            beschriftung="Text"
+            wert={text}
+            aendern={setText}
+            art="name"
+            platzhalter="z. B. Treppenhausreinigung 2025"
+          />
 
-        <label>
-          <span>
-            <input
-              type="checkbox"
-              checked={umlagerelevant}
-              onChange={(ereignis) => setEigeneAngabe(ereignis.target.checked)}
-            />{' '}
-            Geht in die Verteilung auf die Einheiten ein
-          </span>
-          {gewaehltesBankkonto !== undefined && (
-            <span className="nebenbei">
-              Der Zweck „{zweckwort(gewaehltesBankkonto.zweck)}" sieht {vorbelegt ? '' : 'nicht '}
-              umlagerelevant vor. Sie dürfen davon abweichen.
+          <label>
+            <span>
+              <input
+                type="checkbox"
+                checked={umlagerelevant}
+                onChange={(ereignis) => setEigeneAngabe(ereignis.target.checked)}
+              />{' '}
+              Geht in die Verteilung auf die Einheiten ein
             </span>
-          )}
-        </label>
-      </fieldset>
+            {gewaehltesBankkonto !== undefined && (
+              <span className="nebenbei">
+                Der Zweck „{zweckwort(gewaehltesBankkonto.zweck)}" sieht {vorbelegt ? '' : 'nicht '}
+                umlagerelevant vor. Sie dürfen davon abweichen.
+              </span>
+            )}
+          </label>
+        </fieldset>
 
-      <div className="knopfreihe abschluss">
-        <button type="submit" className="haupt" disabled={!vollstaendig}>
-          Speichern
-        </button>
-        <button type="button" onClick={eigenschaften.abbrechen}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
+        <div className="knopfreihe abschluss">
+          <button
+            type="submit"
+            className="haupt"
+            disabled={!vollstaendig || eigenschaften.gesperrt}
+          >
+            {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
+          </button>
+          <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
+      {eigenschaften.gesperrt && <Ladezeichen />}
+    </div>
   )
 }

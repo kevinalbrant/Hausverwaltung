@@ -16,6 +16,7 @@ import { BuchungFormular } from './BuchungFormular.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { UmbuchungFormular } from './UmbuchungFormular.tsx'
+import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 type Bearbeitung =
   | { readonly art: 'buchung'; readonly buchung: Buchung | null }
@@ -46,6 +47,7 @@ export function BuchungenSeite() {
   const [filter, setFilter] = useState<Filter>(ohneFilter)
   const [bearbeitung, setBearbeitung] = useState<Bearbeitung | null>(null)
   const [hinweis, setHinweis] = useState('')
+  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   const abfrage = new URLSearchParams(
     Object.entries(filter).filter(([, wert]) => wert !== ''),
@@ -62,48 +64,57 @@ export function BuchungenSeite() {
    * Was schiefging, steht als Hinweis da und lässt das Formular offen — die
    * Eingabe soll nicht verloren gehen, nur weil sie abgewiesen wurde.
    */
-  async function aendere(auftrag: Promise<Buchungsantwort>): Promise<boolean> {
-    setHinweis('')
-    try {
-      setUebersicht((await auftrag).uebersicht)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
-      return false
-    }
+  async function aendere(auftrag: () => Promise<Buchungsantwort>): Promise<boolean> {
+    return (
+      (await geschuetzt(async () => {
+        setHinweis('')
+        try {
+          setUebersicht((await auftrag()).uebersicht)
+          return true
+        } catch (fehler) {
+          setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
+          return false
+        }
+      })) ?? false
+    )
   }
 
-  /** Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte. */
+  /**
+   * Schließt das Fenster und nimmt den Hinweis mit, der zu ihm gehörte —
+   * wirkungslos, solange eine Anfrage läuft (siehe useSpeichernSperre).
+   */
   function schliessen(): void {
-    setBearbeitung(null)
-    setHinweis('')
+    schliessenGesperrt(() => {
+      setBearbeitung(null)
+      setHinweis('')
+    })
   }
 
   async function buchungSpeichern(id: number | null, eingabe: BuchungEingabe): Promise<void> {
     const ziel = id === null ? pfad('buchungen', abfrage) : pfad(`buchungen/${id}`, abfrage)
-    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
   async function umbuchungSpeichern(id: number | null, eingabe: UmbuchungEingabe): Promise<void> {
     const ziel = id === null ? pfad('umbuchungen', abfrage) : pfad(`umbuchungen/${id}`, abfrage)
-    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
   async function bankkontoSpeichern(id: number | null, eingabe: BankkontoEingabe): Promise<void> {
     const ziel = id === null ? pfad('bankkonten', abfrage) : pfad(`bankkonten/${id}`, abfrage)
-    if (await aendere(sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
   function bankkontoLoeschen(bankkonto: Bankkonto): void {
     if (!confirm(`Das Bankkonto „${bankkonto.bezeichnung}" löschen?`)) return
-    void aendere(sendeAnfrage(pfad(`bankkonten/${bankkonto.id}`, abfrage), 'DELETE'))
+    void aendere(() => sendeAnfrage(pfad(`bankkonten/${bankkonto.id}`, abfrage), 'DELETE'))
   }
 
   function loeschen(buchung: Buchung): void {
     if (!confirm(`Die Buchung vom ${alsTag(buchung.datum)} über ${alsEuro(buchung.betragCent)} löschen?`)) {
       return
     }
-    void aendere(sendeAnfrage(pfad(`buchungen/${buchung.id}`, abfrage), 'DELETE'))
+    void aendere(() => sendeAnfrage(pfad(`buchungen/${buchung.id}`, abfrage), 'DELETE'))
   }
 
   function umbuchungLoeschen(umbuchung: Umbuchung): void {
@@ -114,7 +125,7 @@ export function BuchungenSeite() {
     ) {
       return
     }
-    void aendere(sendeAnfrage(pfad(`umbuchungen/${umbuchung.id}`, abfrage), 'DELETE'))
+    void aendere(() => sendeAnfrage(pfad(`umbuchungen/${umbuchung.id}`, abfrage), 'DELETE'))
   }
 
   const kopf = (
@@ -311,6 +322,7 @@ export function BuchungenSeite() {
               kostenarten={uebersicht.kostenarten}
               speichern={(eingabe) => buchungSpeichern(bearbeitung.buchung?.id ?? null, eingabe)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'umbuchung' && (
@@ -319,6 +331,7 @@ export function BuchungenSeite() {
               bankkonten={uebersicht.bankkonten}
               speichern={(eingabe) => umbuchungSpeichern(bearbeitung.umbuchung?.id ?? null, eingabe)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
           {bearbeitung.art === 'bankkonto' && (
@@ -326,6 +339,7 @@ export function BuchungenSeite() {
               bankkonto={bearbeitung.bankkonto}
               speichern={(eingabe) => bankkontoSpeichern(bearbeitung.bankkonto?.id ?? null, eingabe)}
               abbrechen={schliessen}
+              gesperrt={gesperrt}
             />
           )}
         </Dialog>
