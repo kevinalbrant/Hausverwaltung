@@ -24,6 +24,7 @@ export function KostenartFormular(eigenschaften: {
   gesperrt: boolean
 }) {
   const { kostenart, betriebskostenkatalog } = eigenschaften
+  const neu = kostenart === null
 
   const [bezeichnung, setBezeichnung] = useState(kostenart?.bezeichnung ?? '')
   const [auswahl, setAuswahl] = useState(freiBenannt)
@@ -77,6 +78,7 @@ export function KostenartFormular(eigenschaften: {
             aendern={setBezeichnung}
             art="name"
             platzhalter="z. B. Verwaltungskosten"
+            neu={neu}
           />
 
           <label>

@@ -29,6 +29,7 @@ export function BuchungFormular(eigenschaften: {
   gesperrt: boolean
 }) {
   const { buchung, bankkonten, kostenarten } = eigenschaften
+  const neu = buchung === null
 
   const [datum, setDatum] = useState(buchung?.datum ?? heute())
   const [richtung, setRichtung] = useState<Richtung>(
@@ -103,6 +104,7 @@ export function BuchungFormular(eigenschaften: {
             meldungFalls={(wert) =>
               wert === 0 ? 'Bitte einen Betrag ungleich 0,00 € eintragen.' : null
             }
+            neu={neu}
           />
 
           <label>
@@ -139,6 +141,7 @@ export function BuchungFormular(eigenschaften: {
             aendern={setText}
             art="name"
             platzhalter="z. B. Treppenhausreinigung 2025"
+            neu={neu}
           />
 
           <label>

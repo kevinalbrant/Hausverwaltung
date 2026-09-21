@@ -30,6 +30,14 @@ export function Feld(eigenschaften: {
   /** Ersetzt die Standardmeldung „Bitte einen Namen eintragen." bei `art="name"`. */
   meldungLeer?: string
   /**
+   * In einem frisch geöffneten Neuanlage-Formular ist ein leeres Pflichtfeld
+   * kein Fehler, sondern der Ausgangszustand — die `art="name"`-Meldung
+   * wartet dann wie `plz` auf die erste Berührung. In einem
+   * Bearbeiten-Formular stammt jeder angezeigte Wert bereits aus einem
+   * gespeicherten Datensatz, dort bleibt die Sofort-Anzeige richtig.
+   */
+  neu?: boolean
+  /**
    * Eine zusätzliche, von außen festgestellte Ablehnung (z. B. eine IBAN mit
    * falscher Grundform) — mit derselben optischen Sprache wie `art="name"`,
    * aber ohne eine eigene Feldart, weil es hier nur einen Aufrufer gibt.
@@ -41,7 +49,9 @@ export function Feld(eigenschaften: {
 
   const meldung =
     eigenschaften.fehler ??
-    (eigenschaften.art === 'name' && !istGueltigerPflichtname(eigenschaften.wert)
+    (eigenschaften.art === 'name' &&
+    (!eigenschaften.neu || beruehrt) &&
+    !istGueltigerPflichtname(eigenschaften.wert)
       ? (eigenschaften.meldungLeer ?? 'Bitte einen Namen eintragen.')
       : undefined) ??
     (eigenschaften.art === 'plz' && beruehrt && !istGueltigePlz(eigenschaften.wert)
@@ -120,12 +130,16 @@ export function Zahlenfeld(eigenschaften: {
    * derselben optischen Sprache wie eine unlesbare Zahl.
    */
   meldungFalls?: (wert: number) => string | null
+  /** Siehe `Feld`: `meldungFalls` wartet in einem Neuanlage-Formular auf die erste Berührung. */
+  neu?: boolean
 }) {
   const nachkommastellen = eigenschaften.nachkommastellen ?? 0
   const [text, setText] = useState(() => alsText(eigenschaften.wert, nachkommastellen))
+  const [beruehrt, setBeruehrt] = useState(false)
   const zahl = alsGanzzahl(text, nachkommastellen)
   const lesbar = zahl !== null
   const zusatzmeldung = zahl !== null ? (eigenschaften.meldungFalls?.(zahl) ?? null) : null
+  const zeigeZusatzmeldung = zusatzmeldung !== null && (!eigenschaften.neu || beruehrt)
 
   return (
     <label className={eigenschaften.breite ?? 'kurz'}>
@@ -133,11 +147,12 @@ export function Zahlenfeld(eigenschaften: {
       <input
         inputMode="decimal"
         value={text}
-        aria-invalid={lesbar && zusatzmeldung === null ? undefined : true}
+        aria-invalid={lesbar && !zeigeZusatzmeldung ? undefined : true}
         onChange={(ereignis) => {
           setText(ereignis.target.value)
           eigenschaften.aendern(alsGanzzahl(ereignis.target.value, nachkommastellen))
         }}
+        onBlur={() => setBeruehrt(true)}
       />
       {!lesbar && (
         <span className="feldmeldung" role="status">
@@ -146,7 +161,7 @@ export function Zahlenfeld(eigenschaften: {
             : `Bitte eine Zahl ab 0 mit höchstens ${nachkommastellen} Nachkommastellen eintragen.`}
         </span>
       )}
-      {lesbar && zusatzmeldung !== null && (
+      {lesbar && zeigeZusatzmeldung && (
         <span className="feldmeldung" role="status">
           {zusatzmeldung}
         </span>

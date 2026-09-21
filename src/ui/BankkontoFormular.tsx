@@ -48,6 +48,7 @@ export function BankkontoFormular(eigenschaften: {
   gesperrt: boolean
 }) {
   const { bankkonto } = eigenschaften
+  const neu = bankkonto === null
 
   const [bezeichnung, setBezeichnung] = useState(bankkonto?.bezeichnung ?? '')
   const [zweck, setZweck] = useState<Bankkontozweck>(bankkonto?.zweck ?? 'bewirtschaftung')
@@ -69,6 +70,7 @@ export function BankkontoFormular(eigenschaften: {
             aendern={setBezeichnung}
             art="name"
             platzhalter="z. B. Girokonto WEG"
+            neu={neu}
           />
 
           <label>

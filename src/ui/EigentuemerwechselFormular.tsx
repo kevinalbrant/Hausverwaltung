@@ -102,7 +102,7 @@ export function EigentuemerwechselFormular(eigenschaften: {
             </select>
           </label>
           {auswahl === neuerEigentuemer && (
-            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu />
           )}
           <p className="nebenbei">
             Ab diesem Tag geht die Abrechnung an den neuen Eigentümer. Bereits abgeschlossene

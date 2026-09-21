@@ -34,6 +34,7 @@ export function EinheitFormular(eigenschaften: {
   gesperrt: boolean
 }) {
   const { einheit, eigentuemer } = eigenschaften
+  const neu = einheit === null
 
   const [bezeichnung, setBezeichnung] = useState(einheit?.bezeichnung ?? '')
   const [miteigentumsanteil, setMiteigentumsanteil] = useState<number | null>(
@@ -86,6 +87,7 @@ export function EinheitFormular(eigenschaften: {
             aendern={setBezeichnung}
             art="name"
             platzhalter="z. B. Wohnung 1 EG"
+            neu={neu}
           />
           <Zahlenfeld
             beschriftung="Miteigentumsanteil"
@@ -114,7 +116,7 @@ export function EinheitFormular(eigenschaften: {
             </select>
           </label>
           {auswahl === neuerEigentuemer && (
-            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+            <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu />
           )}
           {einheit !== null && (
             <p className="nebenbei">

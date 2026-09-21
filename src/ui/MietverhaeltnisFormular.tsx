@@ -29,6 +29,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
   gesperrt: boolean
 }) {
   const { mietverhaeltnis, einheiten } = eigenschaften
+  const neu = mietverhaeltnis === null
 
   const [einheitId, setEinheitId] = useState(
     mietverhaeltnis?.einheitId ?? eigenschaften.vorgabeEinheitId ?? einheiten[0]?.id ?? 0,
@@ -112,6 +113,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
             aendern={setName}
             art="name"
             platzhalter="z. B. Clara Mieterin"
+            neu={neu}
           />
           <Feld
             beschriftung="Straße und Hausnummer"
@@ -120,6 +122,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
             art="name"
             meldungLeer="Bitte eine Straße eintragen."
             platzhalter="Musterstraße 7"
+            neu={neu}
           />
           <Feld
             beschriftung="Postleitzahl"
@@ -137,6 +140,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
             art="name"
             meldungLeer="Bitte einen Ort eintragen."
             platzhalter="Berlin"
+            neu={neu}
           />
 
           <p className="nebenbei">

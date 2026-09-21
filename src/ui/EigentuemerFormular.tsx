@@ -17,8 +17,10 @@ export const leererEigentuemer: EigentuemerEingabe = {
 export function EigentuemerFelder(eigenschaften: {
   eigentuemer: EigentuemerEingabe
   aendern: (eigentuemer: EigentuemerEingabe) => void
+  /** Siehe `Feld`: neu angelegt oder eine bestehende Person bearbeitet. */
+  neu: boolean
 }) {
-  const { eigentuemer, aendern } = eigenschaften
+  const { eigentuemer, aendern, neu } = eigenschaften
   const anschrift = (feld: keyof EigentuemerEingabe['anschrift']) => ({
     wert: eigentuemer.anschrift[feld],
     aendern: (wert: string) =>
@@ -33,12 +35,14 @@ export function EigentuemerFelder(eigenschaften: {
         aendern={(name) => aendern({ ...eigentuemer, name })}
         art="name"
         platzhalter="z. B. Anna Beispiel"
+        neu={neu}
       />
       <Feld
         beschriftung="Straße und Hausnummer"
         art="name"
         meldungLeer="Bitte eine Straße eintragen."
         platzhalter="Musterstraße 7"
+        neu={neu}
         {...anschrift('strasse')}
       />
       <Feld
@@ -54,6 +58,7 @@ export function EigentuemerFelder(eigenschaften: {
         art="name"
         meldungLeer="Bitte einen Ort eintragen."
         platzhalter="Berlin"
+        neu={neu}
         {...anschrift('ort')}
       />
     </>
@@ -78,7 +83,7 @@ export function EigentuemerFormular(eigenschaften: {
         }}
       >
         <fieldset className="blank">
-          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} />
+          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu={false} />
         </fieldset>
         <div className="knopfreihe abschluss">
           <button
