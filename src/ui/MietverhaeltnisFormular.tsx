@@ -182,7 +182,11 @@ export function MietverhaeltnisFormular(eigenschaften: {
         </fieldset>
 
         <div className="knopfreihe abschluss">
-          <button type="submit" className="haupt" disabled={eingabe === null || eigenschaften.gesperrt}>
+          <button
+            type="submit"
+            className="haupt"
+            disabled={eingabe === null || eigenschaften.gesperrt}
+          >
             {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
           </button>
           <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>

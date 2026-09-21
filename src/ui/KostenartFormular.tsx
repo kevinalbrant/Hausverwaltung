@@ -98,7 +98,11 @@ export function KostenartFormular(eigenschaften: {
         </fieldset>
 
         <div className="knopfreihe abschluss">
-          <button type="submit" className="haupt" disabled={!istGueltigerPflichtname(bezeichnung) || eigenschaften.gesperrt}>
+          <button
+            type="submit"
+            className="haupt"
+            disabled={!istGueltigerPflichtname(bezeichnung) || eigenschaften.gesperrt}
+          >
             {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
           </button>
           <button type="button" onClick={eigenschaften.abbrechen} disabled={eigenschaften.gesperrt}>
