@@ -17,9 +17,14 @@ export function oeffneDatenbank(
   migrationen: readonly Migration[] = alleMigrationen,
 ): DatabaseSync {
   const datenbank = new DatabaseSync(pfad)
-  datenbank.exec('PRAGMA foreign_keys = ON')
-  migriere(datenbank, migrationen)
-  return datenbank
+  try {
+    datenbank.exec('PRAGMA foreign_keys = ON')
+    migriere(datenbank, migrationen)
+    return datenbank
+  } catch (fehler) {
+    datenbank.close()
+    throw fehler
+  }
 }
 
 function migriere(datenbank: DatabaseSync, migrationen: readonly Migration[]): void {

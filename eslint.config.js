@@ -19,7 +19,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['src/server/**/*.ts', 'test/**/*.ts', 'vite.config.ts'],
+    files: ['src/server/**/*.ts', 'src/macos/**/*.ts', 'scripts/**/*.mjs', 'test/**/*.ts', 'vite.config.ts'],
     languageOptions: { globals: globals.node },
   },
 )

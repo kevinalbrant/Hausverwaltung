@@ -43,13 +43,24 @@ export function erzeugeServer(
   anwendung: GemeinschaftAnwendung,
   vermietung: VermietungAnwendung,
   oberflaechenverzeichnis: string,
+  optionen: {
+    pdfDrucken?: (html: string) => Promise<Buffer>
+    zugriffErlaubt?: (anfrage: IncomingMessage) => boolean
+  } = {},
 ): Server {
+  const pdfDrucken = optionen.pdfDrucken ?? alsPdf
   return createServer((anfrage, antwort) => {
+    if (optionen.zugriffErlaubt && !optionen.zugriffErlaubt(anfrage)) {
+      antwort.writeHead(403).end()
+      return
+    }
+
     const adresse = new URL(anfrage.url ?? '/', 'http://localhost')
     const pfad = adresse.pathname
 
     if (pfad.startsWith('/api/')) {
-      beantworteApi(anwendung, vermietung, anfrage, antwort, adresse).catch((fehler: unknown) => {
+      const sendeDokument = (dokument: Dokument) => sendePdf(antwort, dokument, pdfDrucken)
+      beantworteApi(anwendung, vermietung, anfrage, antwort, adresse, sendeDokument).catch((fehler: unknown) => {
         const status = fehler instanceof Eingabefehler || fehler instanceof SyntaxError ? 400 : 500
         sendeJson(antwort, status, { fehler: fehler instanceof Error ? fehler.message : String(fehler) })
       })
@@ -66,6 +77,7 @@ interface ApiKontext {
   anfrage: IncomingMessage
   antwort: ServerResponse
   adresse: URL
+  sendeDokument: (dokument: Dokument) => Promise<void>
   kennung: string | undefined
   rest: string | undefined
 }
@@ -563,10 +575,9 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
   // Mietverhältnis in `rest`.
   'dokumente GET': {
     bedingung: 'immer',
-    handler: async ({ anwendung, vermietung, antwort, adresse, kennung, rest }) => {
+    handler: async ({ anwendung, vermietung, antwort, adresse, kennung, rest, sendeDokument }) => {
       if (kennung === 'gesamtabrechnung' && rest === undefined) {
-        await sendePdf(
-          antwort,
+        await sendeDokument(
           anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), zahl(adresse, 'fassung'), heute()),
         )
         return
@@ -575,8 +586,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       // Die Kennung hinter der Dokumentart ist der Eigentümer: die
       // Einzelabrechnung geht an ihn und nicht an die Einheit.
       if (kennung === 'einzelabrechnung' && rest !== undefined) {
-        await sendePdf(
-          antwort,
+        await sendeDokument(
           anwendung.einzelabrechnungDokument(
             Number(rest),
             zahl(adresse, 'jahr'),
@@ -591,7 +601,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       // Einheit. Ohne Fassungsangabe: ein Plan entsteht aus der Periode, nicht
       // aus einem abgeschlossenen Stand.
       if (kennung === 'wirtschaftsplan' && rest !== undefined) {
-        await sendePdf(antwort, anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr'), heute()))
+        await sendeDokument(anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr'), heute()))
         return
       }
 
@@ -600,8 +610,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       // Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, gegenüber
       // zwei Mietern.
       if (kennung === 'betriebskostenabrechnung' && rest !== undefined) {
-        await sendePdf(
-          antwort,
+        await sendeDokument(
           vermietung.betriebskostenabrechnungDokument(Number(rest), zahl(adresse, 'jahr'), heute()),
         )
         return
@@ -618,6 +627,7 @@ async function beantworteApi(
   anfrage: IncomingMessage,
   antwort: ServerResponse,
   adresse: URL,
+  sendeDokument: ApiKontext['sendeDokument'],
 ): Promise<void> {
   const methode = anfrage.method ?? 'GET'
   const [bereich, kennung, rest] = adresse.pathname.replace('/api/', '').split('/')
@@ -632,7 +642,7 @@ async function beantworteApi(
       (eintrag.bedingung === 'mitKennung' && mitKennung))
 
   if (bedingungErfuellt) {
-    await eintrag.handler({ anwendung, vermietung, anfrage, antwort, adresse, kennung, rest })
+    await eintrag.handler({ anwendung, vermietung, anfrage, antwort, adresse, kennung, rest, sendeDokument })
     return
   }
 
@@ -645,8 +655,12 @@ async function beantworteApi(
  * `inline` und nicht `attachment`: gelesen wird es, bevor es verschickt wird —
  * der Dateiname steht trotzdem daran, für den, der es ablegt.
  */
-async function sendePdf(antwort: ServerResponse, dokument: Dokument): Promise<void> {
-  const pdf = await alsPdf(dokument.html)
+async function sendePdf(
+  antwort: ServerResponse,
+  dokument: Dokument,
+  pdfDrucken: (html: string) => Promise<Buffer>,
+): Promise<void> {
+  const pdf = await pdfDrucken(dokument.html)
 
   antwort.writeHead(200, {
     'content-type': 'application/pdf',

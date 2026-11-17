@@ -1,10 +1,18 @@
 # Hausverwaltung
 
 Werkzeug für die Selbstverwaltung einer einzelnen, verwalterlosen Wohnungseigentümergemeinschaft.
-Läuft lokal auf dem Rechner der verwaltenden Person, bedient im Browser, Daten in einer SQLite-Datei
-daneben (siehe `docs/adr/0004-lokale-anwendung-mit-sqlite.md`).
+Läuft lokal als Mac-App oder im Browser und speichert die Daten in einer SQLite-Datei.
 
-## Starten
+## Mac-App
+
+Die [aktuelle Ausgabe auf GitHub](https://github.com/kevinalbrant/Hausverwaltung/releases/latest) enthält
+die DMG und die [Installationsanleitung als PDF](output/pdf/Installationsanleitung-Hausverwaltung-macOS.pdf).
+Sie läuft auf Macs mit Apple Silicon und macOS 13 Ventura oder neuer.
+
+Für einen eigenen Build auf macOS führe `npm ci` und `npm run build:mac` aus. Die DMG liegt anschließend
+in `output/macos/`.
+
+## Im Browser starten
 
 ```sh
 npm install
