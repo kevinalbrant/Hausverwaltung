@@ -21,7 +21,7 @@ SetCompressor /SOLID lzma
 Section "Hausverwaltung installieren" Installieren
   SetShellVarContext current
   SetOutPath "$INSTDIR"
-  File /r "${SOURCE_DIR}\*"
+  File /r "${SOURCE_DIR}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\Hausverwaltung"
