@@ -50,6 +50,7 @@ try {
   await buildInstaller({
     targets: Platform.WINDOWS.createTarget(['nsis'], Arch.x64),
     prepackaged: paketordner,
+    publish: 'never',
     config: {
       appId: 'de.hausverwaltung.desktop',
       productName: 'Hausverwaltung',
