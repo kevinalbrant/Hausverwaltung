@@ -18,7 +18,7 @@ import type {
   GemeinschaftStammdaten,
   GeplanteKosten,
   Jahresabrechnung,
-  JahreskontostandEingabe,
+  JahreskontostandSpeicherung,
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
@@ -74,6 +74,7 @@ export {
   type Jahreskontostand,
   type JahreskontostandEingabe,
   type JahreskontostandHerkunft,
+  type JahreskontostandSpeicherung,
   type Katalogeintrag,
   type Kostenart,
   type KostenartEingabe,
@@ -287,15 +288,14 @@ export type GemeinschaftAnwendung = {
   jahresabrechnung(jahr?: number, fassung?: number): Jahresabrechnung
 
   /**
-   * Erfasst oder berichtigt die Jahresbestände eines Bankkontos. Ein fehlender
-   * Betrag ist null, eine bestätigte Null ist 0. Eine abgeschlossene Periode
-   * muss vorher begründet geöffnet werden; bestehende Fassungen bleiben dabei
-   * unverändert.
+   * Erfasst oder berichtigt die Jahresbestände aller gezeigten Bankkonten
+   * gemeinsam. Ein fehlender Betrag ist null, eine bestätigte Null ist 0. Eine
+   * abgeschlossene Periode muss vorher begründet geöffnet werden; bestehende
+   * Fassungen bleiben dabei unverändert.
    */
-  jahreskontostandSpeichern(
+  jahreskontostaendeSpeichern(
     jahr: number,
-    bankkontoId: number,
-    eingabe: JahreskontostandEingabe,
+    eingaben: readonly JahreskontostandSpeicherung[],
   ): void
 
   /**
@@ -418,8 +418,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
     jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
-    jahreskontostandSpeichern: (jahr, bankkontoId, eingabe) =>
-      jahreskontostaende.speichern(datenbank, jahr, bankkontoId, eingabe),
+    jahreskontostaendeSpeichern: (jahr, eingaben) =>
+      jahreskontostaende.speichern(datenbank, jahr, eingaben),
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 

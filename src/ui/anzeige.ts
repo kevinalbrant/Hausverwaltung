@@ -16,6 +16,8 @@ export {
   alsRueckstand,
   alsTag,
   alsZeitanteil,
+  jahreskontostandAbweichung,
+  jahreskontostandHerkunftwort,
   schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,

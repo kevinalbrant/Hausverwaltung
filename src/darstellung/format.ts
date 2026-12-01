@@ -11,6 +11,7 @@
  */
 
 import type { Schluesseltyp } from '../gemeinschaft/begriffe.ts'
+import type { JahreskontostandHerkunft } from '../gemeinschaft/jahreskontostaende-begriffe.ts'
 
 /** Die Umlageschlüssel in den Worten, in denen die verwaltende Person sie kennt. */
 export const schluesselwort: Record<Schluesseltyp, string> = {
@@ -48,6 +49,21 @@ export function alsGewicht(schluessel: Schluesseltyp, gewicht: number): string {
 /** Ein Betrag in Cent als Euro-Angabe. */
 export function alsEuro(cent: number): string {
   return euro.format(cent / 100)
+}
+
+/** Die Quelle eines Anfangsbestands, mit dem benannten Vorjahr der Übernahme. */
+export function jahreskontostandHerkunftwort(
+  herkunft: JahreskontostandHerkunft,
+  vorjahr: number,
+): string {
+  return herkunft === 'vorjahresendstand'
+    ? `Übernommen aus dem Vorjahresendstand ${vorjahr}`
+    : 'laut Kontoauszug'
+}
+
+/** Die ausgewiesene Abweichung samt Vorzeichen und ihrer fachlichen Bedeutung. */
+export function jahreskontostandAbweichung(betragCent: number): string {
+  return `Abweichung zum Vorjahresendstand: ${betragCent > 0 ? '+' : ''}${alsEuro(betragCent)}`
 }
 
 /**

@@ -10,6 +10,11 @@ export type JahreskontostandEingabe = {
   readonly endbestandCent: number | null
 }
 
+/** Die Eingabe eines Bankkontos beim gemeinsamen Speichern der Jahresbestände. */
+export type JahreskontostandSpeicherung = JahreskontostandEingabe & {
+  readonly bankkontoId: number
+}
+
 /**
  * Was für ein Bankkonto aus einer Wirtschaftsperiode erfasst wurde.
  *

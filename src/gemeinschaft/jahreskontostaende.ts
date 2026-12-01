@@ -3,8 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import { Eingabefehler, pruefeForm } from './begriffe.ts'
 import type {
   Jahreskontostand,
-  JahreskontostandEingabe,
   JahreskontostandHerkunft,
+  JahreskontostandSpeicherung,
 } from './jahreskontostaende-begriffe.ts'
 import { pruefeOffen } from './fassungen.ts'
 import { pruefeAngelegt } from './wirtschaftsperioden.ts'
@@ -52,66 +52,79 @@ export function liste(datenbank: DatabaseSync, jahr: number): readonly Jahreskon
     })
 }
 
-/** Speichert die beiden Jahresbestände unabhängig von den Geldbewegungen. */
+/** Speichert alle gezeigten Jahresbestände als einen atomaren Eingabevorgang. */
 export function speichern(
   datenbank: DatabaseSync,
   jahr: number,
-  bankkontoId: number,
-  eingabe: JahreskontostandEingabe,
+  eingaben: readonly JahreskontostandSpeicherung[],
 ): void {
   pruefeAngelegt(datenbank, jahr)
   pruefeOffen(datenbank, jahr, 'Jahresbestände')
 
-  const anfang = eingabe?.anfangsbestandCent
-  const herkunft = eingabe?.anfangsbestandHerkunft
-  const ende = eingabe?.endbestandCent
-  const felder: Array<readonly [string, unknown, 'ganzzahl' | 'ganzzahlAbNull']> = [
-    ['bankkontoId', bankkontoId, 'ganzzahlAbNull'],
-  ]
-  if (anfang !== null) felder.push(['anfangsbestandCent', anfang, 'ganzzahl'])
-  if (ende !== null) felder.push(['endbestandCent', ende, 'ganzzahl'])
-  pruefeForm('Jahreskontostand', felder)
-
-  if (anfang === null && herkunft !== null) {
-    throw new Eingabefehler('Jahreskontostand: ohne Anfangsbestand gibt es keine Herkunft.')
-  }
-  if (anfang !== null && (herkunft === null || !herkuenfte.includes(herkunft))) {
-    throw new Eingabefehler('Jahreskontostand: bitte die Herkunft des Anfangsbestands angeben.')
+  if (!Array.isArray(eingaben)) {
+    throw new Eingabefehler('Jahresbestände: bitte eine Liste der Bankkonten angeben.')
   }
 
-  const bankkonto = datenbank.prepare('SELECT id FROM bankkonto WHERE id = ?').get(bankkontoId)
-  if (bankkonto === undefined) throw new Eingabefehler('Unbekanntes Bankkonto: ' + bankkontoId)
+  const ids = new Set<number>()
+  const geprueft = eingaben.map((eingabe) => {
+    const bankkontoId = eingabe?.bankkontoId
+    const anfang = eingabe?.anfangsbestandCent
+    const herkunft = eingabe?.anfangsbestandHerkunft
+    const ende = eingabe?.endbestandCent
+    const felder: Array<readonly [string, unknown, 'ganzzahl' | 'ganzzahlAbNull']> = [
+      ['bankkontoId', bankkontoId, 'ganzzahlAbNull'],
+    ]
+    if (anfang !== null) felder.push(['anfangsbestandCent', anfang, 'ganzzahl'])
+    if (ende !== null) felder.push(['endbestandCent', ende, 'ganzzahl'])
+    pruefeForm('Jahreskontostand', felder)
 
-  if (anfang === null && ende === null) {
-    datenbank
-      .prepare('DELETE FROM jahreskontostand WHERE jahr = ? AND bankkonto_id = ?')
-      .run(jahr, bankkontoId)
-    return
-  }
-
-  if (herkunft === 'vorjahresendstand') {
-    const vorjahr = datenbank
-      .prepare(
-        'SELECT endbestand_cent FROM jahreskontostand WHERE jahr = ? AND bankkonto_id = ?',
-      )
-      .get(jahr - 1, bankkontoId)?.['endbestand_cent']
-    if (vorjahr === null || vorjahr === undefined) {
-      throw new Eingabefehler(
-        'Jahreskontostand: für ' +
-          jahr +
-          ' gibt es keinen erfassten Vorjahresendstand, den Sie übernehmen können.',
-      )
+    if (ids.has(bankkontoId)) {
+      throw new Eingabefehler('Jahresbestände: dasselbe Bankkonto wurde mehrfach angegeben.')
     }
-    if (anfang !== Number(vorjahr)) {
-      throw new Eingabefehler(
-        'Jahreskontostand: ein übernommener Anfangsbestand muss dem Vorjahresendstand entsprechen. ' +
-          'Für eine abweichende Zahl wählen Sie „Kontoauszug".',
-      )
-    }
-  }
+    ids.add(bankkontoId)
 
-  datenbank
-    .prepare(
+    if (anfang === null && herkunft !== null) {
+      throw new Eingabefehler('Jahreskontostand: ohne Anfangsbestand gibt es keine Herkunft.')
+    }
+    if (anfang !== null && (herkunft === null || !herkuenfte.includes(herkunft))) {
+      throw new Eingabefehler('Jahreskontostand: bitte die Herkunft des Anfangsbestands angeben.')
+    }
+
+    const bankkonto = datenbank.prepare('SELECT id FROM bankkonto WHERE id = ?').get(bankkontoId)
+    if (bankkonto === undefined) {
+      throw new Eingabefehler('Unbekanntes Bankkonto: ' + bankkontoId)
+    }
+
+    if (herkunft === 'vorjahresendstand') {
+      const vorjahr = datenbank
+        .prepare(
+          'SELECT endbestand_cent FROM jahreskontostand WHERE jahr = ? AND bankkonto_id = ?',
+        )
+        .get(jahr - 1, bankkontoId)?.['endbestand_cent']
+      if (vorjahr === null || vorjahr === undefined) {
+        throw new Eingabefehler(
+          'Jahreskontostand: für ' +
+            jahr +
+            ' gibt es keinen erfassten Vorjahresendstand, den Sie übernehmen können.',
+        )
+      }
+      if (anfang !== Number(vorjahr)) {
+        throw new Eingabefehler(
+          'Jahreskontostand: ein übernommener Anfangsbestand muss dem Vorjahresendstand entsprechen. ' +
+            'Für eine abweichende Zahl wählen Sie „Kontoauszug".',
+        )
+      }
+    }
+
+    return { bankkontoId, anfang, herkunft, ende }
+  })
+
+  datenbank.exec('BEGIN')
+  try {
+    const loesche = datenbank.prepare(
+      'DELETE FROM jahreskontostand WHERE jahr = ? AND bankkonto_id = ?',
+    )
+    const speichern = datenbank.prepare(
       'INSERT INTO jahreskontostand ' +
         '(jahr, bankkonto_id, anfangsbestand_cent, anfangsbestand_herkunft, endbestand_cent) ' +
         'VALUES (?, ?, ?, ?, ?) ' +
@@ -120,7 +133,25 @@ export function speichern(
         'anfangsbestand_herkunft = excluded.anfangsbestand_herkunft, ' +
         'endbestand_cent = excluded.endbestand_cent',
     )
-    .run(jahr, bankkontoId, anfang, herkunft, ende)
+
+    for (const eingabe of geprueft) {
+      if (eingabe.anfang === null && eingabe.ende === null) {
+        loesche.run(jahr, eingabe.bankkontoId)
+      } else {
+        speichern.run(
+          jahr,
+          eingabe.bankkontoId,
+          eingabe.anfang,
+          eingabe.herkunft,
+          eingabe.ende,
+        )
+      }
+    }
+    datenbank.exec('COMMIT')
+  } catch (fehler) {
+    datenbank.exec('ROLLBACK')
+    throw fehler
+  }
 }
 
 function nullableCent(wert: unknown): number | null {

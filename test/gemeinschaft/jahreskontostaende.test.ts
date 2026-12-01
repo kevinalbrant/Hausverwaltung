@@ -1,16 +1,39 @@
 import assert from 'node:assert/strict'
+import { EventEmitter, once } from 'node:events'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
 import test from 'node:test'
 
+import { erzeugeServer } from '../../src/server/http.ts'
 import {
   Eingabefehler,
   gemeinschaftAnwendung,
   type GemeinschaftAnwendung,
+  type JahreskontostandEingabe,
 } from '../../src/gemeinschaft/anwendung.ts'
 import {
   beispielEigentuemer,
   frischeAnwendung,
   frischeDatenbankdatei,
+  frischeKontexte,
 } from '../hilfen/anwendung.ts'
+
+class TestAntwort extends EventEmitter {
+  status = 0
+  kopf: Record<string, string | number> = {}
+  text = ''
+
+  writeHead(status: number, kopf: Record<string, string | number>): this {
+    this.status = status
+    this.kopf = kopf
+    return this
+  }
+
+  end(text: string): void {
+    this.text = text
+    this.emit('finish')
+  }
+}
 
 function aufbau(anwendung: GemeinschaftAnwendung) {
   const bankkontoId = anwendung.bankkontoAnlegen({
@@ -31,6 +54,15 @@ function jahresbestande(
   return staende
 }
 
+function speichereJahreskontostand(
+  anwendung: GemeinschaftAnwendung,
+  jahr: number,
+  bankkontoId: number,
+  eingabe: JahreskontostandEingabe,
+): void {
+  anwendung.jahreskontostaendeSpeichern(jahr, [{ bankkontoId, ...eingabe }])
+}
+
 test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent', () => {
   const datei = frischeDatenbankdatei()
   const anwendung = gemeinschaftAnwendung(datei)
@@ -38,7 +70,7 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
   const eigentuemerId = anwendung.eigentuemerAnlegen(beispielEigentuemer)
   const kostenartId = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: 0,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 125000,
@@ -76,7 +108,7 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
 test('der Vorjahresendstand ist ein änderbarer Vorschlag mit sichtbarer Abweichung', () => {
   const anwendung = frischeAnwendung()
   const bankkontoId = aufbau(anwendung)
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: 80000,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 123456,
@@ -87,7 +119,7 @@ test('der Vorjahresendstand ist ein änderbarer Vorschlag mit sichtbarer Abweich
   assert.equal(stand?.anfangsbestandCent, null)
   assert.equal(stand?.vorgeschlagenerAnfangsbestandCent, 123456)
 
-  anwendung.jahreskontostandSpeichern(2026, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2026, bankkontoId, {
     anfangsbestandCent: 123400,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: null,
@@ -97,7 +129,7 @@ test('der Vorjahresendstand ist ein änderbarer Vorschlag mit sichtbarer Abweich
   assert.equal(stand?.anfangsbestandHerkunft, 'kontoauszug')
   assert.equal(stand?.abweichungZumVorjahrCent, -56)
 
-  anwendung.jahreskontostandSpeichern(2026, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2026, bankkontoId, {
     anfangsbestandCent: 123456,
     anfangsbestandHerkunft: 'vorjahresendstand',
     endbestandCent: null,
@@ -111,7 +143,7 @@ test('der Vorjahresendstand ist ein änderbarer Vorschlag mit sichtbarer Abweich
 test('eine Fassung friert Jahresbestände und deren Herkunft ein', () => {
   const anwendung = frischeAnwendung()
   const bankkontoId = aufbau(anwendung)
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: 10000,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 14000,
@@ -120,7 +152,7 @@ test('eine Fassung friert Jahresbestände und deren Herkunft ein', () => {
   const ersteFassung = anwendung.wirtschaftsperiodeAbschliessen(2025)
   assert.throws(
     () =>
-      anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+      speichereJahreskontostand(anwendung, 2025, bankkontoId, {
         anfangsbestandCent: 11000,
         anfangsbestandHerkunft: 'kontoauszug',
         endbestandCent: 15000,
@@ -128,7 +160,7 @@ test('eine Fassung friert Jahresbestände und deren Herkunft ein', () => {
     Eingabefehler,
   )
   anwendung.wirtschaftsperiodeOeffnen(2025, 'Kontoauszug nachgereicht')
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: 11000,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 15000,
@@ -156,7 +188,7 @@ test('fehlender Bestand und ausdrücklich null bleiben unterscheidbar', () => {
   const bankkontoId = aufbau(anwendung)
 
   assert.equal(jahresbestande(anwendung, 2025)[0]?.endbestandCent, null)
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: null,
     anfangsbestandHerkunft: null,
     endbestandCent: 0,
@@ -167,7 +199,7 @@ test('fehlender Bestand und ausdrücklich null bleiben unterscheidbar', () => {
   assert.equal(stand?.endbestandHerkunft, 'kontoauszug')
   assert.throws(
     () =>
-      anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+      speichereJahreskontostand(anwendung, 2025, bankkontoId, {
         anfangsbestandCent: null,
         anfangsbestandHerkunft: 'kontoauszug',
         endbestandCent: null,
@@ -179,13 +211,13 @@ test('fehlender Bestand und ausdrücklich null bleiben unterscheidbar', () => {
 test('ein vollständig geleerter Jahresbestand bleibt fehlend und gibt das Bankkonto frei', () => {
   const anwendung = frischeAnwendung()
   const bankkontoId = aufbau(anwendung)
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: 10000,
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 12000,
   })
 
-  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
     anfangsbestandCent: null,
     anfangsbestandHerkunft: null,
     endbestandCent: null,
@@ -194,5 +226,89 @@ test('ein vollständig geleerter Jahresbestand bleibt fehlend und gibt das Bankk
   assert.equal(jahresbestande(anwendung, 2025)[0]?.anfangsbestandCent, null)
   assert.doesNotThrow(() => anwendung.bankkontoLoeschen(bankkontoId))
   assert.deepEqual(jahresbestande(anwendung, 2025), [])
+})
+
+test('eine ungültige Zeile speichert keine der Jahresbestände', () => {
+  const anwendung = frischeAnwendung()
+  const giro = aufbau(anwendung)
+  const ruecklage = anwendung.bankkontoAnlegen({
+    bezeichnung: 'Rücklagenkonto',
+    zweck: 'erhaltungsruecklage',
+  })
+
+  assert.throws(
+    () =>
+      anwendung.jahreskontostaendeSpeichern(2025, [
+        {
+          bankkontoId: giro,
+          anfangsbestandCent: 10000,
+          anfangsbestandHerkunft: 'kontoauszug',
+          endbestandCent: 12000,
+        },
+        {
+          bankkontoId: ruecklage,
+          anfangsbestandCent: 1.5,
+          anfangsbestandHerkunft: 'kontoauszug',
+          endbestandCent: null,
+        },
+      ]),
+    Eingabefehler,
+  )
+
+  assert.deepEqual(
+    jahresbestande(anwendung, 2025).map((stand) => [
+      stand.anfangsbestandCent,
+      stand.endbestandCent,
+    ]),
+    [
+      [null, null],
+      [null, null],
+    ],
+  )
+})
+
+test('die öffentliche API liest und speichert alle Jahresbestände gemeinsam', async () => {
+  const { gemeinschaft, vermietung } = frischeKontexte()
+  const bankkontoId = gemeinschaft.bankkontoAnlegen({
+    bezeichnung: 'Girokonto',
+    zweck: 'bewirtschaftung',
+  })
+  gemeinschaft.wirtschaftsperiodeAnlegen(2025)
+  const server = erzeugeServer(gemeinschaft, vermietung, 'src/ui', {
+    pdfDrucken: async () => Buffer.alloc(0),
+  })
+
+  async function rufeApi(methode: string, pfad: string, koerper?: unknown): Promise<TestAntwort> {
+    const request = Readable.from(
+      koerper === undefined ? [] : [Buffer.from(JSON.stringify(koerper))],
+    )
+    Object.assign(request, { method: methode, url: pfad })
+    const antwort = new TestAntwort()
+    const beendet = once(antwort, 'finish')
+    server.emit('request', request as IncomingMessage, antwort as unknown as ServerResponse)
+    await beendet
+    return antwort
+  }
+
+  const vorher = await rufeApi('GET', '/api/jahresabrechnung?jahr=2025')
+  const vorherInhalt = JSON.parse(vorher.text) as {
+    abrechnung: { jahreskontostaende: readonly { endbestandCent: number | null }[] | null }
+  }
+  assert.equal(vorher.status, 200)
+  assert.equal(vorherInhalt.abrechnung.jahreskontostaende?.[0]?.endbestandCent, null)
+
+  const gespeichert = await rufeApi('PUT', '/api/jahreskontostaende?jahr=2025', [
+    {
+      bankkontoId,
+      anfangsbestandCent: 0,
+      anfangsbestandHerkunft: 'kontoauszug',
+      endbestandCent: -1234,
+    },
+  ])
+  const gespeichertInhalt = JSON.parse(gespeichert.text) as {
+    abrechnung: { jahreskontostaende: readonly { endbestandCent: number | null }[] | null }
+  }
+  assert.equal(gespeichert.status, 200)
+  assert.equal(gespeichertInhalt.abrechnung.jahreskontostaende?.[0]?.endbestandCent, -1234)
 })
 

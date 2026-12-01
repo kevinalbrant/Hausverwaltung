@@ -2,6 +2,8 @@ import {
   alsAbrechnungsspitze,
   alsEuro,
   alsTag,
+  jahreskontostandAbweichung,
+  jahreskontostandHerkunftwort,
   schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,
@@ -225,17 +227,13 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
     ],
     zeilen: staende.map((stand) => {
       const herkunft =
-        stand.anfangsbestandHerkunft === 'kontoauszug'
-          ? 'laut Kontoauszug'
-          : stand.anfangsbestandHerkunft === 'vorjahresendstand'
-            ? 'Übernommen aus dem Vorjahresendstand ' + (jahr - 1)
-            : undefined
+        stand.anfangsbestandHerkunft === null
+          ? undefined
+          : jahreskontostandHerkunftwort(stand.anfangsbestandHerkunft, jahr - 1)
       const abweichung =
         stand.abweichungZumVorjahrCent === null || stand.abweichungZumVorjahrCent === 0
           ? undefined
-          : 'Abweichung zum Vorjahresendstand: ' +
-            (stand.abweichungZumVorjahrCent > 0 ? '+' : '') +
-            alsEuro(stand.abweichungZumVorjahrCent)
+          : jahreskontostandAbweichung(stand.abweichungZumVorjahrCent)
 
       return [
         {

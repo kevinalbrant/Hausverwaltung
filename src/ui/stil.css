@@ -258,8 +258,8 @@ form + .karte {
   margin-left: 0.4rem;
 }
 
-.jahreskontostand .knopfreihe {
-  margin-top: 0.75rem;
+.jahreskontostaende-form > .knopfreihe {
+  margin-top: 1rem;
 }
 
 /* ---------- Tabellen ---------- */

@@ -233,26 +233,34 @@ test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegu
     zweck: 'erhaltungsruecklage',
   })
   anwendung.wirtschaftsperiodeAnlegen(2025)
-  anwendung.jahreskontostandSpeichern(2025, giro, {
-    anfangsbestandCent: 90000,
-    anfangsbestandHerkunft: 'kontoauszug',
-    endbestandCent: 100000,
-  })
-  anwendung.jahreskontostandSpeichern(2025, ruecklage, {
-    anfangsbestandCent: null,
-    anfangsbestandHerkunft: null,
-    endbestandCent: 50000,
-  })
-  anwendung.jahreskontostandSpeichern(2026, giro, {
-    anfangsbestandCent: 99900,
-    anfangsbestandHerkunft: 'kontoauszug',
-    endbestandCent: 123000,
-  })
-  anwendung.jahreskontostandSpeichern(2026, ruecklage, {
-    anfangsbestandCent: 50000,
-    anfangsbestandHerkunft: 'vorjahresendstand',
-    endbestandCent: 55000,
-  })
+  anwendung.jahreskontostaendeSpeichern(2025, [
+    {
+      bankkontoId: giro,
+      anfangsbestandCent: 90000,
+      anfangsbestandHerkunft: 'kontoauszug',
+      endbestandCent: 100000,
+    },
+    {
+      bankkontoId: ruecklage,
+      anfangsbestandCent: null,
+      anfangsbestandHerkunft: null,
+      endbestandCent: 50000,
+    },
+  ])
+  anwendung.jahreskontostaendeSpeichern(2026, [
+    {
+      bankkontoId: giro,
+      anfangsbestandCent: 99900,
+      anfangsbestandHerkunft: 'kontoauszug',
+      endbestandCent: 123000,
+    },
+    {
+      bankkontoId: ruecklage,
+      anfangsbestandCent: 50000,
+      anfangsbestandHerkunft: 'vorjahresendstand',
+      endbestandCent: 55000,
+    },
+  ])
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   const html = anwendung.gesamtabrechnungDokument(2026).html

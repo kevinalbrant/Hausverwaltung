@@ -4,7 +4,7 @@ import type {
   Abrechnungsposten,
   Einzelabrechnung,
   Jahresabrechnung,
-  JahreskontostandEingabe,
+  JahreskontostandSpeicherung,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import {
@@ -87,9 +87,8 @@ export function JahresabrechnungSeite() {
     }
   }
 
-  async function jahreskontostandSpeichern(
-    bankkontoId: number,
-    eingabe: JahreskontostandEingabe,
+  async function jahreskontostaendeSpeichern(
+    eingaben: readonly JahreskontostandSpeicherung[],
   ): Promise<void> {
     if (gezeigtesJahr === null) return
 
@@ -97,9 +96,9 @@ export function JahresabrechnungSeite() {
       setHinweis('')
       try {
         const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(
-          `/api/jahreskontostaende/${bankkontoId}?jahr=${gezeigtesJahr}`,
+          `/api/jahreskontostaende?jahr=${gezeigtesJahr}`,
           'PUT',
-          eingabe,
+          eingaben,
         )
         setFassung('')
         setAbrechnung(antwort.abrechnung)
@@ -186,11 +185,17 @@ export function JahresabrechnungSeite() {
           <Gesamtaufstellung abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           <Einzelabrechnungen abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           <JahreskontostaendeFormular
+            key={JSON.stringify([
+              gezeigtesJahr,
+              abrechnung.abgeschlossen,
+              abrechnung.fassung,
+              abrechnung.jahreskontostaende,
+            ])}
             jahr={gezeigtesJahr}
             staende={abrechnung.jahreskontostaende}
             bearbeitbar={!abrechnung.abgeschlossen && abrechnung.fassung === null}
             gesperrt={gesperrt}
-            speichern={jahreskontostandSpeichern}
+            speichern={jahreskontostaendeSpeichern}
           />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
         </>
