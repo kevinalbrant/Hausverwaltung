@@ -176,3 +176,23 @@ test('fehlender Bestand und ausdrücklich null bleiben unterscheidbar', () => {
   )
 })
 
+test('ein vollständig geleerter Jahresbestand bleibt fehlend und gibt das Bankkonto frei', () => {
+  const anwendung = frischeAnwendung()
+  const bankkontoId = aufbau(anwendung)
+  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+    anfangsbestandCent: 10000,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: 12000,
+  })
+
+  anwendung.jahreskontostandSpeichern(2025, bankkontoId, {
+    anfangsbestandCent: null,
+    anfangsbestandHerkunft: null,
+    endbestandCent: null,
+  })
+
+  assert.equal(jahresbestande(anwendung, 2025)[0]?.anfangsbestandCent, null)
+  assert.doesNotThrow(() => anwendung.bankkontoLoeschen(bankkontoId))
+  assert.deepEqual(jahresbestande(anwendung, 2025), [])
+})
+

@@ -82,6 +82,13 @@ export function speichern(
   const bankkonto = datenbank.prepare('SELECT id FROM bankkonto WHERE id = ?').get(bankkontoId)
   if (bankkonto === undefined) throw new Eingabefehler('Unbekanntes Bankkonto: ' + bankkontoId)
 
+  if (anfang === null && ende === null) {
+    datenbank
+      .prepare('DELETE FROM jahreskontostand WHERE jahr = ? AND bankkonto_id = ?')
+      .run(jahr, bankkontoId)
+    return
+  }
+
   if (herkunft === 'vorjahresendstand') {
     const vorjahr = datenbank
       .prepare(
