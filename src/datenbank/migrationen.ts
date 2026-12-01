@@ -627,4 +627,30 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE geleistete_vorauszahlung_neu RENAME TO geleistete_vorauszahlung;
     `,
   },
+  {
+    version: 20,
+    name: 'jahreskontostaende-laut-kontoauszug',
+    sql: `
+      -- Die vom Kontoauszug übernommenen Anfangs- und Endbestände gehören
+      -- zur Wirtschaftsperiode und nicht zu den Bewegungen. Die bisherigen
+      -- Summen aus Buchungen, Umbuchungen und Vorschüssen bleiben als
+      -- berechnete historische Stände erhalten.
+      CREATE TABLE jahreskontostand (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id),
+        -- NULL ist „nicht erfasst“, 0 dagegen ein ausdrücklich bestätigter
+        -- Bestand. Die Herkunft unterscheidet den Kontoauszug von einer
+        -- bewusst übernommenen Vorjahreszahl.
+        anfangsbestand_cent INTEGER,
+        anfangsbestand_herkunft TEXT CHECK (
+          anfangsbestand_herkunft IS NULL OR
+          anfangsbestand_herkunft IN ('kontoauszug', 'vorjahresendstand')
+        ),
+        -- Ein erfasster Endbestand stammt stets vom Kontoauszug.
+        endbestand_cent INTEGER,
+        PRIMARY KEY (jahr, bankkonto_id),
+        CHECK ((anfangsbestand_cent IS NULL) = (anfangsbestand_herkunft IS NULL))
+      );
+    `,
+  },
 ]

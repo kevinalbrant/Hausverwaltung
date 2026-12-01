@@ -380,12 +380,13 @@ function Kontostaende(eigenschaften: {
   return (
     <div className="karte">
       <table>
+        <caption>Berechnete Kontostände aus Geldbewegungen</caption>
         <thead>
           <tr>
             <th scope="col">Bankkonto</th>
             <th scope="col">Zweck</th>
             <th scope="col" className="zahl">
-              Stand
+              Berechneter Stand
             </th>
             <th scope="col">
               <span className="nur-fuer-vorleser">Bearbeiten</span>

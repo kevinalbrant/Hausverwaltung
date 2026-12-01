@@ -18,6 +18,7 @@ import type {
   GemeinschaftStammdaten,
   GeplanteKosten,
   Jahresabrechnung,
+  JahreskontostandEingabe,
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
@@ -32,6 +33,7 @@ import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
 import * as fassungen from './fassungen.ts'
 import * as jahresabrechnung from './jahresabrechnung.ts'
+import * as jahreskontostaende from './jahreskontostaende.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umbuchungen from './umbuchungen.ts'
@@ -69,6 +71,9 @@ export {
   type GeplanteKosten,
   type Gesamtposten,
   type Jahresabrechnung,
+  type Jahreskontostand,
+  type JahreskontostandEingabe,
+  type JahreskontostandHerkunft,
   type Katalogeintrag,
   type Kostenart,
   type KostenartEingabe,
@@ -137,7 +142,7 @@ export type GemeinschaftAnwendung = {
   einheitLoeschen(id: number): void
   /** Löscht einen Eigentümer, dem keine Einheit gehört und von dem kein Vorschuss erfasst ist. */
   eigentuemerLoeschen(id: number): void
-  /** Löscht ein Bankkonto, auf dem weder Buchung noch Umbuchung noch Vorschuss liegt. */
+  /** Löscht ein Bankkonto, auf dem keine Bewegung und kein Jahresbestand erfasst ist. */
   bankkontoLoeschen(id: number): void
   /**
    * Erfasst einen Eigentümerwechsel: ab dem Stichtag ist der genannte
@@ -282,6 +287,18 @@ export type GemeinschaftAnwendung = {
   jahresabrechnung(jahr?: number, fassung?: number): Jahresabrechnung
 
   /**
+   * Erfasst oder berichtigt die Jahresbestände eines Bankkontos. Ein fehlender
+   * Betrag ist null, eine bestätigte Null ist 0. Eine abgeschlossene Periode
+   * muss vorher begründet geöffnet werden; bestehende Fassungen bleiben dabei
+   * unverändert.
+   */
+  jahreskontostandSpeichern(
+    jahr: number,
+    bankkontoId: number,
+    eingabe: JahreskontostandEingabe,
+  ): void
+
+  /**
    * Schließt eine Wirtschaftsperiode ab und gibt die Nummer der erzeugten
    * Fassung zurück — fortlaufend je Periode, beginnend bei 1.
    *
@@ -401,6 +418,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
     jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+    jahreskontostandSpeichern: (jahr, bankkontoId, eingabe) =>
+      jahreskontostaende.speichern(datenbank, jahr, bankkontoId, eingabe),
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 

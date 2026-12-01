@@ -83,3 +83,50 @@ test('die Migration weist vorhandenen Vorschüssen das erste Bankkonto zu', () =
     anwendung.schliessen()
   }
 })
+
+test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', () => {
+  const datei = frischeDatenbankdatei()
+  const alterStand = oeffneDatenbank(datei, migrationen.slice(0, 19))
+  const historischesVermoegen = {
+    stichtag: '2024-12-31',
+    bankkonten: [
+      {
+        id: 1,
+        bezeichnung: 'Girokonto WEG',
+        zweck: 'bewirtschaftung',
+        standCent: 27500,
+      },
+    ],
+    erhaltungsruecklageCent: null,
+    summeCent: 27500,
+  }
+  const historischeZahlen = {
+    jahr: 2024,
+    gesamtaufstellung: [],
+    kostenCent: 0,
+    verteiltCent: 0,
+    einzelabrechnungen: [],
+    vorschuesseCent: 0,
+    nichtZugeordneteVorschuesseCent: 0,
+    vermoegen: historischesVermoegen,
+  }
+
+  alterStand.exec(
+    "INSERT INTO wirtschaftsperiode (jahr) VALUES (2024); " +
+      "INSERT INTO bankkonto (id, bezeichnung, zweck) " +
+      "VALUES (1, 'Girokonto WEG', 'bewirtschaftung');",
+  )
+  alterStand
+    .prepare('INSERT INTO fassung (jahr, nummer, abgeschlossen_am, zahlen) VALUES (?, ?, ?, ?)')
+    .run(2024, 1, '2025-01-15T10:00:00.000Z', JSON.stringify(historischeZahlen))
+  alterStand.close()
+
+  const anwendung = gemeinschaftAnwendung(datei)
+  try {
+    const abschluss = anwendung.jahresabrechnung(2024, 1)
+    assert.deepEqual(abschluss.vermoegen, historischesVermoegen)
+    assert.equal(abschluss.jahreskontostaende, null)
+  } finally {
+    anwendung.schliessen()
+  }
+})

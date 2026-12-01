@@ -54,6 +54,10 @@ _Vermeiden_: Verwalter (das ist das bestellte Organ nach § 26 WEG und existiert
 Ein tatsächliches Konto der Gemeinschaft, auf dem Geld zu- und abfließt. Trägt einen Zweck, etwa Bewirtschaftung oder Erhaltungsrücklage.
 _Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
 
+**Jahresbestand laut Kontoauszug**:
+Der Anfangs- und Endbestand eines Bankkontos in einer Wirtschaftsperiode, direkt vom Kontoauszug übernommen. Er hängt nicht von den zugeordneten Rechnungen oder den erfassten Geldbewegungen ab. Ein fehlender Bestand ist etwas anderes als null Euro. Der Vorjahresendstand kann bewusst übernommen werden; eine abweichende Anfangszahl bleibt sichtbar. Historische Summen aus Buchungen, Umbuchungen und Vorschüssen bleiben als berechnete Stände erkennbar.
+_Vermeiden_: Kontostand (mehrdeutig — kann auch die berechnete Summe der Geldbewegungen meinen)
+
 **Buchung**:
 Ein einzelner Zu- oder Abfluss auf einem Bankkonto, mit Datum, Betrag und Kostenart. Trägt ein Merkmal, ob sie in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
 _Vermeiden_: Transaktion, Posten, Beleg

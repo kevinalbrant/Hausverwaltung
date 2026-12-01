@@ -6,6 +6,7 @@
 
 import type { Einheit } from './einheiten-begriffe.ts'
 import type { Bankkonto } from './bankkonten-begriffe.ts'
+import type { Jahreskontostand } from './jahreskontostaende-begriffe.ts'
 import type { Einheitsgewicht, Gesamtposten, Posten } from './verteilung-begriffe.ts'
 
 /** Was an einem Posten der Gesamtaufstellung auf eine Einheit entfällt. */
@@ -191,6 +192,12 @@ export type Jahresabrechnung = {
   readonly nichtZugeordneteVorschuesseCent: number
   /** `null`, solange keine Periode angelegt ist — dann gibt es keinen Stichtag. */
   readonly vermoegen: Vermoegensuebersicht | null
+  /**
+   * Die unabhängig erfassten Anfangs- und Endbestände samt Herkunft.
+   * `null` kennzeichnet eine historische Fassung, die vor ihrer Einführung
+   * abgeschlossen wurde; sie wird nicht aus heutigen Eingaben ergänzt.
+   */
+  readonly jahreskontostaende: readonly Jahreskontostand[] | null
   /**
    * Die Fassung, aus der diese Zahlen stammen, oder `null`, wenn sie soeben
    * gerechnet wurden. Wer sie liest, weiß damit, ob er einen festgeschriebenen

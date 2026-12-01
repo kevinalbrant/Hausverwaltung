@@ -124,6 +124,9 @@ export function Zahlenfeld(eigenschaften: {
   aendern: (wert: number | null) => void
   nachkommastellen?: number
   breite?: Breite
+  optional?: boolean
+  darfNegativ?: boolean
+  gueltigkeitAendern?: (gueltig: boolean) => void
   /**
    * Eine zusätzliche Prüfung über die reine Lesbarkeit hinaus — z. B. „Betrag
    * darf nicht 0,00 € sein". Wirkt nur, wenn die Zahl an sich lesbar ist, mit
@@ -136,8 +139,9 @@ export function Zahlenfeld(eigenschaften: {
   const nachkommastellen = eigenschaften.nachkommastellen ?? 0
   const [text, setText] = useState(() => alsText(eigenschaften.wert, nachkommastellen))
   const [beruehrt, setBeruehrt] = useState(false)
-  const zahl = alsGanzzahl(text, nachkommastellen)
-  const lesbar = zahl !== null
+  const zahl = alsGanzzahl(text, nachkommastellen, eigenschaften.darfNegativ ?? false)
+  const lesbar =
+    zahl !== null || (eigenschaften.optional === true && text.trim() === '')
   const zusatzmeldung = zahl !== null ? (eigenschaften.meldungFalls?.(zahl) ?? null) : null
   const zeigeZusatzmeldung = zusatzmeldung !== null && (!eigenschaften.neu || beruehrt)
 
@@ -149,16 +153,33 @@ export function Zahlenfeld(eigenschaften: {
         value={text}
         aria-invalid={lesbar && !zeigeZusatzmeldung ? undefined : true}
         onChange={(ereignis) => {
-          setText(ereignis.target.value)
-          eigenschaften.aendern(alsGanzzahl(ereignis.target.value, nachkommastellen))
+          const neuerText = ereignis.target.value
+          const neuerWert = alsGanzzahl(
+            neuerText,
+            nachkommastellen,
+            eigenschaften.darfNegativ ?? false,
+          )
+          setText(neuerText)
+          eigenschaften.gueltigkeitAendern?.(
+            neuerWert !== null || (eigenschaften.optional === true && neuerText.trim() === ''),
+          )
+          eigenschaften.aendern(neuerWert)
         }}
         onBlur={() => setBeruehrt(true)}
       />
       {!lesbar && (
         <span className="feldmeldung" role="status">
           {nachkommastellen === 0
-            ? 'Bitte eine ganze Zahl ab 0 eintragen.'
-            : `Bitte eine Zahl ab 0 mit höchstens ${nachkommastellen} Nachkommastellen eintragen.`}
+            ? eigenschaften.darfNegativ === true
+              ? 'Bitte eine ganze Zahl eintragen.'
+              : 'Bitte eine ganze Zahl ab 0 eintragen.'
+            : eigenschaften.darfNegativ === true
+              ? 'Bitte eine Zahl mit höchstens ' +
+                nachkommastellen +
+                ' Nachkommastellen eintragen.'
+              : 'Bitte eine Zahl ab 0 mit höchstens ' +
+                nachkommastellen +
+                ' Nachkommastellen eintragen.'}
         </span>
       )}
       {lesbar && zeigeZusatzmeldung && (
@@ -182,10 +203,14 @@ function alsText(wert: number | null, nachkommastellen: number): string {
  * Miteigentumsanteile sind keine 13, sondern eine Angabe, die niemand so
  * gemeint hat.
  */
-function alsGanzzahl(text: string, nachkommastellen: number): number | null {
+function alsGanzzahl(
+  text: string,
+  nachkommastellen: number,
+  darfNegativ: boolean,
+): number | null {
   const bereinigt = text.replace(',', '.').trim()
   const zahl = Number(bereinigt)
-  if (bereinigt === '' || Number.isNaN(zahl) || zahl < 0) return null
+  if (bereinigt === '' || Number.isNaN(zahl) || (!darfNegativ && zahl < 0)) return null
 
   const nachkomma = bereinigt.split('.')[1] ?? ''
   if (nachkomma.length > nachkommastellen) return null

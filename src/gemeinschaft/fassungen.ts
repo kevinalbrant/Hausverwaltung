@@ -212,6 +212,10 @@ export function zahlen(
 function vollstaendig(zahlen: Abrechnungszahlen): Abrechnungszahlen {
   return {
     ...zahlen,
+    // Ältere Fassungen haben keine unabhängig erfassten Kontoauszugswerte.
+    // Sie bleiben ausdrücklich historisch nicht vorhanden statt Werte aus dem
+    // heutigen Bestand zu übernehmen.
+    jahreskontostaende: zahlen.jahreskontostaende ?? null,
     gesamtaufstellung: zahlen.gesamtaufstellung.map((posten) => ({
       ...posten,
       nachweis: posten.nachweis ?? null,

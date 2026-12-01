@@ -16,6 +16,7 @@ import {
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
   type GeplanteKosten,
+  type JahreskontostandEingabe,
   type KostenartEingabe,
   type Personenzahl,
   type UmbuchungEingabe,
@@ -300,6 +301,21 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     handler: async ({ anwendung, antwort, adresse, kennung }) => {
       anwendung.bankkontoLoeschen(Number(kennung))
       sendeJson(antwort, 200, buchungsstand(anwendung, adresse))
+    },
+  },
+
+  // Ein Jahresbestand gehört zu einer Wirtschaftsperiode und einem Konto.
+  // Die Kontokennung steht im Pfad, das Jahr in der Abfrage.
+  'jahreskontostaende PUT': {
+    bedingung: 'mitKennung',
+    handler: async ({ anwendung, antwort, anfrage, adresse, kennung }) => {
+      const jahr = jahrangabe(adresse)
+      anwendung.jahreskontostandSpeichern(
+        jahr,
+        Number(kennung),
+        (await liesJson(anfrage)) as JahreskontostandEingabe,
+      )
+      sendeJson(antwort, 200, { abrechnung: anwendung.jahresabrechnung(jahr) })
     },
   },
 

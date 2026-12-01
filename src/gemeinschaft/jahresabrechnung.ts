@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { verteile } from '../rechnen/verteilung.ts'
 import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
+import { liste as jahreskontostaendeListe } from './jahreskontostaende.ts'
 import {
   Eingabefehler,
   type Abrechnungsposten,
@@ -100,6 +101,7 @@ const leereZahlen: Abrechnungszahlen = {
   vorschuesseCent: 0,
   nichtZugeordneteVorschuesseCent: 0,
   vermoegen: null,
+  jahreskontostaende: [],
 }
 
 /**
@@ -140,6 +142,7 @@ function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
     vorschuesseCent: vorschuesse.summeCent,
     nichtZugeordneteVorschuesseCent: gezahlt.nichtZugeordnetCent,
     vermoegen: vermoegen(datenbank, verteilung.jahr),
+    jahreskontostaende: jahreskontostaendeListe(datenbank, verteilung.jahr),
   }
 }
 

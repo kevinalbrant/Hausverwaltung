@@ -4,6 +4,7 @@ import type {
   Abrechnungsposten,
   Einzelabrechnung,
   Jahresabrechnung,
+  JahreskontostandEingabe,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import {
@@ -21,6 +22,7 @@ import {
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
+import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
@@ -85,10 +87,32 @@ export function JahresabrechnungSeite() {
     }
   }
 
+  async function jahreskontostandSpeichern(
+    bankkontoId: number,
+    eingabe: JahreskontostandEingabe,
+  ): Promise<void> {
+    if (gezeigtesJahr === null) return
+
+    await geschuetzt(async () => {
+      setHinweis('')
+      try {
+        const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(
+          `/api/jahreskontostaende/${bankkontoId}?jahr=${gezeigtesJahr}`,
+          'PUT',
+          eingabe,
+        )
+        setFassung('')
+        setAbrechnung(antwort.abrechnung)
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Die Bestände konnten nicht gespeichert werden.')
+      }
+    })
+  }
+
   const kopf = (
     <Seitenkopf
       titel="Jahresabrechnung"
-      erklaerung="Was die Wirtschaftsperiode an umlagerelevanten Kosten gebracht hat, was davon auf jede Einheit entfällt und was die Gemeinschaft am Ende auf ihren Konten hatte."
+          erklaerung="Was die Wirtschaftsperiode an Kosten gebracht hat, welche Beträge aus den Kontoauszügen stammen und was aus den erfassten Geldbewegungen berechnet wird."
     />
   )
 
@@ -161,6 +185,13 @@ export function JahresabrechnungSeite() {
           <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
           <Gesamtaufstellung abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           <Einzelabrechnungen abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
+          <JahreskontostaendeFormular
+            jahr={gezeigtesJahr}
+            staende={abrechnung.jahreskontostaende}
+            bearbeitbar={!abrechnung.abgeschlossen && abrechnung.fassung === null}
+            gesperrt={gesperrt}
+            speichern={jahreskontostandSpeichern}
+          />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
         </>
       )}
@@ -849,12 +880,12 @@ function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
   return (
     <div className="karte">
       <table>
-        <caption>Vermögensübersicht zum {alsTag(stichtag)}</caption>
+        <caption>Aus Bewegungen berechnetes Vermögen zum {alsTag(stichtag)}</caption>
         <thead>
           <tr>
             <th scope="col">Bankkonto</th>
             <th scope="col" className="zahl">
-              Stand
+              Berechneter Stand
             </th>
           </tr>
         </thead>

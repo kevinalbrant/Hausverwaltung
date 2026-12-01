@@ -334,8 +334,8 @@ function summenzeile(wort: string, eintraege: readonly Einzelabrechnung[]): read
  */
 function vermoegen(uebersicht: Vermoegensuebersicht): string {
   return tabelle({
-    titel: `Vermögensübersicht zum ${alsTag(uebersicht.stichtag)}`,
-    spalten: [{ kopf: 'Bankkonto' }, { kopf: 'Stand', zahl: true }],
+    titel: `Aus Bewegungen berechnetes Vermögen zum ${alsTag(uebersicht.stichtag)}`,
+    spalten: [{ kopf: 'Bankkonto' }, { kopf: 'Berechneter Stand', zahl: true }],
     zeilen: uebersicht.bankkonten.map((konto) => [
       {
         wert: konto.bezeichnung,
