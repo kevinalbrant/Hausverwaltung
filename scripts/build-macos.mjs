@@ -28,7 +28,7 @@ try {
     main: 'main.mjs',
   }))
   await build({
-    entryPoints: [join(wurzel, 'src', 'macos', 'main.ts')],
+    entryPoints: [join(wurzel, 'src', 'desktop', 'main.ts')],
     outfile: join(quelle, 'main.mjs'),
     bundle: true,
     format: 'esm',

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build:mac": "vite build && node scripts/build-macos.mjs",
+    "build:windows": "vite build && node scripts/build-windows.mjs",
     "start": "vite build && node src/server/start.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",
+    "electron-builder": "26.18.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.7",

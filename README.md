@@ -12,6 +12,13 @@ Sie läuft auf Macs mit Apple Silicon und macOS 13 Ventura oder neuer.
 Für einen eigenen Build auf macOS führe `npm ci` und `npm run build:mac` aus. Die DMG liegt anschließend
 in `output/macos/`.
 
+## Windows-App
+
+Bei einer GitHub-Veröffentlichung werden der Windows-11-x64-Installer und die Installationsanleitung automatisch an die [Veröffentlichung](https://github.com/kevinalbrant/Hausverwaltung/releases/latest) angehängt. Die Anleitung steht als [Markdown](docs/WINDOWS-INSTALLATION.md) und [PDF](output/pdf/Installationsanleitung-Hausverwaltung-Windows-11.pdf) bereit. Der Installer wird pro Benutzer installiert und ist nicht signiert.
+
+Für einen eigenen Windows-Build führe `npm ci` und `npm run build:windows` aus. Der Installer liegt anschließend
+in `output/windows/`.
+
 ## Im Browser starten
 
 ```sh

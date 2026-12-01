@@ -1,6 +1,7 @@
 node_modules/
 dist/
 output/macos/
+output/windows/
 *.sqlite
 *.sqlite-journal
 *.sqlite-wal
