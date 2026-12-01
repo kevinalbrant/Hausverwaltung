@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,14 +50,7 @@ try {
   })
 
   const installer = join(ausgabe, `Hausverwaltung-${paket.version}-Windows-x64-Setup.exe`)
-  const makensis = [
-    'makensis.exe',
-    join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'NSIS', 'makensis.exe'),
-    join(process.env.ProgramFiles ?? 'C:\\Program Files', 'NSIS', 'makensis.exe'),
-  ].find((kandidat) => kandidat === 'makensis.exe' || existsSync(kandidat))
-  if (!makensis) throw new Error('NSIS wurde nicht gefunden. Installiere NSIS und stelle sicher, dass makensis.exe verfügbar ist.')
-
-  execFileSync(makensis, [
+  execFileSync('makensis.exe', [
     `/DVERSION=${paket.version}`,
     `/DSOURCE_DIR=${app}`,
     `/DOUT_FILE=${installer}`,

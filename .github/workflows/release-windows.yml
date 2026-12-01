@@ -20,22 +20,19 @@ jobs:
       - name: NSIS installieren
         run: choco install nsis --yes --no-progress
       - name: Versionsnummern prüfen
-        id: version
         shell: pwsh
         run: |
           $tagVersion = "${{ github.ref_name }}" -replace '^windows-v', ''
-          $releaseVersion = $tagVersion -replace '-build[0-9]+$', ''
           $packageVersion = node -p "require('./package.json').version"
-          if ($releaseVersion -ne $packageVersion) {
-            throw "Release-Tag $releaseVersion stimmt nicht mit package.json ($packageVersion) überein."
+          if ($tagVersion -ne $packageVersion) {
+            throw "Release-Tag $tagVersion stimmt nicht mit package.json ($packageVersion) überein."
           }
-          "release_version=$releaseVersion" >> $env:GITHUB_OUTPUT
       - run: npm ci
       - run: npm run build:windows
       - name: Eigenständige Windows-Veröffentlichung erstellen
         uses: softprops/action-gh-release@v2
         with:
-          name: Hausverwaltung ${{ steps.version.outputs.release_version }} für Windows 11
+          name: Hausverwaltung ${{ github.ref_name }} für Windows 11
           tag_name: ${{ github.ref_name }}
           make_latest: false
           files: |
