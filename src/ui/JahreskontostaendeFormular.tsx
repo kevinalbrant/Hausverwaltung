@@ -18,11 +18,12 @@ export function JahreskontostaendeFormular(eigenschaften: {
 }) {
   return (
     <section className="karte jahreskontostaende" aria-labelledby="jahreskontostaende-titel">
-      <h2 id="jahreskontostaende-titel">Jahresbestände laut Kontoauszug</h2>
+      <h2 id="jahreskontostaende-titel">Jahresbestände je Bankkonto</h2>
       <p>
-        Anfangs- und Endbestände stammen aus den Kontoauszügen. Die Vermögensübersicht darunter
-        bleibt eine getrennte Berechnung aus Buchungen, Umbuchungen und Vorschüssen. Beim Abschluss
-        werden die erfassten Jahresbestände in der Fassung eingefroren.
+        Endbestände werden laut Jahreskontoauszug erfasst. Der Anfangsbestand kann ebenfalls aus dem
+        Auszug kommen oder als sichtbare Übernahme des Vorjahresendstands gespeichert werden. Die
+        Vermögensübersicht darunter bleibt eine getrennte Berechnung aus Geldbewegungen; beim
+        Abschluss werden die Jahresbestände in der Fassung eingefroren.
       </p>
 
       {eigenschaften.staende === null ? (
@@ -184,7 +185,7 @@ function JahreskontostandFormular(eigenschaften: {
         </div>
         <div>
           <Zahlenfeld
-            beschriftung="Endbestand (€)"
+            beschriftung="Endbestand laut Kontoauszug (€)"
             wert={ende}
             aendern={setEnde}
             nachkommastellen={2}

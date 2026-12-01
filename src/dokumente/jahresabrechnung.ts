@@ -48,6 +48,7 @@ export function gesamtabrechnung(
 ): Dokument {
   const grund = grundlage(abrechnung, stammdaten)
   const titel = `Jahresabrechnung ${grund.jahr}`
+  const bankbestaende = jahreskontostaende(abrechnung, grund.jahr)
 
   return {
     titel,
@@ -61,6 +62,7 @@ export function gesamtabrechnung(
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
         gesamtaufstellung(abrechnung, grund.jahr),
+        ...(bankbestaende === null ? [] : [bankbestaende]),
         einheitenuebersicht(abrechnung, grund.jahr),
         ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
       ],
@@ -201,6 +203,59 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
               : []),
           ],
     leer: 'Keine Kostenart erfasst.',
+  })
+}
+
+/**
+ * Die unabhängig erfassten Anfangs- und Endbestände gehören neben die
+ * Kostenaufstellung, nicht in die aus Bewegungen berechnete Vermögensübersicht.
+ * Eine historische Fassung ohne diese Angaben lässt die Tabelle aus: heutige
+ * Eingaben dürfen ihr keine fremde Herkunft nachreichen.
+ */
+function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string | null {
+  const staende = abrechnung.jahreskontostaende
+  if (staende === null || staende.length === 0) return null
+
+  return tabelle({
+    titel: `Jahresbestände je Bankkonto ${jahr}`,
+    spalten: [
+      { kopf: 'Bankkonto' },
+      { kopf: 'Anfangsbestand', zahl: true },
+      { kopf: 'Endbestand laut Kontoauszug', zahl: true },
+    ],
+    zeilen: staende.map((stand) => {
+      const herkunft =
+        stand.anfangsbestandHerkunft === 'kontoauszug'
+          ? 'laut Kontoauszug'
+          : stand.anfangsbestandHerkunft === 'vorjahresendstand'
+            ? 'Übernommen aus dem Vorjahresendstand ' + (jahr - 1)
+            : undefined
+      const abweichung =
+        stand.abweichungZumVorjahrCent === null || stand.abweichungZumVorjahrCent === 0
+          ? undefined
+          : 'Abweichung zum Vorjahresendstand: ' +
+            (stand.abweichungZumVorjahrCent > 0 ? '+' : '') +
+            alsEuro(stand.abweichungZumVorjahrCent)
+
+      return [
+        {
+          wert: stand.bankkonto.bezeichnung,
+          nebenbei:
+            stand.bankkonto.zweck === 'erhaltungsruecklage'
+              ? 'Erhaltungsrücklage'
+              : 'Bewirtschaftung',
+        },
+        {
+          wert: stand.anfangsbestandCent === null ? 'Nicht erfasst' : alsEuro(stand.anfangsbestandCent),
+          nebenbei: [herkunft, abweichung].filter((text): text is string => text !== undefined).join(' · ') || undefined,
+        },
+        {
+          wert: stand.endbestandCent === null ? 'Nicht erfasst' : alsEuro(stand.endbestandCent),
+        },
+      ]
+    }),
+    leer: 'Kein Bankkonto angelegt.',
+    ungeteilt: true,
   })
 }
 

@@ -225,6 +225,44 @@ test('die Gesamtabrechnung sieht aus wie festgelegt', (t) => {
   )
 })
 
+test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegungen', () => {
+  const anwendung = frischeAnwendung()
+  const { giro } = aufbau(anwendung)
+  const ruecklage = anwendung.bankkontoAnlegen({
+    bezeichnung: 'Rücklagenkonto',
+    zweck: 'erhaltungsruecklage',
+  })
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+  anwendung.jahreskontostandSpeichern(2025, giro, {
+    anfangsbestandCent: 90000,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: 100000,
+  })
+  anwendung.jahreskontostandSpeichern(2025, ruecklage, {
+    anfangsbestandCent: null,
+    anfangsbestandHerkunft: null,
+    endbestandCent: 50000,
+  })
+  anwendung.jahreskontostandSpeichern(2026, giro, {
+    anfangsbestandCent: 99900,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: 123000,
+  })
+  anwendung.jahreskontostandSpeichern(2026, ruecklage, {
+    anfangsbestandCent: 50000,
+    anfangsbestandHerkunft: 'vorjahresendstand',
+    endbestandCent: 55000,
+  })
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  const html = anwendung.gesamtabrechnungDokument(2026).html
+  assert.match(html, /Jahresbestände je Bankkonto 2026/)
+  assert.match(html, /Endbestand laut Kontoauszug/)
+  assert.match(html, /Übernommen aus dem Vorjahresendstand 2025/)
+  assert.match(html, /Abweichung zum Vorjahresendstand: -1,00/)
+  assert.match(html, /Aus Bewegungen berechnetes Vermögen/)
+})
+
 test('die Einzelabrechnung sieht aus wie festgelegt', (t) => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
