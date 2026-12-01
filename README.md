@@ -1,7 +1,7 @@
 # Hausverwaltung
 
 Werkzeug für die Selbstverwaltung einer einzelnen, verwalterlosen Wohnungseigentümergemeinschaft.
-Läuft lokal als Desktop-App auf macOS und Windows oder im Browser und speichert die Daten in einer SQLite-Datei.
+Läuft lokal als Mac-App oder im Browser und speichert die Daten in einer SQLite-Datei.
 
 ## Mac-App
 
@@ -11,16 +11,6 @@ Sie läuft auf Macs mit Apple Silicon und macOS 13 Ventura oder neuer.
 
 Für einen eigenen Build auf macOS führe `npm ci` und `npm run build:mac` aus. Die DMG liegt anschließend
 in `output/macos/`.
-
-## Windows 11
-
-Die [Windows-Veröffentlichungen auf GitHub](https://github.com/kevinalbrant/Hausverwaltung/releases) enthalten
-das Setup und die [Installationsanleitung für Windows 11](docs/WINDOWS-INSTALLATION.md). Sie erscheinen
-getrennt von den Mac-Releases.
-Die App läuft auf Windows 11 (64 Bit).
-
-Für einen eigenen Build auf Windows 11 installiere NSIS und führe `npm ci` sowie
-`npm run build:windows` aus. Das Setup liegt anschließend in `output/windows/`.
 
 ## Im Browser starten
 
