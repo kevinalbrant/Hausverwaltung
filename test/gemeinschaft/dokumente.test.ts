@@ -57,7 +57,9 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -100000,
     bankkontoId: giro,
@@ -143,6 +145,7 @@ test('der Nachdruck einer älteren Fassung zeigt deren Zahlen mit den heutigen K
 
   anwendung.wirtschaftsperiodeOeffnen(2026, 'Eine Rechnung war doppelt erfasst.')
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -50000,
     bankkontoId: teile.giro,

@@ -61,7 +61,9 @@ function periodeMitKosten(anwendung: GemeinschaftAnwendung, jahr: number, betrag
   anwendung.wirtschaftsperiodeAnlegen(jahr)
   const konto = anwendung.bankkontoAnlegen(beispielBankkonto)
   const kostenart = anwendung.kostenartAnlegen({ bezeichnung: `Hausreinigung ${jahr}` })
+  anwendung.umlageschluesselFestlegen(jahr, kostenart, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
+    jahr,
     datum: `${jahr}-03-15`,
     betragCent: -betragCent,
     bankkontoId: konto,
@@ -140,6 +142,7 @@ test('auch der Wirtschaftsplan nennt den Eigentümer zum Ende der Periode', () =
   const { einheit, kaeufer: neuer } = eineEinheit(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2026)
   const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
+  anwendung.umlageschluesselFestlegen(2026, kostenart, { typ: 'miteigentumsanteil' })
   anwendung.wirtschaftsplanFestlegen(2026, [{ kostenartId: kostenart, betragCent: 60000 }])
 
   anwendung.eigentuemerwechselErfassen({ einheitId: einheit, eigentuemerId: neuer, ab: '2026-07-01' })

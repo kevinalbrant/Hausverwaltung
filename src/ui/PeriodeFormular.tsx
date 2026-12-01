@@ -26,7 +26,7 @@ export function PeriodeFormular(eigenschaften: {
         <fieldset className="blank">
           <Zahlenfeld beschriftung="Kalenderjahr" wert={jahr} aendern={setJahr} />
           <p className="nebenbei">
-            Über eine Wirtschaftsperiode wird abgerechnet. Sie bestimmt, welche Buchungen in die
+            Über eine Wirtschaftsperiode wird abgerechnet. Sie bestimmt, welche Rechnungen in die
             Verteilung eingehen — und hält die Umlageschlüssel fest, die in ihr galten.
           </p>
         </fieldset>

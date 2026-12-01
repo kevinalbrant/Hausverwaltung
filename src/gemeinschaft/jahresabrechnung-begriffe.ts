@@ -7,11 +7,18 @@
 import type { Einheit } from './einheiten-begriffe.ts'
 import type { Bankkonto } from './bankkonten-begriffe.ts'
 import type { Jahreskontostand } from './jahreskontostaende-begriffe.ts'
-import type { Einheitsgewicht, Gesamtposten, Posten } from './verteilung-begriffe.ts'
+import type {
+  Einheitsgewicht,
+  Gesamtposten,
+  Posten,
+  Vollstaendigkeit,
+} from './verteilung-begriffe.ts'
 
 /** Was an einem Posten der Gesamtaufstellung auf eine Einheit entfällt. */
 export type Einzelanteil = Posten & {
   readonly betragCent: number
+  /** Nur bei einem Entwurf false, solange der feste Eurobetrag noch fehlt. */
+  readonly betragErfasst?: boolean
 }
 
 /**
@@ -27,7 +34,7 @@ export type Einzelanteil = Posten & {
  * wird: wann, wofür, von welchem Konto und wie viel.
  */
 export type Nachweisbewegung = {
-  readonly datum: string
+  readonly datum: string | null
   /**
    * Ganzzahlig in Cent und mit dem Vorzeichen, mit dem die Zeile in den Posten
    * eingeht — Kosten sind negativ. Bei der Zuführung ist das nicht das
@@ -179,6 +186,8 @@ export type Jahresabrechnung = {
    * Nachricht, nicht ein Rechenfehler.
    */
   readonly verteiltCent: number
+  /** Shared domain reasons that keep this draft from being closed or issued. */
+  readonly vollstaendigkeit: Vollstaendigkeit
   /** Je Einheit eine Abrechnung, in der Reihenfolge der Einheiten. */
   readonly einzelabrechnungen: readonly Einzelabrechnung[]
   /** Was in der Periode insgesamt an Vorschüssen eingegangen ist. */
@@ -225,5 +234,5 @@ export type Jahresabrechnung = {
  */
 export type Abrechnungszahlen = Omit<
   Jahresabrechnung,
-  'jahre' | 'fassung' | 'abgeschlossen' | 'fassungen'
+  'jahre' | 'fassung' | 'abgeschlossen' | 'fassungen' | 'vollstaendigkeit'
 >

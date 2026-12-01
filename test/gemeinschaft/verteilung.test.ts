@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   Eingabefehler,
+  gemeinschaftAnwendung,
   type GemeinschaftAnwendung,
   type Schluesseltyp,
 } from '../../src/gemeinschaft/anwendung.ts'
@@ -10,6 +11,7 @@ import {
   beispielBankkonto,
   beispielEigentuemer,
   frischeAnwendung,
+  frischeDatenbankdatei,
   legeAchtEinheitenAn,
 } from '../hilfen/anwendung.ts'
 
@@ -17,16 +19,19 @@ import {
  * Der Aufbau, den fast jeder Test hier braucht: die acht Einheiten des Hauses,
  * ein Bewirtschaftungskonto, zwei Kostenarten und die Wirtschaftsperiode 2026.
  */
-function aufbau(anwendung: GemeinschaftAnwendung) {
+function aufbau(anwendung: GemeinschaftAnwendung, schluesselFestlegen = true) {
   const einheiten = legeAchtEinheitenAn(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2026)
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+  const wasser = anwendung.kostenartAnlegen({ bezeichnung: 'Wasserversorgung' })
 
-  return {
-    einheiten,
-    bankkonto: anwendung.bankkontoAnlegen(beispielBankkonto),
-    hausreinigung: anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' }),
-    wasser: anwendung.kostenartAnlegen({ bezeichnung: 'Wasserversorgung' }),
+  if (schluesselFestlegen) {
+    anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
+    anwendung.umlageschluesselFestlegen(2026, wasser, { typ: 'miteigentumsanteil' })
   }
+
+  return { einheiten, bankkonto, hausreinigung, wasser }
 }
 
 /** Die Anteile einer Kostenart in der Reihenfolge der Einheiten. */
@@ -77,6 +82,7 @@ function verteile(betragCent: number, gewichte: readonly number[]): readonly num
     })),
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent,
     bankkontoId: bankkonto,
@@ -107,6 +113,241 @@ test('ohne eine einzige Periode ist die Verteilung leer und nicht kaputt', () =>
   assert.equal(verteilung.jahr, null)
   assert.deepEqual(verteilung.jahre, [])
   assert.deepEqual(verteilung.posten, [])
+})
+
+test('eine neue Kostenverteilung braucht eine bewusste Schlüsselwahl', () => {
+  const anwendung = frischeAnwendung()
+  const { hausreinigung, wasser } = aufbau(anwendung, false)
+
+  const ungewaehlt = posten(anwendung, 2026, hausreinigung)
+  assert.equal(ungewaehlt.schluessel, null)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+  assert.equal(
+    anwendung.verteilung(2026).vollstaendigkeit.gruende[0]?.code,
+    'schluessel-fehlt',
+  )
+  assert.throws(
+    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2026, wasser, { typ: 'miteigentumsanteil' })
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
+})
+
+test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2, 3].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Wohnung ${nummer}`,
+      miteigentumsanteil: 100,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  const buchungId = anwendung.buchungErfassen({
+    jahr: 2026,
+    betragCent: -800000,
+    bankkontoId: bankkonto,
+    kostenartId: kostenart,
+  })
+
+  anwendung.umlageschluesselFestlegen(2026, kostenart, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((einheitId) => ({ einheitId, betragCent: -100000 })),
+  })
+
+  const versicherung = posten(anwendung, 2026, kostenart)
+  assert.deepEqual(versicherung.anteile.map((anteil) => anteil.betragCent), [
+    -100000,
+    -100000,
+    -100000,
+  ])
+  assert.equal(versicherung.zugeordnetCent, -300000)
+  assert.equal(versicherung.offenCent, -500000)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+  assert.ok(
+    anwendung.verteilung(2026).vollstaendigkeit.gruende.some(
+      (grund) => grund.code === 'verteilungsdifferenz',
+    ),
+  )
+  assert.throws(
+    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  const betraege = (letzter: number) =>
+    anwendung.umlageschluesselFestlegen(2026, kostenart, {
+      typ: 'festeEurobetraege',
+      festeEurobetraege: [
+        { einheitId: einheiten[0]!, betragCent: -200000 },
+        { einheitId: einheiten[1]!, betragCent: -250000 },
+        { einheitId: einheiten[2]!, betragCent: letzter },
+      ],
+    })
+
+  betraege(-360000)
+  assert.equal(posten(anwendung, 2026, kostenart).offenCent, 10000)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+
+  betraege(-350000)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
+  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
+  assert.deepEqual(
+    anwendung.jahresabrechnung(2026).einzelabrechnungen.map(
+      (eintrag) => eintrag.anteile[0]?.betragCent,
+    ),
+    [-200000, -250000, -350000],
+  )
+
+  anwendung.wirtschaftsperiodeOeffnen(2026, 'Gesamtkosten wurden berichtigt.')
+  anwendung.buchungAendern(buchungId, {
+    jahr: 2026,
+    betragCent: -700000,
+    bankkontoId: bankkonto,
+    kostenartId: kostenart,
+  })
+  assert.equal(posten(anwendung, 2026, kostenart).offenCent, 100000)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+
+  betraege(-250000)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
+  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 2)
+  assert.deepEqual(
+    anwendung.jahresabrechnung(2026, 1).einzelabrechnungen.map(
+      (eintrag) => eintrag.anteile[0]?.betragCent,
+    ),
+    [-200000, -250000, -350000],
+  )
+})
+
+test('Gutschriften brauchen Beträge mit passendem Vorzeichen', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Wohnung ${nummer}`,
+      miteigentumsanteil: 500,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Gutschrift' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    betragCent: 80000,
+    bankkontoId: bankkonto,
+    kostenartId: kostenart,
+  })
+
+  anwendung.umlageschluesselFestlegen(2026, kostenart, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((einheitId) => ({ einheitId, betragCent: -40000 })),
+  })
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+  assert.ok(
+    anwendung.verteilung(2026).vollstaendigkeit.gruende.some(
+      (grund) => grund.code === 'vorzeichen-falsch',
+    ),
+  )
+
+  anwendung.umlageschluesselFestlegen(2026, kostenart, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((einheitId) => ({ einheitId, betragCent: 40000 })),
+  })
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
+  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
+})
+
+test('feste Eurobeträge bleiben nach einem Neustart centgenau lesbar', () => {
+  const datei = frischeDatenbankdatei()
+  const anwendung = gemeinschaftAnwendung(datei)
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Wohnung ${nummer}`,
+      miteigentumsanteil: 500,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    betragCent: -12345,
+    bankkontoId: bankkonto,
+    kostenartId: kostenart,
+  })
+  anwendung.umlageschluesselFestlegen(2026, kostenart, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: [
+      { einheitId: einheiten[0]!, betragCent: -1234 },
+      { einheitId: einheiten[1]!, betragCent: -11111 },
+    ],
+  })
+  anwendung.schliessen()
+
+  const neustart = gemeinschaftAnwendung(datei)
+  try {
+    assert.deepEqual(
+      posten(neustart, 2026, kostenart).anteile.map((anteil) => anteil.betragCent),
+      [-1234, -11111],
+    )
+    assert.equal(neustart.verteilung(2026).vollstaendigkeit.vollstaendig, true)
+  } finally {
+    neustart.schliessen()
+  }
+})
+
+test('ungültige feste Eurobeträge bleiben Eingabefehler und ersetzen keine gespeicherten Werte', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Wohnung ${nummer}`,
+      miteigentumsanteil: 500,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  const eingabe = {
+    typ: 'festeEurobetraege' as const,
+    festeEurobetraege: einheiten.map((einheitId) => ({ einheitId, betragCent: -10000 })),
+  }
+  anwendung.umlageschluesselFestlegen(2026, kostenart, eingabe)
+
+  for (const festeEurobetraege of [
+    [{ einheitId: einheiten[0]!, betragCent: '100,00' as never }],
+    [{ einheitId: 999, betragCent: -20000 }],
+    [
+      { einheitId: einheiten[0]!, betragCent: -10000 },
+      { einheitId: einheiten[0]!, betragCent: -10000 },
+    ],
+  ]) {
+    assert.throws(
+      () =>
+        anwendung.umlageschluesselFestlegen(2026, kostenart, {
+          typ: 'festeEurobetraege',
+          festeEurobetraege,
+        }),
+      (fehler: unknown) => fehler instanceof Eingabefehler,
+    )
+    assert.deepEqual(
+      posten(anwendung, 2026, kostenart).anteile.map((anteil) => anteil.betragCent),
+      [-10000, -10000],
+    )
+  }
 })
 
 test('dieselbe Periode lässt sich nicht zweimal anlegen', () => {
@@ -142,19 +383,15 @@ test('eine unbekannte Periode ist kein leeres Ergebnis, sondern ein Fehler', () 
   )
 })
 
-test('ohne eigene Festlegung gilt der Miteigentumsanteil', () => {
+test('Miteigentumsanteil bleibt eine ausdrücklich wählbare Verteilung', () => {
   const anwendung = frischeAnwendung()
   const { hausreinigung, wasser } = aufbau(anwendung)
 
-  assert.deepEqual(
-    anwendung.verteilung(2026).posten.map((eintrag) => eintrag.schluessel),
-    ['miteigentumsanteil', 'miteigentumsanteil'],
-  )
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2026, wasser, { typ: 'miteigentumsanteil' })
 
-  // Auch eine Kostenart, die es beim Anlegen der Periode noch gar nicht gab,
-  // beginnt beim Regelfall — die Vorbelegung ist keine einmal geschriebene Zeile.
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Sach- und Haftpflichtversicherung' })
-  assert.equal(posten(anwendung, 2026, versicherung).schluessel, 'miteigentumsanteil')
+  assert.equal(posten(anwendung, 2026, versicherung).schluessel, null)
   assert.equal(posten(anwendung, 2026, hausreinigung).schluessel, 'miteigentumsanteil')
   assert.equal(posten(anwendung, 2026, wasser).schluessel, 'miteigentumsanteil')
 })
@@ -164,6 +401,7 @@ test('jeder Schlüsseltyp verteilt nach seinem eigenen Maß', () => {
   const { einheiten, bankkonto, hausreinigung } = aufbau(anwendung)
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -800000,
     bankkontoId: bankkonto,
@@ -177,7 +415,7 @@ test('jeder Schlüsseltyp verteilt nach seinem eigenen Maß', () => {
 
   // Miteigentumsanteile 118/132/125/131/120/128/122/124 von 1000,
   // Wohnflächen 6840/7650/7245/7590/6955/7420/7070/7180 von 57950 Quadratdezimetern.
-  const erwartet: Record<Schluesseltyp, readonly number[]> = {
+  const erwartet: Record<Exclude<Schluesseltyp, 'festeEurobetraege'>, readonly number[]> = {
     miteigentumsanteil: [-94400, -105600, -100000, -104800, -96000, -102400, -97600, -99200],
     wohnflaeche: [-94426, -105608, -100017, -104780, -96014, -102433, -97602, -99120],
     einheitenzahl: [-100000, -100000, -100000, -100000, -100000, -100000, -100000, -100000],
@@ -238,6 +476,7 @@ test('die Summe geht auch dann auf, wenn mehrere Buchungen den Betrag ergeben', 
   // dem Strich übrig bleibt, und das ist keine glatte Zahl.
   for (const betragCent of [-123457, 4711, -98765]) {
     anwendung.buchungErfassen({
+      jahr: 2026,
       datum: '2026-06-01',
       betragCent,
       bankkontoId: bankkonto,
@@ -279,6 +518,7 @@ test('ohne Gewicht keine Verteilung — der Betrag bleibt ausgewiesen stehen', (
   const { bankkonto, hausreinigung } = aufbau(anwendung)
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -800000,
     bankkontoId: bankkonto,
@@ -303,6 +543,7 @@ test('die Verteilung weist je Kostenart und Einheit Gewicht und Betrag aus', () 
   const { einheiten, bankkonto, hausreinigung, wasser } = aufbau(anwendung)
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-02-01',
     betragCent: -800000,
     bankkontoId: bankkonto,
@@ -310,6 +551,7 @@ test('die Verteilung weist je Kostenart und Einheit Gewicht und Betrag aus', () 
     text: 'Treppenhausreinigung',
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -160000,
     bankkontoId: bankkonto,
@@ -347,6 +589,7 @@ test('Buchungen ohne Umlage-Merkmal gehen nicht in die Verteilung ein', () => {
   })
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -800000,
     bankkontoId: bankkonto,
@@ -356,6 +599,7 @@ test('Buchungen ohne Umlage-Merkmal gehen nicht in die Verteilung ein', () => {
   // Aus der Rücklage bezahlt und damit bereits aufgebracht — verteilte man sie
   // noch einmal, zahlten die Eigentümer sie zweimal.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-07-01',
     betragCent: -4500000,
     bankkontoId: ruecklage,
@@ -366,13 +610,20 @@ test('Buchungen ohne Umlage-Merkmal gehen nicht in die Verteilung ein', () => {
   assert.equal(posten(anwendung, 2026, hausreinigung).betragCent, -800000)
 })
 
-test('nur die Buchungen des Kalenderjahres gehen in dessen Verteilung ein', () => {
+test('die Verteilung verwendet das Zuordnungsjahr statt des Zahlungstags', () => {
   const anwendung = frischeAnwendung()
   const { bankkonto, hausreinigung } = aufbau(anwendung)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
   anwendung.wirtschaftsperiodeAnlegen(2027)
 
-  for (const datum of ['2025-12-31', '2026-01-01', '2026-12-31', '2027-01-01']) {
+  for (const { datum, jahr } of [
+    { datum: '2026-02-14', jahr: 2025 },
+    { datum: '2026-01-01', jahr: 2026 },
+    { datum: '2026-12-31', jahr: 2027 },
+    { datum: '2027-01-01', jahr: 2027 },
+  ]) {
     anwendung.buchungErfassen({
+      jahr,
       datum,
       betragCent: -800,
       bankkontoId: bankkonto,
@@ -381,8 +632,9 @@ test('nur die Buchungen des Kalenderjahres gehen in dessen Verteilung ein', () =
     })
   }
 
-  assert.equal(posten(anwendung, 2026, hausreinigung).betragCent, -1600)
-  assert.equal(posten(anwendung, 2027, hausreinigung).betragCent, -800)
+  assert.equal(posten(anwendung, 2025, hausreinigung).betragCent, -800)
+  assert.equal(posten(anwendung, 2026, hausreinigung).betragCent, -800)
+  assert.equal(posten(anwendung, 2027, hausreinigung).betragCent, -1600)
 })
 
 test('ein Schlüsselwechsel wirkt nur in seiner eigenen Periode', () => {
@@ -392,6 +644,7 @@ test('ein Schlüsselwechsel wirkt nur in seiner eigenen Periode', () => {
 
   for (const jahr of [2026, 2027]) {
     anwendung.buchungErfassen({
+      jahr,
       datum: `${jahr}-06-01`,
       betragCent: -800000,
       bankkontoId: bankkonto,
@@ -416,6 +669,7 @@ test('feste Anteile bleiben je Kostenart und Periode für sich', () => {
 
   for (const kostenartId of [hausreinigung, wasser]) {
     anwendung.buchungErfassen({
+      jahr: 2026,
       datum: '2026-06-01',
       betragCent: -80000,
       bankkontoId: bankkonto,
@@ -441,6 +695,7 @@ test('feste Anteile werden ersetzt und nicht ergänzt', () => {
   const anwendung = frischeAnwendung()
   const { einheiten, bankkonto, hausreinigung } = aufbau(anwendung)
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -80000,
     bankkontoId: bankkonto,
@@ -537,6 +792,7 @@ test('ein Posten ohne Gewicht bleibt in der Jahresabrechnung als Abweichung steh
   const { bankkonto, hausreinigung } = aufbau(anwendung)
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -10001,
     bankkontoId: bankkonto,

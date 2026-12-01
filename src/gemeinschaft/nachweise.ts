@@ -4,8 +4,8 @@ import type { Nachweisbewegung, Posten } from './begriffe.ts'
 import { grenzen } from './wirtschaftsperioden.ts'
 
 /**
- * Woraus die Beträge einer Wirtschaftsperiode entstanden sind: je Posten die
- * einzelnen Geldbewegungen, die ihn ergeben.
+ * Woraus die Kostenbeträge einer Wirtschaftsperiode entstanden sind: je
+ * Posten die Rechnungen, deren Zuordnungsjahr und Umlagerelevanz dazu passen.
  *
  * Dies ist die eine Stelle, an der ausgewählt wird, was in einen Posten
  * eingeht. Die Aufstellung zählt diese Bewegungen zusammen (`summeCent`), der
@@ -23,8 +23,9 @@ import { grenzen } from './wirtschaftsperioden.ts'
  * ohne Kostenart, die Zuführung zur Erhaltungsrücklage.
  *
  * Aufgeführt wird nur, was in den Betrag eingeht: die umlagerelevanten
- * Buchungen einer Kostenart. Eine aus der Erhaltungsrücklage bezahlte Ausgabe
- * ist bereits aufgebracht und ginge sonst ein zweites Mal auf die Eigentümer.
+ * Buchungen einer Kostenart im Zuordnungsjahr. Eine aus der Erhaltungsrücklage
+ * bezahlte Ausgabe ist bereits aufgebracht und ginge sonst ein zweites Mal auf
+ * die Eigentümer.
  */
 export function nachweiseDerPeriode(
   datenbank: DatabaseSync,
@@ -38,14 +39,14 @@ export function nachweiseDerPeriode(
               bankkonto.bezeichnung
        FROM buchung
        JOIN bankkonto ON bankkonto.id = buchung.bankkonto_id
-       WHERE buchung.umlagerelevant = 1 AND buchung.datum >= ? AND buchung.datum <= ?
-       ORDER BY buchung.datum, buchung.id`,
+       WHERE buchung.umlagerelevant = 1 AND buchung.zuordnungsjahr = ?
+       ORDER BY buchung.datum IS NULL, buchung.datum, buchung.id`,
     )
-    .all(...grenzen(jahr))) {
+    .all(jahr)) {
     const kostenartId = Number(zeile['kostenart_id'])
     const bisher = jePosten.get(kostenartId) ?? []
     bisher.push({
-      datum: String(zeile['datum']),
+      datum: zeile['datum'] === null ? null : String(zeile['datum']),
       betragCent: Number(zeile['betrag_cent']),
       text: String(zeile['buchungstext']),
       bankkonto: String(zeile['bezeichnung']),

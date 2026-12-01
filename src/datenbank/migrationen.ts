@@ -653,4 +653,98 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 21,
+    name: 'buchungen-mit-fachlichem-zuordnungsjahr',
+    sql: `
+      -- Kostenjahr und Zahlungstag sind verschiedene Angaben. Das neue Jahr
+      -- übernimmt für alte Buchungen nachvollziehbar das Jahr ihres bekannten
+      -- Tages; Beschreibungen werden ausdrücklich nicht ausgewertet.
+      -- Zahlungstag und Beschreibung dürfen bei neuen Jahreskosten fehlen.
+      CREATE TABLE buchung_neu (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        zuordnungsjahr INTEGER NOT NULL,
+        datum TEXT,
+        betrag_cent INTEGER NOT NULL,
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id),
+        buchungstext TEXT NOT NULL DEFAULT '',
+        umlagerelevant INTEGER NOT NULL CHECK (umlagerelevant IN (0, 1))
+      );
+
+      INSERT INTO buchung_neu (
+        id, zuordnungsjahr, datum, betrag_cent, bankkonto_id, kostenart_id,
+        buchungstext, umlagerelevant
+      )
+      SELECT id, CAST(substr(datum, 1, 4) AS INTEGER), datum, betrag_cent,
+             bankkonto_id, kostenart_id, buchungstext, umlagerelevant
+      FROM buchung;
+
+      DROP TABLE buchung;
+      ALTER TABLE buchung_neu RENAME TO buchung;
+      CREATE INDEX buchung_zuordnungsjahr ON buchung (zuordnungsjahr);
+      CREATE INDEX buchung_datum ON buchung (datum);
+    `,
+  },
+  {
+    version: 22,
+    name: 'feste-eurobetraege-und-ausdrueckliche-umlageschluessel',
+    sql: `
+      -- Die Auswahl bekommt einen eigenen Typ. Relative Gewichte bleiben als
+      -- Altschlüssel erhalten und ihre Zahlen werden unverändert übernommen.
+      CREATE TABLE umlageschluessel_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
+        typ TEXT NOT NULL CHECK (
+          typ IN (
+            'miteigentumsanteil', 'wohnflaeche', 'einheitenzahl', 'personenzahl',
+            'festeAnteile', 'festeEurobetraege'
+          )
+        ),
+        PRIMARY KEY (jahr, kostenart_id)
+      );
+      INSERT INTO umlageschluessel_neu (jahr, kostenart_id, typ)
+        SELECT jahr, kostenart_id, typ FROM umlageschluessel;
+
+      -- Die bestehende Kindtabelle muss mit umziehen, damit ihr Fremdschlüssel
+      -- nach dem Ersetzen weiterhin auf denselben fachlichen Schlüssel zeigt.
+      CREATE TABLE fester_anteil_neu (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        gewicht INTEGER NOT NULL CHECK (gewicht >= 0),
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel_neu (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+      INSERT INTO fester_anteil_neu (jahr, kostenart_id, einheit_id, gewicht)
+        SELECT jahr, kostenart_id, einheit_id, gewicht FROM fester_anteil;
+      DROP TABLE fester_anteil;
+      DROP TABLE umlageschluessel;
+      ALTER TABLE umlageschluessel_neu RENAME TO umlageschluessel;
+      ALTER TABLE fester_anteil_neu RENAME TO fester_anteil;
+
+      -- Ein leerer Betrag bleibt von ausdrücklich eingetragenen null Cent
+      -- unterscheidbar. Die Beträge sind vorzeichenbehaftet wie der Posten.
+      CREATE TABLE fester_eurobetrag (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        betrag_cent INTEGER,
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+
+      -- Bestandsperioden behalten ihre bisherige MEA-Vorbelegung. Ab jetzt
+      -- neu entstehende Perioden/Kostenarten fehlen hier und brauchen Auswahl.
+      INSERT INTO umlageschluessel (jahr, kostenart_id, typ)
+        SELECT wirtschaftsperiode.jahr, kostenart.id, 'miteigentumsanteil'
+        FROM wirtschaftsperiode CROSS JOIN kostenart
+        LEFT JOIN umlageschluessel
+          ON umlageschluessel.jahr = wirtschaftsperiode.jahr
+          AND umlageschluessel.kostenart_id = kostenart.id
+        WHERE umlageschluessel.kostenart_id IS NULL;
+    `,
+  },
 ]

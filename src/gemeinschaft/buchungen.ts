@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import * as bankkonten from './bankkonten.ts'
-import { pruefeGeldbewegungstag } from './wirtschaftsperioden.ts'
+import { istKalenderjahr, pruefeGeldbewegungstag } from './wirtschaftsperioden.ts'
 import {
   Eingabefehler,
   pruefeForm,
@@ -16,7 +16,7 @@ import {
   type Bankkontozweck,
   type Kostenart,
 } from './begriffe.ts'
-import { pruefeOffenAm } from './fassungen.ts'
+import { pruefeOffen } from './fassungen.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { liste as umbuchungsliste } from './umbuchungen.ts'
 
@@ -24,19 +24,21 @@ export function erfassen(datenbank: DatabaseSync, eingabe: BuchungEingabe): numb
   // Der Zweck des Kontos belegt vor, was die verwaltende Person nicht selbst
   // sagt. Gespeichert wird das Ergebnis, nicht die Ableitung.
   const vorbelegt = vorbelegungUmlagerelevanz(pruefeBuchung(datenbank, eingabe))
-  pruefeOffenAm(datenbank, eingabe.datum, 'Buchung')
+  pruefeOffen(datenbank, eingabe.jahr, 'Buchung')
 
   const ergebnis = datenbank
     .prepare(
-      `INSERT INTO buchung (datum, betrag_cent, bankkonto_id, kostenart_id, buchungstext, umlagerelevant)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO buchung (
+         zuordnungsjahr, datum, betrag_cent, bankkonto_id, kostenart_id, buchungstext, umlagerelevant
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
-      eingabe.datum,
+      eingabe.jahr,
+      datum(eingabe.datum),
       eingabe.betragCent,
       eingabe.bankkontoId,
       eingabe.kostenartId,
-      eingabe.text,
+      eingabe.text ?? '',
       (eingabe.umlagerelevant ?? vorbelegt) ? 1 : 0,
     )
 
@@ -47,11 +49,12 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BuchungEin
   pruefeKennung(id)
   pruefeBuchung(datenbank, eingabe)
 
-  // Beide Tage: der, an dem die Buchung steht, und der, an den sie soll. Sonst
-  // ließe sie sich aus einer abgeschlossenen Periode heraus- oder in sie
-  // hineindatieren.
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Buchung')
-  pruefeOffenAm(datenbank, eingabe.datum, 'Buchung')
+  // Beide Zuordnungsjahre: das bisherige und das neue. Ein Zahlungstag in
+  // einem anderen Kalenderjahr darf die fachliche Jahreszuordnung nicht
+  // verschieben, und eine Rechnung darf eine geschlossene Zielperiode nicht
+  // verändern.
+  pruefeOffen(datenbank, bisherigesJahr(datenbank, id), 'Buchung')
+  pruefeOffen(datenbank, eingabe.jahr, 'Buchung')
 
   // Bleibt die Angabe aus, bleibt der gespeicherte Wert stehen. Der Kontozweck
   // belegt nur beim Erfassen vor — eine Korrektur am Text dürfte eine
@@ -59,31 +62,38 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: BuchungEin
   datenbank
     .prepare(
       `UPDATE buchung
-       SET datum = ?, betrag_cent = ?, bankkonto_id = ?, kostenart_id = ?, buchungstext = ?,
+       SET zuordnungsjahr = ?, datum = CASE WHEN ? THEN ? ELSE datum END,
+           betrag_cent = ?, bankkonto_id = ?, kostenart_id = ?, buchungstext = ?,
            umlagerelevant = COALESCE(?, umlagerelevant)
        WHERE id = ?`,
     )
     .run(
-      eingabe.datum,
+      eingabe.jahr,
+      eingabe.datum !== undefined ? 1 : 0,
+      datum(eingabe.datum),
       eingabe.betragCent,
       eingabe.bankkontoId,
       eingabe.kostenartId,
-      eingabe.text,
+      eingabe.text ?? '',
       gesetzt(eingabe),
       id,
     )
 }
 
 /**
- * Der Tag, an dem die Buchung bisher steht — und damit ihre Wirtschaftsperiode.
- * Eine unbekannte Kennung fällt hier auf und nicht erst daran, dass ein
- * Schreibvorgang keine Zeile getroffen hat.
+ * Das bisherige Zuordnungsjahr. Eine unbekannte Kennung fällt hier auf und
+ * nicht erst daran, dass ein Schreibvorgang keine Zeile getroffen hat.
  */
-function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
-  const zeile = datenbank.prepare('SELECT datum FROM buchung WHERE id = ?').get(id)
+function bisherigesJahr(datenbank: DatabaseSync, id: number): number {
+  const zeile = datenbank.prepare('SELECT zuordnungsjahr FROM buchung WHERE id = ?').get(id)
   if (zeile === undefined) throw new Eingabefehler(`Unbekannte Buchung: ${id}`)
 
-  return String(zeile['datum'])
+  return Number(zeile['zuordnungsjahr'])
+}
+
+/** Ein ausgelassener Zahlungstag ist unbekannt, nicht der heutige Tag. */
+function datum(wert: string | null | undefined): string | null {
+  return wert === undefined || wert === null || wert === '' ? null : wert
 }
 
 /** Die Angabe der verwaltenden Person als Spaltenwert, oder `null`, wo sie fehlt. */
@@ -98,7 +108,7 @@ function gesetzt(eingabe: BuchungEingabe): number | null {
  */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Buchung')
+  pruefeOffen(datenbank, bisherigesJahr(datenbank, id), 'Buchung')
 
   datenbank.prepare('DELETE FROM buchung WHERE id = ?').run(id)
 }
@@ -155,6 +165,10 @@ function lies(datenbank: DatabaseSync, filter: Buchungsfilter): readonly Zeile[]
     bedingungen.push('datum >= ?')
     werte.push(filter.von)
   }
+  if (filter.jahr !== undefined) {
+    bedingungen.push('zuordnungsjahr = ?')
+    werte.push(filter.jahr)
+  }
   if (filter.bis !== undefined) {
     bedingungen.push('datum <= ?')
     werte.push(filter.bis)
@@ -172,8 +186,10 @@ function lies(datenbank: DatabaseSync, filter: Buchungsfilter): readonly Zeile[]
 
   return datenbank
     .prepare(
-      `SELECT id, datum, betrag_cent, bankkonto_id, kostenart_id, buchungstext, umlagerelevant
-       FROM buchung ${wo} ORDER BY datum, id`,
+      `SELECT id, zuordnungsjahr, datum, betrag_cent, bankkonto_id, kostenart_id,
+              buchungstext, umlagerelevant
+       FROM buchung ${wo}
+       ORDER BY zuordnungsjahr, datum IS NULL, datum, id`,
     )
     .all(...werte)
 }
@@ -185,7 +201,8 @@ function zuBuchung(
 ): Buchung {
   return {
     id: Number(zeile['id']),
-    datum: String(zeile['datum']),
+    jahr: Number(zeile['zuordnungsjahr']),
+    datum: zeile['datum'] === null ? null : String(zeile['datum']),
     betragCent: Number(zeile['betrag_cent']),
     bankkonto: verwiesen(bankkonten, Number(zeile['bankkonto_id']), 'Bankkonto'),
     kostenart: verwiesen(kostenarten, Number(zeile['kostenart_id']), 'Kostenart'),
@@ -205,17 +222,24 @@ function pruefeKennung(id: number): void {
  */
 function pruefeBuchung(datenbank: DatabaseSync, eingabe: BuchungEingabe): Bankkontozweck {
   pruefeForm('Buchung', [
-    ['datum', eingabe?.datum, 'datum'],
+    ['jahr', eingabe?.jahr, 'ganzzahl'],
     // Ganzzahlig, aber nicht ab Null: ein Abfluss ist negativ.
     ['betragCent', eingabe?.betragCent, 'ganzzahl'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
     ['kostenartId', eingabe?.kostenartId, 'ganzzahlAbNull'],
-    ['text', eingabe?.text, 'name'],
+    ...(eingabe?.datum === undefined || eingabe.datum === null || eingabe.datum === ''
+      ? []
+      : ([['datum', eingabe.datum, 'datum']] as const)),
+    ...(eingabe?.text === undefined ? [] : ([['text', eingabe.text, 'text']] as const)),
   ])
+  if (!istKalenderjahr(eingabe.jahr)) {
+    throw new Eingabefehler(`Buchung: ${eingabe.jahr} ist kein zulässiges Zuordnungsjahr.`)
+  }
   if (eingabe.betragCent === 0) {
     throw new Eingabefehler('Buchung: der Betrag darf nicht 0,00 € betragen.')
   }
-  pruefeGeldbewegungstag('Buchung', eingabe.datum)
+  const zahlungstag = datum(eingabe.datum)
+  if (zahlungstag !== null) pruefeGeldbewegungstag('Buchung', zahlungstag)
   pruefeJaNeinFallsAngegeben('Buchung', 'umlagerelevant', eingabe.umlagerelevant)
 
   const kostenart = datenbank.prepare('SELECT id FROM kostenart WHERE id = ?').get(eingabe.kostenartId)
@@ -228,6 +252,7 @@ function pruefeBuchung(datenbank: DatabaseSync, eingabe: BuchungEingabe): Bankko
 
 function pruefeFilter(filter: Buchungsfilter): void {
   const angegeben: Array<readonly [string, unknown, 'datum' | 'ganzzahlAbNull']> = []
+  if (filter?.jahr !== undefined) angegeben.push(['jahr', filter.jahr, 'ganzzahlAbNull'])
   if (filter?.von !== undefined) angegeben.push(['von', filter.von, 'datum'])
   if (filter?.bis !== undefined) angegeben.push(['bis', filter.bis, 'datum'])
   if (filter?.kostenartId !== undefined) {
@@ -238,4 +263,7 @@ function pruefeFilter(filter: Buchungsfilter): void {
   }
 
   pruefeForm('Buchungsfilter', angegeben)
+  if (filter?.jahr !== undefined && !istKalenderjahr(filter.jahr)) {
+    throw new Eingabefehler(`Buchungsfilter: ${filter.jahr} ist kein zulässiges Zuordnungsjahr.`)
+  }
 }

@@ -2,7 +2,6 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { verteile } from '../rechnen/verteilung.ts'
 import {
-  schluesselVorbelegung,
   type Einheit,
   type Kostenart,
   type Posten,
@@ -10,7 +9,12 @@ import {
   type Verteilungsposten,
 } from './begriffe.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
-import { gespeicherteAnteile, gespeicherteSchluessel, personenzahlen } from './umlageschluessel.ts'
+import {
+  gespeicherteAnteile,
+  gespeicherteEurobetraege,
+  gespeicherteSchluessel,
+  personenzahlen,
+} from './umlageschluessel.ts'
 
 /**
  * Die eine Stelle, an der ein Umlageschlüssel angewandt wird.
@@ -50,6 +54,8 @@ export function gewichtsquellen(
     // Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
     personenzahl: (einheit) => personenzahlen.get(einheit.id) ?? 0,
     festeAnteile: (einheit) => festeAnteile?.get(einheit.id) ?? 0,
+    // Feste Eurobeträge verwenden keine Gewichte; der Eintrag hält die Zuordnung vollständig.
+    festeEurobetraege: () => 0,
   }
 }
 
@@ -62,24 +68,46 @@ export function gewichtsquellen(
  */
 export function verteilePosten(
   posten: Posten,
-  schluessel: Schluesseltyp,
+  schluessel: Schluesseltyp | null,
   betragCent: number,
   einheiten: readonly Einheit[],
   quellen: Record<Schluesseltyp, Gewichtsquelle>,
+  festeEurobetraege?: ReadonlyMap<number, number | null>,
 ): Verteilungsposten {
-  const gewichte = einheiten.map(quellen[schluessel])
-  const verteilt = verteile(betragCent, gewichte)
+  const gewichte = schluessel === null ? einheiten.map(() => 0) : einheiten.map(quellen[schluessel])
+  const verteilt =
+    schluessel === null
+      ? null
+      : schluessel === 'festeEurobetraege'
+        ? einheiten.map((einheit) => festeEurobetraege?.get(einheit.id) ?? null)
+        : verteile(betragCent, gewichte)
+  const anteile = einheiten.map((einheit, stelle) => {
+    const betrag = verteilt?.[stelle] ?? null
+    return {
+      einheitId: einheit.id,
+      gewicht:
+        schluessel === null || schluessel === 'festeEurobetraege'
+          ? null
+          : (gewichte[stelle] ?? 0),
+      betragCent: betrag ?? 0,
+      betragErfasst: betrag !== null,
+    }
+  })
+  const zugeordnetCent = anteile.reduce(
+    (summe, anteil) => summe + (anteil.betragErfasst ? anteil.betragCent : 0),
+    0,
+  )
 
   return {
     ...posten,
     schluessel,
     betragCent,
-    anteile: einheiten.map((einheit, stelle) => ({
-      einheitId: einheit.id,
-      gewicht: gewichte[stelle] ?? 0,
-      betragCent: verteilt?.[stelle] ?? 0,
-    })),
-    verteilbar: verteilt !== null,
+    anteile,
+    zugeordnetCent,
+    offenCent: betragCent - zugeordnetCent,
+    verteilbar:
+      verteilt !== null &&
+      (schluessel !== 'festeEurobetraege' || anteile.every((anteil) => anteil.betragErfasst)),
   }
 }
 
@@ -102,6 +130,7 @@ export function postenJeKostenart(
 ): readonly Verteilungsposten[] {
   const schluessel = gespeicherteSchluessel(datenbank, jahr)
   const anteile = gespeicherteAnteile(datenbank, jahr)
+  const eurobetraege = gespeicherteEurobetraege(datenbank, jahr)
   const nachEinheit = new Map(
     personenzahlen(datenbank, jahr).map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
   )
@@ -109,10 +138,11 @@ export function postenJeKostenart(
   return kostenartenliste(datenbank).map((kostenart) =>
     verteilePosten(
       { kostenart, bezeichnung: kostenart.bezeichnung },
-      schluessel.get(kostenart.id) ?? schluesselVorbelegung,
+      schluessel.get(kostenart.id) ?? null,
       betragJeKostenart(kostenart),
       einheiten,
       gewichtsquellen(nachEinheit, anteile.get(kostenart.id)),
+      eurobetraege.get(kostenart.id),
     ),
   )
 }

@@ -64,7 +64,8 @@ export function pruefeOffen(datenbank: DatabaseSync, jahr: number, was: string):
 
 /**
  * Dasselbe für einen Vorgang, dessen Periode an seinem Datum hängt — eine
- * Buchung, eine Umbuchung, ein Vorschuss.
+ * Umbuchung oder ein Vorschuss. Kostenbuchungen prüfen stattdessen ihr
+ * ausdrückliches Zuordnungsjahr.
  *
  * Beim Ändern ist das zweimal zu fragen: für den Tag, an dem der Vorgang steht,
  * und für den, an den er soll. Sonst ließe sich eine Buchung aus einer

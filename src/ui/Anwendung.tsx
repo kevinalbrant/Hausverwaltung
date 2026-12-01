@@ -16,7 +16,7 @@ const seiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
-  buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
+  buchungen: { beschriftung: 'Rechnungen', inhalt: BuchungenSeite },
   verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
   wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },

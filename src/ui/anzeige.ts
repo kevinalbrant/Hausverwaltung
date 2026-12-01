@@ -15,6 +15,7 @@ export {
   alsQuadratmeter,
   alsRueckstand,
   alsTag,
+  alsSchluesselwort,
   alsZeitanteil,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,

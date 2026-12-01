@@ -134,7 +134,7 @@ export function VorschussFormular(eigenschaften: {
 
           {bankkonten.length === 0 && (
             <p className="abweichung" role="status">
-              Ohne Bankkonto lässt sich kein Vorschuss erfassen. Legen Sie im Bereich Buchungen zuerst
+              Ohne Bankkonto lässt sich kein Vorschuss erfassen. Legen Sie im Bereich Rechnungen zuerst
               eines an.
             </p>
           )}

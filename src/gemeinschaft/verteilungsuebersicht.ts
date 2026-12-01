@@ -11,6 +11,7 @@ import {
 import { einheitenDerPeriode } from './einheiten.ts'
 import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
 import { personenzahlen } from './umlageschluessel.ts'
+import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
 import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
@@ -33,7 +34,17 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   const einheiten = einheitenDerPeriode(datenbank, gezeigt)
 
   if (gezeigt === null) {
-    return { jahr: null, jahre, einheiten, personenzahlen: [], posten: [], summeCent: 0, verteiltCent: 0, abgeschlossen: false }
+    return {
+      jahr: null,
+      jahre,
+      einheiten,
+      personenzahlen: [],
+      posten: [],
+      summeCent: 0,
+      verteiltCent: 0,
+      vollstaendigkeit: { vollstaendig: true, gruende: [] },
+      abgeschlossen: false,
+    }
   }
   pruefeAngelegt(datenbank, gezeigt)
 
@@ -61,10 +72,8 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
     personenzahlen: erfasstePersonenzahlen,
     posten,
     summeCent: posten.reduce((bisher, eintrag) => bisher + eintrag.betragCent, 0),
-    verteiltCent: posten.reduce(
-      (bisher, eintrag) => bisher + eintrag.anteile.reduce((s, anteil) => s + anteil.betragCent, 0),
-      0,
-    ),
+    verteiltCent: posten.reduce((bisher, eintrag) => bisher + eintrag.zugeordnetCent, 0),
+    vollstaendigkeit: bestimmeVollstaendigkeit(posten, einheiten),
     abgeschlossen: geltendeFassung(datenbank, gezeigt) !== null,
   }
 }

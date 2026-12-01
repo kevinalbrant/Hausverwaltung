@@ -75,12 +75,22 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
     anfangsbestandHerkunft: 'kontoauszug',
     endbestandCent: 125000,
   })
-  anwendung.buchungErfassen({
+  const buchung = anwendung.buchungErfassen({
+    jahr: 2025,
     datum: '2025-03-01',
     betragCent: -40000,
     bankkontoId,
     kostenartId,
     text: 'Versicherung',
+  })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungAendern(buchung, {
+    jahr: 2026,
+    datum: '2026-03-01',
+    betragCent: -40000,
+    bankkontoId,
+    kostenartId,
+    text: 'Versicherung, Jahr berichtigt',
   })
   anwendung.vorschussErfassen({
     datum: '2025-04-01',
@@ -90,7 +100,8 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
   })
 
   assert.equal(jahresbestande(anwendung, 2025)[0]?.endbestandCent, 125000)
-  assert.equal(anwendung.jahresabrechnung(2025).vermoegen?.bankkonten[0]?.standCent, 0)
+  assert.equal(jahresbestande(anwendung, 2026)[0]?.endbestandCent, null)
+  assert.equal(anwendung.jahresabrechnung(2025).vermoegen?.bankkonten[0]?.standCent, 40000)
   anwendung.schliessen()
 
   const wiedereroeffnet = gemeinschaftAnwendung(datei)
@@ -273,7 +284,9 @@ test('die öffentliche API liest und speichert alle Jahresbestände gemeinsam', 
     bezeichnung: 'Girokonto',
     zweck: 'bewirtschaftung',
   })
+  const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Versicherung' })
   gemeinschaft.wirtschaftsperiodeAnlegen(2025)
+  gemeinschaft.wirtschaftsperiodeAnlegen(2026)
   const server = erzeugeServer(gemeinschaft, vermietung, 'src/ui', {
     pdfDrucken: async () => Buffer.alloc(0),
   })
@@ -310,5 +323,42 @@ test('die öffentliche API liest und speichert alle Jahresbestände gemeinsam', 
   }
   assert.equal(gespeichert.status, 200)
   assert.equal(gespeichertInhalt.abrechnung.jahreskontostaende?.[0]?.endbestandCent, -1234)
+
+  const erfasst = await rufeApi('POST', '/api/buchungen', {
+    jahr: 2025,
+    betragCent: -20000,
+    bankkontoId,
+    kostenartId,
+  })
+  assert.equal(erfasst.status, 200)
+
+  const rechnungen2025 = await rufeApi('GET', '/api/buchungen?jahr=2025')
+  const rechnungen2025Inhalt = JSON.parse(rechnungen2025.text) as {
+    uebersicht: {
+      buchungen: readonly { jahr: number; datum: string | null; text: string }[]
+      summeCent: number
+      bankkonten: readonly { standCent: number }[]
+    }
+  }
+  assert.equal(rechnungen2025.status, 200)
+  assert.deepEqual(
+    rechnungen2025Inhalt.uebersicht.buchungen.map(({ jahr, datum, text }) => [jahr, datum, text]),
+    [[2025, null, '']],
+  )
+  assert.equal(rechnungen2025Inhalt.uebersicht.summeCent, -20000)
+  assert.equal(rechnungen2025Inhalt.uebersicht.bankkonten[0]?.standCent, 0)
+  const kontostandNachRechnung = await rufeApi('GET', '/api/jahresabrechnung?jahr=2025')
+  const kontostandInhalt = JSON.parse(kontostandNachRechnung.text) as {
+    abrechnung: { jahreskontostaende: readonly { endbestandCent: number | null }[] | null }
+  }
+  assert.equal(kontostandInhalt.abrechnung.jahreskontostaende?.[0]?.endbestandCent, -1234)
+
+  const rechnungen2026 = await rufeApi('GET', '/api/buchungen?jahr=2026')
+  const rechnungen2026Inhalt = JSON.parse(rechnungen2026.text) as {
+    uebersicht: { buchungen: readonly unknown[]; summeCent: number }
+  }
+  assert.equal(rechnungen2026.status, 200)
+  assert.deepEqual(rechnungen2026Inhalt.uebersicht.buchungen, [])
+  assert.equal(rechnungen2026Inhalt.uebersicht.summeCent, 0)
 })
 

@@ -181,9 +181,11 @@ test('bei einem Mieterwechsel wird der Einheitsbetrag tagesanteilig aufgeteilt',
 test('die Summe der Anteile geht auch dann exakt auf, wenn sie sich nicht glatt teilt', () => {
   const aufbau = bestand()
   const { gemeinschaft, vermietung, einheitId, bankkontoId } = aufbau
-  // Ohne eigenen Umlageschlüssel gilt der Miteigentumsanteil.
+  // Der Schlüssel wird bewusst als Miteigentumsanteil gewählt.
   const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
+  gemeinschaft.umlageschluesselFestlegen(2026, kostenartId, { typ: 'miteigentumsanteil' })
   gemeinschaft.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-15',
     betragCent: -800000,
     bankkontoId,
@@ -266,6 +268,7 @@ test('im Schaltjahr wird auf 366 Tage geteilt', () => {
   const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
   gemeinschaft.umlageschluesselFestlegen(2028, kostenartId, { typ: 'einheitenzahl' })
   gemeinschaft.buchungErfassen({
+    jahr: 2028,
     datum: '2028-06-15',
     betragCent: -732000,
     bankkontoId,
@@ -547,6 +550,7 @@ function buchenUndAbschliessen(
     const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung })
     gemeinschaft.umlageschluesselFestlegen(jahr, kostenartId, { typ: 'einheitenzahl' })
     gemeinschaft.buchungErfassen({
+      jahr,
       datum: `${jahr}-06-15`,
       betragCent: -730000,
       bankkontoId,

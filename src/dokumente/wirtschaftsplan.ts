@@ -1,4 +1,4 @@
-import { alsEuro, schluesselwort, summe, unverteiltWeilOhneGewicht } from '../darstellung/format.ts'
+import { alsEuro, alsSchluesselwort, summe, unverteiltWeilOhneGewicht } from '../darstellung/format.ts'
 import {
   Eingabefehler,
   type GemeinschaftStammdaten,
@@ -6,6 +6,7 @@ import {
   type Verteilungsposten,
   type Wirtschaftsplan,
 } from '../gemeinschaft/begriffe.ts'
+import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
   alsAbsender,
   blatt,
@@ -38,6 +39,11 @@ export function wirtschaftsplan(
   if (plan.jahr === null) {
     throw new Eingabefehler(
       'Noch keine Wirtschaftsperiode angelegt — es gibt nichts, wofür sich planen ließe.',
+    )
+  }
+  if (!plan.vollstaendigkeit.vollstaendig) {
+    throw new Eingabefehler(
+      `Wirtschaftsplan ${plan.jahr} nicht vollständig: ${vollstaendigkeitsmeldung(plan.vollstaendigkeit)}`,
     )
   }
 
@@ -89,7 +95,7 @@ function geplanteKosten(plan: Wirtschaftsplan, jahr: number): string {
     zeilen: plan.posten.map((posten) => [
       { wert: posten.bezeichnung },
       {
-        wert: schluesselwort[posten.schluessel],
+        wert: alsSchluesselwort(posten.schluessel),
         nebenbei:
           posten.verteilbar || posten.betragCent === 0
             ? undefined

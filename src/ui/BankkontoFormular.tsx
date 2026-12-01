@@ -14,13 +14,13 @@ export const zwecke: ReadonlyArray<{
   {
     wert: 'bewirtschaftung',
     beschriftung: 'Bewirtschaftung',
-    folge: 'Buchungen auf diesem Konto gehen im Regelfall in die Verteilung auf die Einheiten ein.',
+    folge: 'Rechnungen auf diesem Konto gehen im Regelfall in die Verteilung auf die Einheiten ein.',
   },
   {
     wert: 'erhaltungsruecklage',
     beschriftung: 'Erhaltungsrücklage',
     folge:
-      'Buchungen auf diesem Konto gehen im Regelfall nicht in die Verteilung ein — was aus der Rücklage bezahlt wird, ist bereits aufgebracht.',
+      'Rechnungen auf diesem Konto gehen im Regelfall nicht in die Verteilung ein — was aus der Rücklage bezahlt wird, ist bereits aufgebracht.',
   },
 ]
 
@@ -37,8 +37,8 @@ export function zweckwort(zweck: Bankkontozweck): string {
  * Legt ein Bankkonto an oder ändert es.
  *
  * Der Zweck steht mit seiner Folge da, weil er nicht nur benennt, sondern wirkt:
- * er belegt die Umlagerelevanz jeder neuen Buchung vor. Für bereits erfasste
- * Buchungen ändert ein Wechsel nichts — auch das sagt das Formular, damit
+ * er belegt die Umlagerelevanz jeder neuen Rechnung vor. Für bereits erfasste
+ * Rechnungen ändert ein Wechsel nichts — auch das sagt das Formular, damit
  * niemand ihn für eine Korrektur hält.
  */
 export function BankkontoFormular(eigenschaften: {
@@ -90,7 +90,7 @@ export function BankkontoFormular(eigenschaften: {
 
           {bankkonto !== null && (
             <p className="nebenbei">
-              Ein anderer Zweck wirkt auf künftige Buchungen. Bereits erfasste behalten ihr
+              Ein anderer Zweck wirkt auf künftige Rechnungen. Bereits erfasste behalten ihr
               Umlage-Merkmal.
             </p>
           )}

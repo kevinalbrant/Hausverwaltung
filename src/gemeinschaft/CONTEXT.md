@@ -59,7 +59,7 @@ Der Anfangs- und Endbestand eines Bankkontos in einer Wirtschaftsperiode, direkt
 _Vermeiden_: Kontostand (mehrdeutig — kann auch die berechnete Summe der Geldbewegungen meinen)
 
 **Buchung**:
-Ein einzelner Zu- oder Abfluss auf einem Bankkonto, mit Datum, Betrag und Kostenart. Trägt ein Merkmal, ob sie in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
+Ein einzelner Kostenposten mit Zuordnungsjahr, Betrag, Kostenart und Bankkonto. Ein bekannter Zahlungstag und eine freie Beschreibung sind optional. Das Zuordnungsjahr bestimmt, in welche Jahresabrechnung der Posten eingeht; der Zahlungstag ändert diese Zuordnung nicht. Trägt ein Merkmal, ob der Betrag in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
 _Vermeiden_: Transaktion, Posten, Beleg
 
 **Umbuchung**:
@@ -107,11 +107,11 @@ Die Liste der Kostenarten, die das Programm zur Auswahl stellt, mit der Vorbeleg
 _Vermeiden_: Kostenartenstamm, Vorlage, Standardkostenarten
 
 **Umlageschlüssel**:
-Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Ohne eigene Festlegung gilt der Miteigentumsanteil — eine fehlende Festlegung ist keine Lücke, sondern der Regelfall.
+Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Eine neue Verteilung braucht eine bewusste Auswahl; ohne sie bleibt sie unvollständig. Alte Bestände ohne eigene Festlegung behalten durch die Migration ihre frühere Miteigentumsanteil-Vorbelegung. Feste Eurobeträge werden je Einheit direkt übernommen; feste Anteile bleiben alte proportionale Gewichte.
 _Vermeiden_: Verteilerschlüssel, Verteilung, Quote
 
 **Gewicht**:
-Die Zahl, mit der eine Einheit an einer Verteilung teilnimmt — je nach Umlageschlüssel ihr Miteigentumsanteil, ihre Wohnfläche, eine Eins, ihre Personenzahl oder ein fester Anteil. Ist die Summe aller Gewichte null, wird nicht verteilt; der Betrag bleibt sichtbar unverteilt stehen, statt aus der Aufstellung zu verschwinden.
+Die Zahl, mit der eine Einheit an einer proportionalen Verteilung teilnimmt — je nach Umlageschlüssel ihr Miteigentumsanteil, ihre Wohnfläche, eine Eins, ihre Personenzahl oder ein alter fester Anteil. Feste Eurobeträge sind keine Gewichte: sie werden nicht proportional umgerechnet. Ist die Summe aller Gewichte null, wird nicht verteilt; der Betrag bleibt sichtbar unverteilt stehen, statt aus der Aufstellung zu verschwinden.
 _Vermeiden_: Faktor, Quote, Anteil (das ist das Ergebnis, nicht der Maßstab)
 
 **Personenzahl**:
@@ -123,6 +123,10 @@ _Vermeiden_: Bewohnerzahl, Kopfzahl, Belegung
 **Wirtschaftsperiode**:
 Der Zeitraum, über den abgerechnet wird — das Kalenderjahr. Kann abgeschlossen und mit begründendem Kommentar wieder geöffnet werden.
 _Vermeiden_: Geschäftsjahr, Abrechnungsjahr, Periode
+
+**Zuordnungsjahr**:
+Das Jahr, zu dem eine Rechnung fachlich gehört. Es wird ausdrücklich erfasst und darf vom Jahr des bekannten Zahlungstags abweichen. Ein Jahreswert in der Beschreibung ändert es nicht.
+_Vermeiden_: Rechnungsdatum (das ist ein Tag, der nicht immer bekannt ist), Zahlungsjahr
 
 **Wirtschaftsplan**:
 Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst wird allein die **geplante Kostenart**; der Vorschuss folgt daraus nach denselben Umlageschlüsseln, die auch die Abrechnung derselben Periode verwendet — nur so bleiben Planung und Abrechnung vergleichbar. Er wird deshalb nicht mitgeschrieben: eine gespeicherte Zahl liefe mit der ersten Schlüsseländerung von der Abrechnung fort. Kein Teil einer **Fassung** — die friert die Zahlen der Abrechnung ein, nicht die Vorausschau, gegen die abgerechnet wurde. Mit dem Abschluss der Periode wird er trotzdem unveränderlich, wie alles andere, was diese Periode betrifft: die Rückstandsanzeige eines abgerechneten Jahres soll sich nicht nachträglich verschieben lassen.
@@ -139,7 +143,7 @@ Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt au
 _Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:
-Die Gegenüberstellung der tatsächlichen Einnahmen und Ausgaben einer Wirtschaftsperiode und deren Verteilung auf die Einheiten. Reine Ist-Rechnung nach Zufluss und Abfluss — keine periodengerechte Abgrenzung.
+Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Die tatsächlichen Kontoauszugswerte werden unabhängig erfasst.
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:
@@ -151,7 +155,7 @@ Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zu
 _Vermeiden_: Position, Zeile, Kostenblock
 
 **Nachweis**:
-Woraus der Betrag eines **Postens** entstanden ist und wonach er verteilt wurde: die einzelnen Buchungen mit Datum, Text und Bankkonto — bei der Zuführung zur Erhaltungsrücklage die Umbuchungen —, dazu das **Gewicht** je Einheit im Umlageschlüssel dieses Postens. Die Summe der aufgeführten Bewegungen ist der Betrag des Postens, weil beide aus derselben Auswahl stammen und nicht aus zwei Abfragen, die dasselbe meinen sollen. Was nicht in den Betrag eingegangen ist, steht auch nicht darin, sonst ginge die Zahl nicht auf.
+Woraus der Betrag eines **Postens** entstanden ist und wonach er verteilt wurde: die einzelnen Buchungen mit ihrem bekannten Zahlungstag, ihrer optionalen Beschreibung und dem Bankkonto — ohne Beschreibung erscheinen Kostenart und Zuordnungsjahr —, bei der Zuführung zur Erhaltungsrücklage die Umbuchungen, dazu das **Gewicht** je Einheit im Umlageschlüssel dieses Postens. Die Summe der aufgeführten Buchungen ist der Betrag des Postens, weil beide aus derselben Auswahl nach Zuordnungsjahr stammen und nicht aus zwei Abfragen, die dasselbe meinen sollen. Was nicht in den Betrag eingegangen ist, steht auch nicht darin, sonst ginge die Zahl nicht auf.
 
 Er wird mit der **Fassung** eingefroren und nicht bei jeder Rückfrage neu gesammelt (ADR-0009): eine wieder geöffnete und erneut abgeschlossene Periode hat andere Buchungen, und eine ältere Fassung, die mit ihnen erklärt würde, erklärte nicht ihre eigenen Zahlen. Eine Fassung aus der Zeit vor den Nachweisen hat keinen — sie bleibt lesbar, und dass der Weg zu ihren Buchungen fehlt, wird gesagt statt behauptet.
 _Vermeiden_: Beleg (das ist das Papier draußen), Herkunft, Drill-down, Protokoll

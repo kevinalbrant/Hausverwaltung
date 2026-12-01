@@ -69,6 +69,7 @@ function buchenUndAbschliessen(aufbau: Bestand): void {
   const gartenpflege = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
   gemeinschaft.umlageschluesselFestlegen(2026, gartenpflege, { typ: 'einheitenzahl' })
   gemeinschaft.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -730000,
     bankkontoId,

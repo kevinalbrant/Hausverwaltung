@@ -80,6 +80,7 @@ export {
   type KostenartEingabe,
   type Kostenartenuebersicht,
   type Einheitsgewicht,
+  type FesterEurobetrag,
   type Nachweisbewegung,
   type Oeffnung,
   type Personenzahl,
@@ -96,6 +97,8 @@ export {
   type Verteilungsanteil,
   type Verteilungsposten,
   type Verteilungsuebersicht,
+  type Vollstaendigkeit,
+  type Vollstaendigkeitsgrund,
   type Vorschuss,
   type VorschussEingabe,
   type Vorschussuebersicht,
@@ -136,7 +139,7 @@ export type GemeinschaftAnwendung = {
   einheitAendern(id: number, eingabe: EinheitEingabe): void
   /**
    * Löscht eine Einheit, solange keine Buchung, kein Vorschuss, keine
-   * Personenzahl, kein fester Anteil, kein Mietverhältnis und kein
+   * Personenzahl, kein fester Anteil oder Eurobetrag, kein Mietverhältnis und kein
    * Heizkostenbetrag auf sie verweist — sonst ein `Eingabefehler`. Ihre
    * Eigentumszuordnungen gehen mit ihr und zählen nicht als Verweis (ADR-0014).
    */
@@ -193,16 +196,17 @@ export type GemeinschaftAnwendung = {
   bankkontoAendern(id: number, eingabe: BankkontoEingabe): void
 
   /**
-   * Erfasst eine Buchung und gibt deren Kennung zurück. Fehlt die Angabe zur
-   * Umlagerelevanz, belegt der Zweck des Bankkontos sie vor.
+   * Erfasst eine Rechnung mit ihrem Zuordnungsjahr und gibt deren Kennung
+   * zurück. Der Zahlungstag und die Beschreibung dürfen fehlen. Fehlt die
+   * Angabe zur Umlagerelevanz, belegt der Zweck des Bankkontos sie vor.
    */
   buchungErfassen(eingabe: BuchungEingabe): number
   buchungAendern(id: number, eingabe: BuchungEingabe): void
   buchungLoeschen(id: number): void
   /**
-   * Die Buchungen des Filters, dazu die Bankkonten mit ihrem Stand, die
+   * Die Rechnungen des Filters, dazu die Bankkonten mit ihrem Stand, die
    * Kostenarten, die Umbuchungen desselben Ausschnitts und die Summe der
-   * Buchungen. Ohne Filter: alle.
+   * Rechnungen. Ohne Filter: alle.
    */
   buchungsuebersicht(filter?: Buchungsfilter): Buchungsuebersicht
 
@@ -276,7 +280,8 @@ export type GemeinschaftAnwendung = {
 
   /**
    * Die Jahresabrechnung einer Periode: Gesamtaufstellung, Einzelabrechnung je
-   * Einheit und Vermögensübersicht.
+   * Einheit und Vermögensübersicht. Kostenbuchungen zählen nach ihrem
+   * ausdrücklichen Zuordnungsjahr, nicht nach einem bekannten Zahlungstag.
    *
    * Solange die Periode offen ist, bei jedem Aufruf neu gerechnet; ist sie
    * abgeschlossen, gelesen — dann liefert sie die Zahlen der geltenden Fassung,

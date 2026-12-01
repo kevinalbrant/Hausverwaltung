@@ -10,31 +10,40 @@ import type { Kostenart } from './kostenarten-begriffe.ts'
 /**
  * Wonach die Kosten einer Kostenart auf die Einheiten verteilt werden.
  *
- * Die ersten vier Schlüssel rechnen aus einer Eigenschaft der Einheit; `festeAnteile`
- * ist der Ausweg für Fälle, für die es keine berechenbare Regel gibt.
+ * Die berechneten Schlüssel nutzen eine Eigenschaft der Einheit. Feste
+ * Eurobeträge werden unverändert übernommen; `festeAnteile` bleibt der alte,
+ * proportionale Schlüssel für bestehende Daten.
  */
 export type Schluesseltyp =
   | 'miteigentumsanteil'
   | 'wohnflaeche'
   | 'einheitenzahl'
   | 'personenzahl'
+  | 'festeEurobetraege'
   | 'festeAnteile'
 
-/** Der Schlüssel, der gilt, solange die verwaltende Person nichts anderes sagt. */
+/** Die frühere MEA-Vorbelegung, nur noch für migrierte Bestandsdaten. */
 export const schluesselVorbelegung: Schluesseltyp = 'miteigentumsanteil'
 
 export const schluesseltypen: readonly Schluesseltyp[] = [
-  'miteigentumsanteil',
   'wohnflaeche',
   'einheitenzahl',
   'personenzahl',
+  'festeEurobetraege',
   'festeAnteile',
+  'miteigentumsanteil',
 ]
 
 /** Das Gewicht, mit dem eine Einheit an einer Verteilung teilnimmt. */
 export type Einheitsgewicht = {
   readonly einheitId: number
   readonly gewicht: number
+}
+
+/** Ein fester Betrag, oder ein ausdrücklich noch offener Betrag, je Einheit. */
+export type FesterEurobetrag = {
+  readonly einheitId: number
+  readonly betragCent: number | null
 }
 
 export type UmlageschluesselEingabe = {
@@ -47,6 +56,13 @@ export type UmlageschluesselEingabe = {
    * mühsam eingetragenen Anteile nicht verwirft.
    */
   readonly festeAnteile?: readonly Einheitsgewicht[]
+  /**
+   * Nur bei `festeEurobetraege`: der vorzeichenbehaftete Betrag je Einheit.
+   * `null` oder eine nicht genannte Einheit bedeutet eine offene Angabe; null
+   * Cent ist dagegen ein ausdrücklich erfasster Betrag. Die Werte werden nie
+   * an die Gesamtkosten angepasst.
+   */
+  readonly festeEurobetraege?: readonly FesterEurobetrag[]
 }
 
 /** Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. */
@@ -58,8 +74,32 @@ export type Personenzahl = {
 /** Was auf eine Einheit entfällt, und das Gewicht, aus dem es folgt. */
 export type Verteilungsanteil = {
   readonly einheitId: number
-  readonly gewicht: number
+  /** null bei festen Eurobeträgen und einem noch nicht gewählten Schlüssel. */
+  readonly gewicht: number | null
+  /** Beträge bleiben numerisch; `betragErfasst` kennzeichnet eine leere Angabe. */
   readonly betragCent: number
+  /** Unterscheidet ausdrücklich erfasste null Cent von einem fehlenden Betrag. */
+  readonly betragErfasst: boolean
+}
+
+export type Vollstaendigkeitsgrund = {
+  readonly code:
+    | 'schluessel-fehlt'
+    | 'feste-eurobetraege-fehlen'
+    | 'vorzeichen-falsch'
+    | 'verteilungsdifferenz'
+    | 'keine-verteilungsgrundlage'
+  readonly bezeichnung: string
+  readonly fehlendeEinheiten?: readonly string[]
+  readonly betragCent?: number
+  readonly zugeordnetCent?: number
+  readonly offenCent?: number
+}
+
+/** Gemeinsamer Vollständigkeitsstatus für Verteilung, Abrechnung und Plan. */
+export type Vollstaendigkeit = {
+  readonly vollstaendig: boolean
+  readonly gruende: readonly Vollstaendigkeitsgrund[]
 }
 
 /**
@@ -102,7 +142,8 @@ export const zufuehrungErhaltungsruecklage = 'Zuführung zur Erhaltungsrücklage
  * `Verteilungsposten`.
  */
 export type Gesamtposten = Posten & {
-  readonly schluessel: Schluesseltyp
+  /** `null` heißt: Für eine neue Verteilung wurde noch kein Schlüssel gewählt. */
+  readonly schluessel: Schluesseltyp | null
   /**
    * Was verteilt wird: bei einer Kostenart die Summe der umlagerelevanten
    * Buchungen des Jahres auf sie, bei der Zuführung zur Erhaltungsrücklage das,
@@ -122,6 +163,10 @@ export type Gesamtposten = Posten & {
 export type Verteilungsposten = Gesamtposten & {
   /** Je Einheit ein Anteil, in der Reihenfolge der Einheiten. */
   readonly anteile: readonly Verteilungsanteil[]
+  /** Summe der erfassten oder berechneten Beträge, ohne fehlende Angaben. */
+  readonly zugeordnetCent: number
+  /** Vorzeichenbehaftete Differenz zwischen Gesamtbetrag und Zuordnung. */
+  readonly offenCent: number
 }
 
 export type Verteilungsuebersicht = {
@@ -142,6 +187,8 @@ export type Verteilungsuebersicht = {
   readonly summeCent: number
   /** Was davon auf die Einheiten verteilt wurde; weicht es von `summeCent` ab, bleibt ein Posten unverteilt. */
   readonly verteiltCent: number
+  /** Gründe, die Abschluss oder Plan-PDF verhindern. */
+  readonly vollstaendigkeit: Vollstaendigkeit
   /**
    * Ob die Periode abgeschlossen ist. Ihre Gewichte — Umlageschlüssel,
    * Personenzahlen, feste Anteile — sind dann mit der Fassung eingefroren.

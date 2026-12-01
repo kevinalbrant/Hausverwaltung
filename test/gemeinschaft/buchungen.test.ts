@@ -33,11 +33,46 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
 /** Eine Buchung, von der ein Test nur einzelne Angaben wirklich meint. */
 const beispielbuchung = (
   ergaenzung: Partial<BuchungEingabe> & Pick<BuchungEingabe, 'bankkontoId' | 'kostenartId'>,
-): BuchungEingabe => ({
-  datum: '2026-03-14',
-  betragCent: -12500,
-  text: 'Rechnung',
-  ...ergaenzung,
+): BuchungEingabe => {
+  const datum = ergaenzung.datum ?? '2026-03-14'
+  return {
+    jahr: Number(datum.slice(0, 4)),
+    datum,
+    betragCent: -12500,
+    text: 'Rechnung',
+    ...ergaenzung,
+  }
+}
+
+test('eine Rechnung zählt zum Zuordnungsjahr, auch ohne Zahlungstag und Beschreibung', () => {
+  const anwendung = frischeAnwendung()
+  const { bewirtschaftung, hausreinigung } = aufbau(anwendung)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+
+  anwendung.buchungErfassen({
+    jahr: 2025,
+    datum: '2026-02-14',
+    betragCent: -12500,
+    bankkontoId: bewirtschaftung,
+    kostenartId: hausreinigung,
+    text: 'Im Text steht 2026',
+  })
+  anwendung.buchungErfassen({
+    jahr: 2025,
+    betragCent: -2500,
+    bankkontoId: bewirtschaftung,
+    kostenartId: hausreinigung,
+  })
+
+  const rechnungen2025 = anwendung.buchungsuebersicht({ jahr: 2025 })
+  assert.equal(rechnungen2025.summeCent, -15000)
+  assert.equal(rechnungen2025.bankkonten[0]?.standCent, -12500)
+  assert.deepEqual(rechnungen2025.buchungen.map(({ jahr, datum, text }) => [jahr, datum, text]), [
+    [2025, '2026-02-14', 'Im Text steht 2026'],
+    [2025, null, ''],
+  ])
+  assert.equal(anwendung.buchungsuebersicht({ jahr: 2026 }).summeCent, 0)
 })
 
 test('Bankkonten sind mit Bezeichnung und Zweck anlegbar; mehrere sind möglich', () => {
@@ -74,6 +109,7 @@ test('eine Buchung ist mit allen Angaben erfassbar und erscheint in der Übersic
   const { bewirtschaftung, hausreinigung } = aufbau(anwendung)
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-14',
     betragCent: -12500,
     bankkontoId: bewirtschaftung,
@@ -82,6 +118,7 @@ test('eine Buchung ist mit allen Angaben erfassbar und erscheint in der Übersic
   })
 
   const [buchung] = anwendung.buchungsuebersicht().buchungen
+  assert.equal(buchung?.jahr, 2026)
   assert.equal(buchung?.datum, '2026-03-14')
   assert.equal(buchung?.betragCent, -12500)
   assert.equal(buchung?.text, 'Treppenhausreinigung Februar')
@@ -170,6 +207,7 @@ test('das Ändern einer Buchung ohne Angabe des Merkmals lässt es stehen', () =
   // „umlagerelevant" zurückfallen — die Entscheidung der verwaltenden Person
   // darf ihr niemand stillschweigend abnehmen.
   anwendung.buchungAendern(buchung, {
+    jahr: 2026,
     datum: '2026-03-14',
     betragCent: -12500,
     bankkontoId: bewirtschaftung,
@@ -193,6 +231,7 @@ test('eine Buchung ist korrigierbar und löschbar', () => {
   )
 
   anwendung.buchungAendern(vertippt, {
+    jahr: 2026,
     datum: '2026-04-01',
     betragCent: -12500,
     bankkontoId: ruecklage,
@@ -295,6 +334,9 @@ test('Beträge und Daten, die keine sind, werden abgewiesen', () => {
     beispielbuchung({ ...gemeinsam, betragCent: '12500' as never }),
     beispielbuchung({ ...gemeinsam, datum: '14.03.2026' }),
     beispielbuchung({ ...gemeinsam, datum: '2026-02-30' }),
+    beispielbuchung({ ...gemeinsam, jahr: 1800 }),
+    beispielbuchung({ ...gemeinsam, jahr: 2026.5 }),
+    beispielbuchung({ ...gemeinsam, jahr: undefined as never }),
     beispielbuchung({ ...gemeinsam, bankkontoId: 999 }),
     beispielbuchung({ ...gemeinsam, kostenartId: 999 }),
     // Fehlen darf das Merkmal — das heißt „nimm die Vorbelegung". Etwas
@@ -314,19 +356,15 @@ test('Beträge und Daten, die keine sind, werden abgewiesen', () => {
   assert.deepEqual(anwendung.buchungsuebersicht().buchungen, [])
 })
 
-test('ein leerer Text oder ein Betrag von 0,00 € wird beim Erfassen und Ändern abgewiesen', () => {
+test('eine Beschreibung darf fehlen, ein Betrag von 0,00 € aber nicht', () => {
   const anwendung = frischeAnwendung()
   const { bewirtschaftung, hausreinigung } = aufbau(anwendung)
   const gemeinsam = { bankkontoId: bewirtschaftung, kostenartId: hausreinigung }
 
-  assert.throws(
-    () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, text: '' })),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.throws(
-    () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, text: '   ' })),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  const id = anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, text: '' }))
+  const gespeichert = anwendung.buchungsuebersicht().buchungen.find((buchung) => buchung.id === id)
+  assert.equal(gespeichert?.text, '')
+
   assert.throws(
     () => anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, betragCent: 0 })),
     (fehler: unknown) => fehler instanceof Eingabefehler,
@@ -334,11 +372,8 @@ test('ein leerer Text oder ein Betrag von 0,00 € wird beim Erfassen und Änder
 
   // Ein negativer Betrag (ein Abfluss) bleibt zulässig — die Berichtigung
   // schränkt nur die Null ein.
-  const id = anwendung.buchungErfassen(beispielbuchung({ ...gemeinsam, betragCent: -500 }))
-
-  assert.throws(
-    () => anwendung.buchungAendern(id, beispielbuchung({ ...gemeinsam, text: '' })),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
+  assert.doesNotThrow(() =>
+    anwendung.buchungAendern(id, beispielbuchung({ ...gemeinsam, text: '', betragCent: -500 })),
   )
   assert.throws(
     () => anwendung.buchungAendern(id, beispielbuchung({ ...gemeinsam, betragCent: 0 })),
@@ -376,6 +411,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   assert.throws(
     () =>
       anwendung.buchungErfassen({
+        jahr: 2026,
         datum: tag,
         betragCent: -100,
         bankkontoId: konto,
@@ -409,6 +445,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   // Beim Ändern ebenso; ein anderer weit entfernter Tag bleibt erfassbar.
   anwendung.wirtschaftsperiodeAnlegen(2026)
   const id = anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -100,
     bankkontoId: konto,
@@ -418,6 +455,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   assert.throws(
     () =>
       anwendung.buchungAendern(id, {
+        jahr: 2026,
         datum: tag,
         betragCent: -100,
         bankkontoId: konto,
@@ -428,6 +466,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   )
   assert.doesNotThrow(() =>
     anwendung.buchungErfassen({
+      jahr: 2026,
       datum: '0001-01-02',
       betragCent: -100,
       bankkontoId: konto,

@@ -47,7 +47,9 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -100000,
     bankkontoId: giro,
@@ -84,6 +86,7 @@ test('eine offene Periode wird bei jedem Aufruf neu gerechnet', () => {
   assert.deepEqual(abrechnung.fassungen, [])
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-04-01',
     betragCent: -50000,
     bankkontoId: teile.giro,
@@ -121,6 +124,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   const teile = aufbau(anwendung)
 
   const buchung = anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -1000,
     bankkontoId: teile.giro,
@@ -148,6 +152,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   const buchungseingabe = {
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -2000,
     bankkontoId: teile.giro,
@@ -193,25 +198,35 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   assert.equal(anwendung.jahresabrechnung(2026).kostenCent, -106000)
 })
 
-test('ein Vorgang lässt sich weder aus einer abgeschlossenen Periode heraus- noch in sie hineindatieren', () => {
+test('eine Rechnung lässt sich nicht aus einer abgeschlossenen Periode heraus- oder hineinschieben', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2027)
 
   const spaeter = anwendung.buchungErfassen({
+    jahr: 2027,
     datum: '2027-03-01',
     betragCent: -1000,
     bankkontoId: teile.giro,
     kostenartId: teile.versicherung,
     text: 'Im Folgejahr',
   })
+  const faelligesJahr = anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2027-01-01',
+    betragCent: -1000,
+    bankkontoId: teile.giro,
+    kostenartId: teile.versicherung,
+    text: 'Zahlung im Folgejahr, Kosten 2026',
+  })
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  // Aus 2027 nach 2026 hinein: die Fassung hielte sonst einen Stand fest, den
-  // ihre Periode nicht mehr hat.
+  // Aus 2027 nach 2026 hinein: der Zahlungstag passt bereits zu 2026, aber die
+  // geschlossene Zielperiode darf nicht verändert werden.
   assert.throws(
     () =>
       anwendung.buchungAendern(spaeter, {
+        jahr: 2026,
         datum: '2026-03-01',
         betragCent: -1000,
         bankkontoId: teile.giro,
@@ -221,9 +236,25 @@ test('ein Vorgang lässt sich weder aus einer abgeschlossenen Periode heraus- no
     Eingabefehler,
   )
 
+  // Auch eine bereits dem abgeschlossenen Quelljahr zugeordnete Rechnung
+  // lässt sich nicht durch Verschieben in ein offenes Jahr daran vorbeibringen.
+  assert.throws(
+    () =>
+      anwendung.buchungAendern(faelligesJahr, {
+        jahr: 2027,
+        datum: '2027-01-01',
+        betragCent: -1000,
+        bankkontoId: teile.giro,
+        kostenartId: teile.versicherung,
+        text: 'Kosten 2027',
+      }),
+    Eingabefehler,
+  )
+
   // In der offenen Periode bleibt alles erlaubt.
   assert.doesNotThrow(() =>
     anwendung.buchungAendern(spaeter, {
+      jahr: 2027,
       datum: '2027-04-01',
       betragCent: -1000,
       bankkontoId: teile.giro,
@@ -241,6 +272,7 @@ test('eine offene Periode neben einer abgeschlossenen bleibt änderbar', () => {
 
   assert.doesNotThrow(() =>
     anwendung.buchungErfassen({
+      jahr: 2027,
       datum: '2027-03-01',
       betragCent: -1000,
       bankkontoId: teile.giro,
@@ -289,6 +321,7 @@ test('der erneute Abschluss erzeugt die nächste Fassung und lässt die vorherig
 
   anwendung.wirtschaftsperiodeOeffnen(2026, 'Hausreinigung fehlte.')
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-07-01',
     betragCent: -50000,
     bankkontoId: teile.giro,
@@ -385,6 +418,7 @@ test('Fassungen überdauern einen Neustart', () => {
   vorher.wirtschaftsperiodeAbschliessen(2026)
   vorher.wirtschaftsperiodeOeffnen(2026, 'Nachtrag nötig.')
   vorher.buchungErfassen({
+    jahr: 2026,
     datum: '2026-08-01',
     betragCent: -20000,
     bankkontoId: teile.giro,

@@ -4,7 +4,9 @@ import {
   Eingabefehler,
   pruefeForm,
   schluesseltypen,
+  type Einheitsgewicht,
   type Personenzahl,
+  type FesterEurobetrag,
   type Schluesseltyp,
   type UmlageschluesselEingabe,
 } from './begriffe.ts'
@@ -43,6 +45,10 @@ export function festlegen(
   pruefeOffen(datenbank, jahr, 'Umlageschlüssel')
   pruefeForm('Umlageschlüssel', [['kostenartId', kostenartId, 'ganzzahlAbNull']])
 
+  if (typeof eingabe !== 'object' || eingabe === null) {
+    throw new Eingabefehler('Umlageschlüssel: erwartet wird eine bewusste Schlüsselauswahl.')
+  }
+
   if (!schluesseltypen.includes(eingabe?.typ)) {
     throw new Eingabefehler(
       `Umlageschlüssel: unbekannter Schlüssel „${String(eingabe?.typ)}". Möglich sind ${schluesseltypen.join(', ')}.`,
@@ -63,11 +69,26 @@ export function festlegen(
         ['gewicht', anteil?.gewicht, 'ganzzahlAbNull'],
       ])
     }
+    pruefeKeineDoppeltenEinheiten(festeAnteile, 'Fester Anteil')
+  }
+
+  const festeEurobetraege = eingabe.festeEurobetraege
+  if (festeEurobetraege !== undefined) {
+    if (!Array.isArray(festeEurobetraege)) {
+      throw new Eingabefehler('Feste Eurobeträge: erwartet wird eine Liste je Einheit.')
+    }
+    for (const eintrag of festeEurobetraege) {
+      pruefeForm('Fester Eurobetrag', [['einheitId', eintrag?.einheitId, 'ganzzahlAbNull']])
+      if (eintrag?.betragCent !== null) {
+        pruefeForm('Fester Eurobetrag', [['betragCent', eintrag?.betragCent, 'ganzzahl']])
+      }
+    }
+    pruefeKeineDoppeltenEinheiten(festeEurobetraege, 'Fester Eurobetrag')
   }
 
   // Periode und Kostenart sind hier bereits geprüft; ein Verweis ins Leere kann
-  // deshalb nur noch die Einheit eines festen Anteils meinen.
-  schreibeInEinemZug(datenbank, 'Ein fester Anteil verweist auf eine Einheit, die es nicht gibt.', () => {
+  // deshalb nur noch eine Einheit in einer der beiden Eingabelisten meinen.
+  schreibeInEinemZug(datenbank, 'Ein fester Betrag oder Anteil verweist auf eine unbekannte Einheit.', () => {
     datenbank
       .prepare(
         `INSERT INTO umlageschluessel (jahr, kostenart_id, typ) VALUES (?, ?, ?)
@@ -75,21 +96,34 @@ export function festlegen(
       )
       .run(jahr, kostenartId, eingabe.typ)
 
-    // Was mitkommt, ersetzt die bisherigen Anteile vollständig; was nicht
-    // mitkommt, lässt sie stehen. Ein Wechsel des Typs und wieder zurück soll
-    // eine mühsam eingetragene Liste nicht verwerfen.
-    if (festeAnteile === undefined) return
+    // Jede mitgegebene Liste ersetzt nur ihre eigene Werteart vollständig;
+    // ein Wechsel des Schlüssels soll die zuvor eingetragenen Werte behalten.
+    if (festeAnteile !== undefined) {
+      datenbank
+        .prepare('DELETE FROM fester_anteil WHERE jahr = ? AND kostenart_id = ?')
+        .run(jahr, kostenartId)
+      for (const anteil of festeAnteile) {
+        datenbank
+          .prepare(
+            `INSERT INTO fester_anteil (jahr, kostenart_id, einheit_id, gewicht)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .run(jahr, kostenartId, anteil.einheitId, anteil.gewicht)
+      }
+    }
+
+    if (festeEurobetraege === undefined) return
 
     datenbank
-      .prepare('DELETE FROM fester_anteil WHERE jahr = ? AND kostenart_id = ?')
+      .prepare('DELETE FROM fester_eurobetrag WHERE jahr = ? AND kostenart_id = ?')
       .run(jahr, kostenartId)
-    for (const anteil of festeAnteile) {
+    for (const eintrag of festeEurobetraege) {
       datenbank
         .prepare(
-          `INSERT INTO fester_anteil (jahr, kostenart_id, einheit_id, gewicht)
+          `INSERT INTO fester_eurobetrag (jahr, kostenart_id, einheit_id, betrag_cent)
            VALUES (?, ?, ?, ?)`,
         )
-        .run(jahr, kostenartId, anteil.einheitId, anteil.gewicht)
+        .run(jahr, kostenartId, eintrag.einheitId, eintrag.betragCent)
     }
   })
 }
@@ -173,4 +207,39 @@ export function gespeicherteAnteile(
   }
 
   return nachKostenart
+}
+
+/** Die festen Eurobeträge einer Periode, je Kostenart und Einheit. */
+export function gespeicherteEurobetraege(
+  datenbank: DatabaseSync,
+  jahr: number,
+): ReadonlyMap<number, ReadonlyMap<number, number | null>> {
+  const nachKostenart = new Map<number, Map<number, number | null>>()
+
+  for (const zeile of datenbank
+    .prepare(
+      'SELECT kostenart_id, einheit_id, betrag_cent FROM fester_eurobetrag WHERE jahr = ?',
+    )
+    .all(jahr)) {
+    const kostenartId = Number(zeile['kostenart_id'])
+    const betraege = nachKostenart.get(kostenartId) ?? new Map<number, number | null>()
+    const betrag = zeile['betrag_cent']
+    betraege.set(Number(zeile['einheit_id']), betrag === null ? null : Number(betrag))
+    nachKostenart.set(kostenartId, betraege)
+  }
+
+  return nachKostenart
+}
+
+function pruefeKeineDoppeltenEinheiten(
+  eintraege: readonly (Einheitsgewicht | FesterEurobetrag)[],
+  was: string,
+): void {
+  const einheiten = new Set<number>()
+  for (const eintrag of eintraege) {
+    if (einheiten.has(eintrag.einheitId)) {
+      throw new Eingabefehler(`${was}: eine Einheit darf nur einmal vorkommen.`)
+    }
+    einheiten.add(eintrag.einheitId)
+  }
 }

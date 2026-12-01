@@ -52,6 +52,10 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
   anwendung.wirtschaftsperiodeAnlegen(2027)
+  for (const jahr of [2026, 2027]) {
+    anwendung.umlageschluesselFestlegen(jahr, versicherung, { typ: 'miteigentumsanteil' })
+    anwendung.umlageschluesselFestlegen(jahr, dachsanierung, { typ: 'miteigentumsanteil' })
+  }
 
   return { vera, hendrik, einheiten, giro, ruecklage, versicherung, dachsanierung }
 }
@@ -122,6 +126,7 @@ test('eine Umbuchung geht in keine Kostenart der Verteilung ein', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -100000,
     bankkontoId: teile.giro,
@@ -249,6 +254,7 @@ test('eine Entnahme aus der Rücklage erscheint nicht in der Kostenverteilung', 
   // Ohne eigene Angabe: der Zweck des Rücklagenkontos belegt „nicht
   // umlagerelevant" vor (Ticket 04).
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-08-01',
     betragCent: -250000,
     bankkontoId: teile.ruecklage,
@@ -269,6 +275,7 @@ test('die Vermögensübersicht weist die Erhaltungsrücklage gesondert und zugle
   const teile = aufbau(anwendung)
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-01-10',
     betragCent: 500000,
     bankkontoId: teile.giro,
@@ -283,6 +290,7 @@ test('die Vermögensübersicht weist die Erhaltungsrücklage gesondert und zugle
     text: 'Zuführung',
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-08-01',
     betragCent: -250000,
     bankkontoId: teile.ruecklage,
@@ -330,6 +338,7 @@ test('Zuführung im ersten Jahr, Entnahme im zweiten — bezahlt wird nur einmal
   })
   // Jahr 2: die Maßnahme wird daraus bezahlt.
   anwendung.buchungErfassen({
+    jahr: 2027,
     datum: '2027-05-04',
     betragCent: -250000,
     bankkontoId: teile.ruecklage,

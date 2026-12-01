@@ -13,9 +13,9 @@ import {
   alsGewicht,
   alsTag,
   alsZeitpunkt,
+  alsSchluesselwort,
   betragsklasse,
   postenschluessel,
-  schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,
 } from './anzeige.ts'
@@ -24,6 +24,7 @@ import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
 import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
@@ -158,21 +159,6 @@ export function JahresabrechnungSeite() {
             jahr={gezeigtesJahr}
             waehleFassung={setFassung}
             abschliessen={() => {
-              // Nur wenn etwas unverteilt bleibt, fragt der Abschluss: eine
-              // Rückfrage, die immer erscheint, wird weggeklickt. Weitere
-              // Auffälligkeiten werden dort angezeigt, wo sie entstehen.
-              const { kostenCent, verteiltCent } = abrechnung
-              const unverteilt = kostenCent - verteiltCent
-              if (
-                unverteilt !== 0 &&
-                !confirm(
-                  `Von den umlagerelevanten Kosten (${alsEuro(Math.abs(kostenCent))}) sind ` +
-                    `${alsEuro(Math.abs(unverteilt))} nicht auf die Einheiten verteilt. ` +
-                    'Trotzdem als Fassung festschreiben?',
-                )
-              ) {
-                return
-              }
               void geschuetzt(() => sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`))
             }}
             gesperrt={gesperrt}
@@ -344,6 +330,12 @@ function Fassungsstand(eigenschaften: {
         </p>
       )}
 
+      {!eigenschaften.abrechnung.vollstaendigkeit.vollstaendig && (
+        <p className="abweichung" role="status">
+          Abschluss gesperrt: {vollstaendigkeitsmeldung(eigenschaften.abrechnung.vollstaendigkeit)}
+        </p>
+      )}
+
       {veraltet ? (
         // Kein Abschluss und kein Öffnen, solange ein alter Stand vor einem
         // liegt: beides bezöge sich auf Zahlen, die hier gerade nicht stehen.
@@ -355,7 +347,7 @@ function Fassungsstand(eigenschaften: {
       ) : abgeschlossen ? (
         <>
           <p className="nebenbei">
-            Die Periode ist abgeschlossen: Buchungen, Vorschüsse und Umlageschlüssel sind nicht mehr
+            Die Periode ist abgeschlossen: Rechnungen, Vorschüsse und Umlageschlüssel sind nicht mehr
             veränderbar, und die Abrechnung wird nicht mehr gerechnet, sondern gelesen.
           </p>
           <div className="knopfreihe">
@@ -375,7 +367,9 @@ function Fassungsstand(eigenschaften: {
             <button
               type="button"
               className="haupt"
-              disabled={eigenschaften.gesperrt}
+              disabled={
+                eigenschaften.gesperrt || !eigenschaften.abrechnung.vollstaendigkeit.vollstaendig
+              }
               onClick={eigenschaften.abschliessen}
             >
               {eigenschaften.gesperrt ? 'Schließt ab …' : 'Wirtschaftsperiode abschließen'}
@@ -525,8 +519,14 @@ function Gesamtaufstellung(eigenschaften: {
                 )}
               </td>
               <td>
-                {schluesselwort[posten.schluessel]}
-                {!posten.verteilbar && posten.betragCent !== 0 && (
+                {alsSchluesselwort(posten.schluessel)}
+                {posten.schluessel === null && (
+                  <span className="nebenbei">Bitte bewusst einen Schlüssel auswählen.</span>
+                )}
+                {!posten.verteilbar &&
+                  posten.schluessel !== null &&
+                  posten.schluessel !== 'festeEurobetraege' &&
+                  posten.betragCent !== 0 && (
                   <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
                 )}
               </td>
@@ -690,7 +690,7 @@ function Einzelabrechnungen(eigenschaften: {
                 <td>{eintrag.einheit.bezeichnung}</td>
                 {eintrag.anteile.map((anteil) => (
                   <td key={postenschluessel(anteil)} className="zahl">
-                    {alsEuro(anteil.betragCent)}
+                    {anteil.betragErfasst === false ? '—' : alsEuro(anteil.betragCent)}
                   </td>
                 ))}
                 <td className="zahl">{alsEuro(eintrag.kostenCent)}</td>
@@ -749,6 +749,7 @@ function Nachweis(eigenschaften: {
     einheit: eintrag.einheit,
     gewicht: nachweis === null ? null : (gewichte.get(eintrag.einheit.id) ?? 0),
     betragCent: eintrag.anteile[eigenschaften.stelle]?.betragCent ?? 0,
+    betragErfasst: eintrag.anteile[eigenschaften.stelle]?.betragErfasst !== false,
   }))
 
   return (
@@ -765,10 +766,10 @@ function Nachweis(eigenschaften: {
       ) : (
         <>
           <table>
-            <caption>{posten.kostenart === null ? 'Umbuchungen' : 'Buchungen'}</caption>
+            <caption>{posten.kostenart === null ? 'Umbuchungen' : 'Rechnungen'}</caption>
             <thead>
               <tr>
-                <th scope="col">Datum</th>
+                <th scope="col">Zahlungstag</th>
                 {/*
                   Das Bankkonto steht unter dem Text und nicht in einer eigenen
                   Spalte: vier Spalten passen nicht ins Fenster, und von den
@@ -787,9 +788,11 @@ function Nachweis(eigenschaften: {
                 // Kennung hierher, und die Liste steht fest — sie ist
                 // eingefroren oder wird mit der ganzen Abrechnung neu geholt.
                 <tr key={stelle}>
-                  <td>{alsTag(bewegung.datum)}</td>
+                  <td>{bewegung.datum === null ? '—' : alsTag(bewegung.datum)}</td>
                   <td>
-                    {bewegung.text}
+                    {bewegung.text.trim() === ''
+                      ? `${posten.bezeichnung} ${eigenschaften.abrechnung.jahr ?? ''}`
+                      : bewegung.text}
                     <span className="nebenbei">{bewegung.bankkonto}</span>
                   </td>
                   <td className="zahl">{alsEuro(bewegung.betragCent)}</td>
@@ -826,16 +829,18 @@ function Nachweis(eigenschaften: {
       )}
 
       <table>
-        <caption>Verteilt nach {schluesselwort[posten.schluessel]}</caption>
+        <caption>Verteilt nach {alsSchluesselwort(posten.schluessel)}</caption>
         <thead>
           <tr>
             <th scope="col">Einheit</th>
             <th scope="col" className="zahl">
-              Gewicht
+              {posten.schluessel === 'festeEurobetraege' ? 'Fester Eurobetrag' : 'Gewicht'}
             </th>
-            <th scope="col" className="zahl">
-              Anteil
-            </th>
+            {posten.schluessel !== 'festeEurobetraege' && (
+              <th scope="col" className="zahl">
+                Anteil
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -843,9 +848,19 @@ function Nachweis(eigenschaften: {
             <tr key={zeile.einheit.id}>
               <td>{zeile.einheit.bezeichnung}</td>
               <td className="zahl">
-                {zeile.gewicht === null ? '—' : alsGewicht(posten.schluessel, zeile.gewicht)}
+                {posten.schluessel === 'festeEurobetraege'
+                  ? zeile.betragErfasst
+                    ? alsEuro(zeile.betragCent)
+                    : '—'
+                  : zeile.gewicht === null || posten.schluessel === null
+                    ? '—'
+                    : alsGewicht(posten.schluessel, zeile.gewicht)}
               </td>
-              <td className="zahl">{alsEuro(zeile.betragCent)}</td>
+              {posten.schluessel !== 'festeEurobetraege' && (
+                <td className="zahl">
+                  {zeile.betragErfasst ? alsEuro(zeile.betragCent) : '—'}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -853,16 +868,40 @@ function Nachweis(eigenschaften: {
           <tr>
             <td>Summe</td>
             <td className="zahl">
-              {nachweis === null
-                ? '—'
-                : alsGewicht(posten.schluessel, summe(jeEinheit.map((zeile) => zeile.gewicht ?? 0)))}
+              {posten.schluessel === 'festeEurobetraege'
+                ? alsEuro(
+                    summe(
+                      jeEinheit
+                        .filter((zeile) => zeile.betragErfasst)
+                        .map((zeile) => zeile.betragCent),
+                    ),
+                  )
+                : nachweis === null || posten.schluessel === null
+                  ? '—'
+                  : alsGewicht(
+                      posten.schluessel,
+                      summe(jeEinheit.map((zeile) => zeile.gewicht ?? 0)),
+                    )}
             </td>
-            <td className="zahl">{alsEuro(summe(jeEinheit.map((zeile) => zeile.betragCent)))}</td>
+            {posten.schluessel !== 'festeEurobetraege' && (
+              <td className="zahl">
+                {alsEuro(
+                  summe(
+                    jeEinheit
+                      .filter((zeile) => zeile.betragErfasst)
+                      .map((zeile) => zeile.betragCent),
+                  ),
+                )}
+              </td>
+            )}
           </tr>
         </tfoot>
       </table>
 
-      {!posten.verteilbar && posten.betragCent !== 0 && (
+      {!posten.verteilbar &&
+        posten.schluessel !== null &&
+        posten.schluessel !== 'festeEurobetraege' &&
+        posten.betragCent !== 0 && (
         <p className="abweichung" role="status">
           {unverteiltWeilOhneGewicht}
         </p>

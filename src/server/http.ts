@@ -692,6 +692,7 @@ async function sendePdf(
  */
 function filter(adresse: URL): Buchungsfilter {
   return {
+    jahr: zahl(adresse, 'jahr'),
     von: text(adresse, 'von'),
     bis: text(adresse, 'bis'),
     kostenartId: zahl(adresse, 'kostenartId'),

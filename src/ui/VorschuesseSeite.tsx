@@ -125,7 +125,7 @@ export function VorschuesseSeite() {
       {uebersicht.jahr !== null && uebersicht.bankkonten.length === 0 && (
         <p role="status">
           Ein Vorschuss geht auf einem Bankkonto ein und erhöht dessen Stand. Legen Sie im Bereich
-          Buchungen zuerst eines an.
+          Rechnungen zuerst eines an.
         </p>
       )}
 

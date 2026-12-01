@@ -4,7 +4,7 @@
  */
 
 import type { Eigentuemer, Einheit } from './einheiten-begriffe.ts'
-import type { Verteilungsposten } from './verteilung-begriffe.ts'
+import type { Verteilungsposten, Vollstaendigkeit } from './verteilung-begriffe.ts'
 
 /**
  * Was für eine Kostenart in einer Wirtschaftsperiode geplant ist.
@@ -104,6 +104,8 @@ export type Wirtschaftsplan = {
    * in den Stammdaten und soll auffallen.
    */
   readonly jeEigentuemer: readonly Rueckstandszeile[]
+  /** Gemeinsame fachliche Gründe, die die Ausgabe als PDF verhindern. */
+  readonly vollstaendigkeit: Vollstaendigkeit
   /**
    * Ob die Periode abgeschlossen ist. Dann ist der Plan nur noch lesbar — wie
    * alles andere, was diese Periode betrifft.

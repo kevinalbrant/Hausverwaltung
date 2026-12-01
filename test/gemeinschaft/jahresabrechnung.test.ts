@@ -57,6 +57,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const dachsanierung = anwendung.kostenartAnlegen({ bezeichnung: 'Dachsanierung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2026, dachsanierung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'wohnflaeche' })
 
   return { vera, hendrik, einheiten, giro, ruecklage, versicherung, hausreinigung, dachsanierung }
@@ -72,6 +74,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
  */
 function bestand(anwendung: GemeinschaftAnwendung, teile: ReturnType<typeof aufbau>) {
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -100000,
     bankkontoId: teile.giro,
@@ -79,6 +82,7 @@ function bestand(anwendung: GemeinschaftAnwendung, teile: ReturnType<typeof aufb
     text: 'Gebäudeversicherung 2026',
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -50000,
     bankkontoId: teile.giro,
@@ -88,15 +92,17 @@ function bestand(anwendung: GemeinschaftAnwendung, teile: ReturnType<typeof aufb
   // Aus der Rücklage bezahlt: bereits aufgebracht und deshalb nicht noch
   // einmal auf die Eigentümer zu verteilen.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -80000,
     bankkontoId: teile.ruecklage,
     kostenartId: teile.dachsanierung,
     text: 'Abschlag Dachdecker',
   })
-  // Im Dezember 2025 bezahlt und deshalb im Jahr 2025 abgerechnet, auch wenn
-  // die Police für 2026 gilt (ADR-0001).
+  // Dem Jahr 2025 zugeordnet: Die Jahresabrechnung 2026 lässt die Kosten
+  // unabhängig von der Jahreszahl im Beschreibungstext außen vor.
   anwendung.buchungErfassen({
+    jahr: 2025,
     datum: '2025-12-15',
     betragCent: -99999,
     bankkontoId: teile.giro,
@@ -218,6 +224,7 @@ test('die Summe aller Einzelabrechnungen entspricht exakt der verteilten Gesamts
   // Ein krummer Betrag, der sich nach Wohnfläche nicht glatt teilen lässt:
   // gerade daran muss die Summe aufgehen.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-08-08',
     betragCent: -1000001,
     bankkontoId: teile.giro,
@@ -272,6 +279,7 @@ test('die Vermögensübersicht zeigt den Stand jedes Bankkontos zum Ende der Per
   bestand(anwendung, teile)
   // Nach dem Stichtag und deshalb nicht mehr im Vermögen dieser Periode.
   anwendung.buchungErfassen({
+    jahr: 2027,
     datum: '2027-01-05',
     betragCent: -12345,
     bankkontoId: teile.giro,

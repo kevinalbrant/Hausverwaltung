@@ -25,6 +25,7 @@ import {
 } from './fassungen.ts'
 import { nachweiseDerPeriode, nachweisschluessel } from './nachweise.ts'
 import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
+import { vollstaendigkeitsmeldung } from './vollstaendigkeit.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
@@ -51,19 +52,32 @@ export function abrechnung(
   const gezeigt = jahr ?? jahre[0] ?? null
 
   if (gezeigt === null) {
-    return { ...leereZahlen, jahre, fassung: null, abgeschlossen: false, fassungen: [] }
+    return {
+      ...leereZahlen,
+      jahre,
+      fassung: null,
+      abgeschlossen: false,
+      fassungen: [],
+      vollstaendigkeit: { vollstaendig: true, gruende: [] },
+    }
   }
   pruefeAngelegt(datenbank, gezeigt)
 
   const geltend = geltendeFassung(datenbank, gezeigt)
   const gelesen = fassung ?? geltend
+  const verteilung = gelesen === null ? verteilungsuebersicht(datenbank, gezeigt) : null
 
   return {
-    ...(gelesen === null ? berechne(datenbank, gezeigt) : liesFassung(datenbank, gezeigt, gelesen)),
+    ...(gelesen === null
+      ? berechne(datenbank, gezeigt, verteilung ?? undefined)
+      : liesFassung(datenbank, gezeigt, gelesen)),
     jahre,
     fassung: gelesen,
     abgeschlossen: geltend !== null,
     fassungen: historie(datenbank, gezeigt),
+    // Historical published versions remain valid; new live results use the
+    // same status as the distribution page and the Wirtschaftsplan.
+    vollstaendigkeit: verteilung?.vollstaendigkeit ?? { vollstaendig: true, gruende: [] },
   }
 }
 
@@ -78,7 +92,14 @@ export function abschliessen(datenbank: DatabaseSync, jahr: number): number {
   pruefeAngelegt(datenbank, jahr)
   pruefeOffen(datenbank, jahr, 'Abschluss')
 
-  return speichern(datenbank, jahr, berechne(datenbank, jahr))
+  const verteilung = verteilungsuebersicht(datenbank, jahr)
+  if (!verteilung.vollstaendigkeit.vollstaendig) {
+    throw new Eingabefehler(
+      `Abschluss der Wirtschaftsperiode ${jahr} nicht möglich: ${vollstaendigkeitsmeldung(verteilung.vollstaendigkeit)}`,
+    )
+  }
+
+  return speichern(datenbank, jahr, berechne(datenbank, jahr, verteilung))
 }
 
 /** Die Zahlen der Fassung — oder die Auskunft, dass es sie nicht gibt. */
@@ -118,8 +139,12 @@ const leereZahlen: Abrechnungszahlen = {
  * Einheit, die Aufteilung des Vorschusses eines Eigentümers auf dessen
  * Einheiten und die daraus folgende Abrechnungsspitze.
  */
-function berechne(datenbank: DatabaseSync, jahr: number): Abrechnungszahlen {
-  const verteilung = verteilungsuebersicht(datenbank, jahr)
+function berechne(
+  datenbank: DatabaseSync,
+  jahr: number,
+  bestehendeVerteilung?: Verteilungsuebersicht,
+): Abrechnungszahlen {
+  const verteilung = bestehendeVerteilung ?? verteilungsuebersicht(datenbank, jahr)
   if (verteilung.jahr === null) return leereZahlen
 
   const vorschuesse = vorschussuebersicht(datenbank, verteilung.jahr)
@@ -167,10 +192,13 @@ function zuAbrechnungsposten(
     verteilbar: posten.verteilbar,
     nachweis: {
       bewegungen,
-      gewichte: posten.anteile.map((anteil) => ({
-        einheitId: anteil.einheitId,
-        gewicht: anteil.gewicht,
-      })),
+      gewichte:
+        posten.schluessel === 'festeEurobetraege'
+          ? []
+          : posten.anteile.map((anteil) => ({
+              einheitId: anteil.einheitId,
+              gewicht: anteil.gewicht ?? 0,
+            })),
     },
   }
 }
@@ -185,6 +213,7 @@ function zuEinzelabrechnung(
     kostenart: posten.kostenart,
     bezeichnung: posten.bezeichnung,
     betragCent: posten.anteile[stelle]?.betragCent ?? 0,
+    betragErfasst: posten.anteile[stelle]?.betragErfasst ?? false,
   }))
   const kostenCent = summe(anteile.map((anteil) => anteil.betragCent))
 

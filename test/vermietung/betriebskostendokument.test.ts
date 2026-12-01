@@ -67,6 +67,7 @@ function buchenUndAbschliessen({ gemeinschaft, bankkontoId }: Bestand): void {
     const kostenartId = gemeinschaft.kostenartAnlegen({ bezeichnung })
     gemeinschaft.umlageschluesselFestlegen(2026, kostenartId, { typ: 'einheitenzahl' })
     gemeinschaft.buchungErfassen({
+      jahr: 2026,
       datum: '2026-06-15',
       betragCent: -730000,
       bankkontoId,

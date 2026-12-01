@@ -50,7 +50,10 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const dach = anwendung.kostenartAnlegen({ bezeichnung: 'Dacherhaltung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2026, dach, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-03-01',
     betragCent: -60000,
     bankkontoId: giro,
@@ -58,6 +61,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     text: 'Hausreinigung 1. Halbjahr',
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-09-01',
     betragCent: -100000,
     bankkontoId: giro,
@@ -107,6 +111,27 @@ test('jeder Betrag der Gesamtaufstellung nennt die Buchungen, aus denen er entst
   assert.equal(nachgewiesenCent(reinigung), reinigung.betragCent)
 })
 
+test('ein Nachweis folgt dem Zuordnungsjahr und bewahrt den getrennten Zahlungstag', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+  anwendung.buchungErfassen({
+    jahr: 2025,
+    datum: '2026-03-01',
+    betragCent: -50000,
+    bankkontoId: teile.giro,
+    kostenartId: teile.hausreinigung,
+  })
+
+  const posten2025 = posten(anwendung.jahresabrechnung(2025), 'Hausreinigung')
+  assert.equal(posten2025.betragCent, -50000)
+  assert.deepEqual(
+    posten2025.nachweis?.bewegungen.map(({ datum, text, betragCent }) => [datum, text, betragCent]),
+    [['2026-03-01', '', -50000]],
+  )
+  assert.equal(posten(anwendung.jahresabrechnung(2026), 'Hausreinigung').betragCent, -160000)
+})
+
 test('jeder Posten der Gesamtaufstellung zählt sich zu seinem eigenen Betrag zusammen', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
@@ -114,6 +139,7 @@ test('jeder Posten der Gesamtaufstellung zählt sich zu seinem eigenen Betrag zu
   // Alles, was einen Posten sonst noch füllt: eine Ausgabe aus der Rücklage,
   // eine ausnahmsweise doch umgelegte, eine Zuführung und deren Teilrückholung.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -2000000,
     bankkontoId: teile.ruecklage,
@@ -121,6 +147,7 @@ test('jeder Posten der Gesamtaufstellung zählt sich zu seinem eigenen Betrag zu
     text: 'Dachsanierung',
   })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -30000,
     bankkontoId: teile.ruecklage,
@@ -173,6 +200,7 @@ test('der Nachweis führt nur auf, was in den Betrag eingegangen ist', () => {
   // Nachweis nennt diese Buchung nicht — sie hat zu dieser Null nichts
   // beigetragen. Sichtbar wird sie in der Vermögensübersicht.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -2000000,
     bankkontoId: teile.ruecklage,
@@ -186,6 +214,7 @@ test('der Nachweis führt nur auf, was in den Betrag eingegangen ist', () => {
 
   // Wird dieselbe Ausgabe ausnahmsweise doch umgelegt, steht sie im Nachweis.
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-06-01',
     betragCent: -30000,
     bankkontoId: teile.ruecklage,
@@ -303,6 +332,7 @@ test('eine ältere Fassung zeigt die Buchungen und Gewichte von damals', () => {
   anwendung.wirtschaftsperiodeAbschliessen(2026)
   anwendung.wirtschaftsperiodeOeffnen(2026, 'Eine Rechnung war doppelt erfasst.')
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-12-01',
     betragCent: -40000,
     bankkontoId: teile.giro,

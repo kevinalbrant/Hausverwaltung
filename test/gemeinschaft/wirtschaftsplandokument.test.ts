@@ -49,6 +49,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2027)
+  anwendung.umlageschluesselFestlegen(2027, versicherung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2027, hausreinigung, { typ: 'miteigentumsanteil' })
   anwendung.wirtschaftsplanFestlegen(2027, [
     { kostenartId: versicherung, betragCent: 100000 },
     { kostenartId: hausreinigung, betragCent: 50000 },
@@ -109,6 +111,35 @@ test('der Wirtschaftsplan entsteht auch aus einer offenen Periode', () => {
   // Anders als die Jahresabrechnung: ein Plan ist eine Vorausschau und wird
   // verschickt, bevor es etwas abzuschließen gäbe.
   assert.doesNotThrow(() => anwendung.wirtschaftsplanDokument(teile.vera, 2027))
+})
+
+test('ein unvollständiger Plan wird nicht ausgegeben und feste Eurobeträge bleiben direkt lesbar', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const einheiten = anwendung.verteilung(2027).einheiten
+
+  const festeEurobetraege = (letzter: number) =>
+    anwendung.umlageschluesselFestlegen(2027, teile.versicherung, {
+      typ: 'festeEurobetraege',
+      festeEurobetraege: [
+        { einheitId: einheiten[0]!.id, betragCent: 40000 },
+        { einheitId: einheiten[1]!.id, betragCent: 40000 },
+        { einheitId: einheiten[2]!.id, betragCent: letzter },
+      ],
+    })
+
+  festeEurobetraege(10000)
+  assert.equal(anwendung.wirtschaftsplan(2027).vollstaendigkeit.vollstaendig, false)
+  assert.throws(
+    () => anwendung.wirtschaftsplanDokument(teile.vera, 2027),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+
+  festeEurobetraege(20000)
+  assert.equal(anwendung.wirtschaftsplan(2027).vollstaendigkeit.vollstaendig, true)
+  const dokument = anwendung.wirtschaftsplanDokument(teile.vera, 2027)
+  assert.match(dokument.html, /Feste Eurobeträge/)
+  assert.match(dokument.html, /400,00/)
 })
 
 test('ohne Stammdaten der Gemeinschaft entsteht kein Wirtschaftsplan', () => {

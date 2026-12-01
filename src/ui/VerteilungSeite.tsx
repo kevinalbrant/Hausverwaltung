@@ -11,7 +11,15 @@ import type {
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
 import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
 import type { Personenzahlvorschlag } from '../vermietung/anwendung.ts'
-import { alsEuro, alsTag, postenschluessel, schluesselwort, summe } from './anzeige.ts'
+import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
+import {
+  alsEuro,
+  alsSchluesselwort,
+  alsTag,
+  postenschluessel,
+  schluesselwort,
+  summe,
+} from './anzeige.ts'
 import {
   jahrAbfrage,
   sendeAnfrage,
@@ -19,6 +27,7 @@ import {
   type Verteilungsantwort,
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
+import { EurobetraegeFormular } from './EurobetraegeFormular.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { PeriodeFormular } from './PeriodeFormular.tsx'
@@ -29,6 +38,7 @@ type Bearbeitung =
   | { readonly art: 'periode' }
   | { readonly art: 'personenzahlen' }
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
+  | { readonly art: 'festeEurobetraege'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
   const {
@@ -103,6 +113,24 @@ export function VerteilungSeite() {
     if (gelungen) schliessen()
   }
 
+  async function festeEurobetraegeSpeichern(
+    posten: Verteilungsposten,
+    betraege: ReadonlyMap<number, number | null>,
+  ): Promise<void> {
+    if (posten.kostenart === null) return
+    const kostenartId = posten.kostenart.id
+    const gelungen = await aendere(() =>
+      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
+        typ: 'festeEurobetraege',
+        festeEurobetraege: [...betraege].map(([einheitId, betragCent]) => ({
+          einheitId,
+          betragCent,
+        })),
+      }),
+    )
+    if (gelungen) schliessen()
+  }
+
   async function personenzahlenSpeichern(anzahlen: ReadonlyMap<number, number>): Promise<void> {
     const gelungen = await festlegen(anzahlen)
     if (gelungen) schliessen()
@@ -164,6 +192,12 @@ export function VerteilungSeite() {
         </p>
       )}
 
+      {!uebersicht.vollstaendigkeit.vollstaendig && (
+        <p role="status" className="abweichung">
+          {vollstaendigkeitsmeldung(uebersicht.vollstaendigkeit)}
+        </p>
+      )}
+
       {uebersicht.abgeschlossen && (
         <p className="nebenbei">
           Die Wirtschaftsperiode {uebersicht.jahr} ist abgeschlossen — Umlageschlüssel, Anteile und
@@ -174,7 +208,7 @@ export function VerteilungSeite() {
       {uebersicht.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Eine Periode ist ein Kalenderjahr und bestimmt,
-          welche Buchungen in die Verteilung eingehen.
+          welche Rechnungen in die Verteilung eingehen.
         </p>
       ) : (
         <>
@@ -182,6 +216,7 @@ export function VerteilungSeite() {
             uebersicht={uebersicht}
             waehlen={schluesselWaehlen}
             anteileAendern={(posten) => bearbeite({ art: 'festeAnteile', posten })}
+            eurobetraegeAendern={(posten) => bearbeite({ art: 'festeEurobetraege', posten })}
           />
           <Anteile uebersicht={uebersicht} />
           <Personenzahlen
@@ -221,11 +256,28 @@ export function VerteilungSeite() {
               einheiten={uebersicht.einheiten}
               werte={
                 new Map(
-                  bearbeitung.posten.anteile.map((anteil) => [anteil.einheitId, anteil.gewicht]),
+                  bearbeitung.posten.anteile.map((anteil) => [
+                    anteil.einheitId,
+                    anteil.gewicht ?? 0,
+                  ]),
                 )
               }
               beschriftung="Anteil"
               speichern={(gewichte) => festeAnteileSpeichern(bearbeitung.posten, gewichte)}
+              abbrechen={schliessen}
+              gesperrt={gesperrt}
+            />
+          )}
+          {bearbeitung.art === 'festeEurobetraege' && (
+            <EurobetraegeFormular
+              einheiten={uebersicht.einheiten}
+              werte={new Map(
+                bearbeitung.posten.anteile.map((anteil) => [
+                  anteil.einheitId,
+                  anteil.betragErfasst ? anteil.betragCent : null,
+                ]),
+              )}
+              speichern={(betraege) => festeEurobetraegeSpeichern(bearbeitung.posten, betraege)}
               abbrechen={schliessen}
               gesperrt={gesperrt}
             />
@@ -247,6 +299,7 @@ function Umlageschluessel(eigenschaften: {
   uebersicht: Verteilungsuebersicht
   waehlen: (kostenartId: number, typ: Schluesseltyp) => void
   anteileAendern: (posten: Verteilungsposten) => void
+  eurobetraegeAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
 
@@ -261,7 +314,7 @@ function Umlageschluessel(eigenschaften: {
               Betrag {uebersicht.jahr}
             </th>
             <th scope="col">
-              <span className="nur-fuer-vorleser">Feste Anteile</span>
+              <span className="nur-fuer-vorleser">Einzelwerte</span>
             </th>
           </tr>
         </thead>
@@ -279,7 +332,7 @@ function Umlageschluessel(eigenschaften: {
                   // trotzdem da — sonst bliebe unklar, wonach dieser Posten
                   // verteilt wurde.
                   <>
-                    {schluesselwort[posten.schluessel]}
+                    {alsSchluesselwort(posten.schluessel)}
                     <span className="nebenbei">
                       Aus den Umbuchungen auf das Rücklagenkonto — nicht änderbar.
                     </span>
@@ -287,12 +340,15 @@ function Umlageschluessel(eigenschaften: {
                 ) : (
                   <select
                     aria-label={`Umlageschlüssel für ${posten.bezeichnung}`}
-                    value={posten.schluessel}
+                    value={posten.schluessel ?? ''}
                     disabled={uebersicht.abgeschlossen}
-                    onChange={(ereignis) =>
-                      eigenschaften.waehlen(kostenart.id, ereignis.target.value as Schluesseltyp)
-                    }
+                    onChange={(ereignis) => {
+                      if (ereignis.target.value !== '') {
+                        eigenschaften.waehlen(kostenart.id, ereignis.target.value as Schluesseltyp)
+                      }
+                    }}
                   >
+                    <option value="">Schlüssel auswählen …</option>
                     {schluesseltypen.map((typ) => (
                       <option key={typ} value={typ}>
                         {schluesselwort[typ]}
@@ -300,7 +356,23 @@ function Umlageschluessel(eigenschaften: {
                     ))}
                   </select>
                 )}
-                {!posten.verteilbar && (
+                {posten.schluessel === null && (
+                  <span className="nebenbei">Bitte bewusst einen Schlüssel auswählen.</span>
+                )}
+                {posten.schluessel === 'festeEurobetraege' && (
+                  <span className="nebenbei">
+                    {alsEuro(Math.abs(posten.zugeordnetCent))} zugeordnet
+                    {posten.offenCent !== 0 && (
+                      <>
+                        , {alsEuro(Math.abs(posten.offenCent))}{' '}
+                        {Math.sign(posten.offenCent) === Math.sign(posten.betragCent)
+                          ? 'noch offen'
+                          : 'überverteilt'}
+                      </>
+                    )}
+                  </span>
+                )}
+                {!posten.verteilbar && posten.schluessel !== null && posten.schluessel !== 'festeEurobetraege' && (
                   <span className="nebenbei">
                     {posten.schluessel === 'personenzahl'
                       ? 'Noch keine Personenzahl erfasst — der Betrag bleibt unverteilt.'
@@ -318,6 +390,16 @@ function Umlageschluessel(eigenschaften: {
                     onClick={() => eigenschaften.anteileAendern(posten)}
                   >
                     Anteile
+                  </button>
+                )}
+                {posten.schluessel === 'festeEurobetraege' && (
+                  <button
+                    type="button"
+                    className="leise"
+                    disabled={uebersicht.abgeschlossen}
+                    onClick={() => eigenschaften.eurobetraegeAendern(posten)}
+                  >
+                    Eurobeträge
                   </button>
                 )}
               </td>
@@ -376,6 +458,7 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
     zellen: posten.map((eintrag) => ({
       schluessel: postenschluessel(eintrag),
       betragCent: eintrag.anteile[stelle]?.betragCent ?? 0,
+      betragErfasst: eintrag.anteile[stelle]?.betragErfasst ?? false,
     })),
   }))
 
@@ -401,7 +484,7 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
               <td>{einheit.bezeichnung}</td>
               {zellen.map((zelle) => (
                 <td key={zelle.schluessel} className="zahl">
-                  {alsEuro(zelle.betragCent)}
+                  {zelle.betragErfasst ? alsEuro(zelle.betragCent) : '—'}
                 </td>
               ))}
               <td className="zahl">
@@ -415,7 +498,13 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
             <td>Summe</td>
             {posten.map((eintrag) => (
               <td key={postenschluessel(eintrag)} className="zahl">
-                {alsEuro(summe(eintrag.anteile.map((anteil) => anteil.betragCent)))}
+                {alsEuro(
+                  summe(
+                    eintrag.anteile
+                      .filter((anteil) => anteil.betragErfasst)
+                      .map((anteil) => anteil.betragCent),
+                  ),
+                )}
               </td>
             ))}
             <td className="zahl">
@@ -557,7 +646,9 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
-  return `Feste Anteile: ${bearbeitung.posten.bezeichnung}`
+  return bearbeitung.art === 'festeAnteile'
+    ? `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
+    : `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
 }
 
 /** Ein Vorschlag, der meistens stimmt: das Jahr nach der jüngsten Periode. */

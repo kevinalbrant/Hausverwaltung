@@ -276,6 +276,7 @@ test('was verweist, verhindert das Löschen — und die Einheit bleibt ganz', ()
 
   const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-01',
     betragCent: -1000,
     bankkontoId: konto,

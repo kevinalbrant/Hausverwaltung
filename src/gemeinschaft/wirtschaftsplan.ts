@@ -13,6 +13,7 @@ import {
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
 import { geltendeFassung, pruefeOffen } from './fassungen.ts'
+import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { postenJeKostenart } from './verteilungsposten.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { liste as periodenliste, pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
@@ -105,6 +106,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       verteiltCent: 0,
       jeEinheit: [],
       jeEigentuemer: [],
+      vollstaendigkeit: { vollstaendig: true, gruende: [] },
       abgeschlossen: false,
     }
   }
@@ -131,6 +133,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       jeEinheit,
       vorschussuebersicht(datenbank, gezeigt).jeEigentuemer,
     ),
+    vollstaendigkeit: bestimmeVollstaendigkeit(posten, einheiten),
     abgeschlossen: geltendeFassung(datenbank, gezeigt) !== null,
   }
 }

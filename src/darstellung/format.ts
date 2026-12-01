@@ -19,7 +19,13 @@ export const schluesselwort: Record<Schluesseltyp, string> = {
   wohnflaeche: 'Wohnfläche',
   einheitenzahl: 'Einheitenzahl',
   personenzahl: 'Personenzahl',
-  festeAnteile: 'Feste Anteile',
+  festeEurobetraege: 'Feste Eurobeträge',
+  festeAnteile: 'Feste Anteile (proportional)',
+}
+
+/** Die neue Verteilung hat keinen stillen Schlüssel; der Entwurf bleibt lesbar. */
+export function alsSchluesselwort(schluessel: Schluesseltyp | null): string {
+  return schluessel === null ? 'Noch auswählen' : schluesselwort[schluessel]
 }
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })

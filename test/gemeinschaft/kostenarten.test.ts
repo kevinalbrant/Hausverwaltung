@@ -110,6 +110,7 @@ test('eine Kostenart, auf die bereits eine Buchung verweist, ist nicht löschbar
   const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
 
   anwendung.buchungErfassen({
+    jahr: 2026,
     datum: '2026-05-02',
     betragCent: -34000,
     bankkontoId: anwendung.bankkontoAnlegen(beispielBankkonto),

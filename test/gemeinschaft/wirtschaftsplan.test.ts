@@ -47,6 +47,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const giro = anwendung.bankkontoAnlegen(beispielBankkonto)
 
   anwendung.wirtschaftsperiodeAnlegen(2027)
+  anwendung.umlageschluesselFestlegen(2027, versicherung, { typ: 'miteigentumsanteil' })
+  anwendung.umlageschluesselFestlegen(2027, hausreinigung, { typ: 'miteigentumsanteil' })
 
   return { vera, marlene, wohnung1, wohnung2, versicherung, hausreinigung, giro }
 }

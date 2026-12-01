@@ -2,9 +2,9 @@ import {
   alsAbrechnungsspitze,
   alsEuro,
   alsTag,
+  alsSchluesselwort,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
-  schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,
 } from '../darstellung/format.ts'
@@ -16,6 +16,7 @@ import {
   type Jahresabrechnung,
   type Vermoegensuebersicht,
 } from '../gemeinschaft/begriffe.ts'
+import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
   alsAbsender,
   blatt,
@@ -156,6 +157,11 @@ function grundlage(
         'der Empfänger in der Hand hält.',
     )
   }
+  if (!abrechnung.vollstaendigkeit.vollstaendig) {
+    throw new Eingabefehler(
+      `Jahresabrechnung ${abrechnung.jahr} nicht vollständig: ${vollstaendigkeitsmeldung(abrechnung.vollstaendigkeit)}`,
+    )
+  }
 
   return {
     jahr: abrechnung.jahr,
@@ -179,7 +185,7 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
     zeilen: abrechnung.gesamtaufstellung.map((posten) => [
       { wert: posten.bezeichnung, nebenbei: postenhinweis(posten) },
       {
-        wert: schluesselwort[posten.schluessel],
+        wert: alsSchluesselwort(posten.schluessel),
         nebenbei:
           posten.verteilbar || posten.betragCent === 0
             ? undefined

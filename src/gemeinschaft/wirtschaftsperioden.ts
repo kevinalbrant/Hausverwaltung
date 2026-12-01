@@ -116,8 +116,11 @@ function istFremdschluesselverstoss(fehler: unknown): boolean {
  * Auch ein Stichtag wird daran gemessen: was außerhalb liegt, ist kein Tag, an
  * dem in diesem Haus etwas geschehen ist.
  */
+export const fruehestesKalenderjahr = 1900
+export const spaetestesKalenderjahr = 2999
+
 export function istKalenderjahr(jahr: number): boolean {
-  return jahr >= 1900 && jahr <= 2999
+  return jahr >= fruehestesKalenderjahr && jahr <= spaetestesKalenderjahr
 }
 
 function pruefeJahr(jahr: number): void {

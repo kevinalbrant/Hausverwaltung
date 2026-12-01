@@ -1,12 +1,15 @@
 import { useState } from 'react'
 
 import type { Bankkonto, Buchung, BuchungEingabe, Kostenart } from '../gemeinschaft/anwendung.ts'
+import {
+  fruehestesKalenderjahr,
+  istKalenderjahr,
+  spaetestesKalenderjahr,
+} from '../gemeinschaft/wirtschaftsperioden.ts'
 // Die Vorbelegung ist eine fachliche Regel und keine Anzeige — sie kommt
 // deshalb aus den Begriffen und wird hier nicht ein zweites Mal formuliert.
 // `begriffe.ts` hängt an nichts und lässt sich mitbauen.
 import { vorbelegungUmlagerelevanz } from '../gemeinschaft/begriffe.ts'
-import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
-import { heute } from './anzeige.ts'
 import { zweckwort } from './BankkontoFormular.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
@@ -14,11 +17,11 @@ import { Ladezeichen } from './Ladezeichen.tsx'
 type Richtung = 'abfluss' | 'zufluss'
 
 /**
- * Erfasst eine Buchung oder ändert sie.
+ * Erfasst eine Rechnung oder ändert sie.
  *
- * Das Vorzeichen ist im Feld eine Richtung und keine Rechenoperation: wer eine
- * Rechnung erfasst, denkt „125 € gezahlt" und nicht „minus 12500". Gespeichert
- * wird daraus der vorzeichenbehaftete Betrag in Cent.
+ * Das Vorzeichen ist im Feld eine Richtung und keine Rechenoperation: eine
+ * Rechnung ist ein Abfluss, eine Gutschrift ein Zufluss. Gespeichert wird
+ * daraus der vorzeichenbehaftete Betrag in Cent.
  */
 export function BuchungFormular(eigenschaften: {
   buchung: Buchung | null
@@ -31,7 +34,8 @@ export function BuchungFormular(eigenschaften: {
   const { buchung, bankkonten, kostenarten } = eigenschaften
   const neu = buchung === null
 
-  const [datum, setDatum] = useState(buchung?.datum ?? heute())
+  const [jahr, setJahr] = useState<number | null>(buchung?.jahr ?? null)
+  const [datum, setDatum] = useState(buchung?.datum ?? '')
   const [richtung, setRichtung] = useState<Richtung>(
     buchung !== null && buchung.betragCent > 0 ? 'zufluss' : 'abfluss',
   )
@@ -60,11 +64,12 @@ export function BuchungFormular(eigenschaften: {
   const umlagerelevant = eigeneAngabe ?? vorbelegt
 
   const vollstaendig =
+    jahr !== null &&
+    istKalenderjahr(jahr) &&
     betragCent !== null &&
     betragCent !== 0 &&
-    datum !== '' &&
     gewaehltesBankkonto !== undefined &&
-    istGueltigerPflichtname(text)
+    kostenarten.some((kostenart) => kostenart.id === kostenartId)
 
   return (
     <div className="speicherflaeche">
@@ -72,8 +77,10 @@ export function BuchungFormular(eigenschaften: {
         onSubmit={(ereignis) => {
           ereignis.preventDefault()
           if (betragCent === null) return
+          if (jahr === null) return
           void eigenschaften.speichern({
-            datum,
+            jahr,
+            datum: datum === '' ? null : datum,
             betragCent: richtung === 'abfluss' ? -betragCent : betragCent,
             bankkontoId,
             kostenartId,
@@ -83,7 +90,28 @@ export function BuchungFormular(eigenschaften: {
         }}
       >
         <fieldset className="blank">
-          <Feld beschriftung="Datum" wert={datum} aendern={setDatum} art="datum" breite="mittel" />
+          <label className="kurz">
+            Zuordnungsjahr
+            <input
+              type="number"
+              min={fruehestesKalenderjahr}
+              max={spaetestesKalenderjahr}
+              step="1"
+              required
+              value={jahr ?? ''}
+              onChange={(ereignis) =>
+                setJahr(ereignis.target.value === '' ? null : Number(ereignis.target.value))
+              }
+            />
+          </label>
+
+          <Feld
+            beschriftung="Zahlungstag (optional)"
+            wert={datum}
+            aendern={setDatum}
+            art="datum"
+            breite="mittel"
+          />
 
           <label className="kurz">
             Richtung
@@ -136,11 +164,11 @@ export function BuchungFormular(eigenschaften: {
           </label>
 
           <Feld
-            beschriftung="Text"
+            beschriftung="Beschreibung (optional)"
             wert={text}
             aendern={setText}
-            art="name"
-            platzhalter="z. B. Treppenhausreinigung 2025"
+            art="text"
+            platzhalter="Bei Bedarf ergänzen"
             neu={neu}
           />
 

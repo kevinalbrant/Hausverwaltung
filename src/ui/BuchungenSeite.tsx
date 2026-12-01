@@ -25,13 +25,14 @@ type Bearbeitung =
 
 /** Der Filter, wie er im Formular steht: leer heißt „grenzt nicht ein". */
 type Filter = {
+  readonly jahr: string
   readonly von: string
   readonly bis: string
   readonly kostenartId: string
   readonly bankkontoId: string
 }
 
-const ohneFilter: Filter = { von: '', bis: '', kostenartId: '', bankkontoId: '' }
+const ohneFilter: Filter = { jahr: '', von: '', bis: '', kostenartId: '', bankkontoId: '' }
 
 /**
  * Der Filter reist als Abfrage an jedem Aufruf mit — auch an einer Änderung.
@@ -56,7 +57,7 @@ export function BuchungenSeite() {
   useEffect(() => {
     void sendeAnfrage<Buchungsantwort>(pfad('buchungen', abfrage))
       .then((antwort) => setUebersicht(antwort.uebersicht))
-      .catch(() => setHinweis('Die Buchungen konnten nicht geladen werden.'))
+      .catch(() => setHinweis('Die Rechnungen konnten nicht geladen werden.'))
   }, [abfrage])
 
   /**
@@ -111,7 +112,11 @@ export function BuchungenSeite() {
   }
 
   function loeschen(buchung: Buchung): void {
-    if (!confirm(`Die Buchung vom ${alsTag(buchung.datum)} über ${alsEuro(buchung.betragCent)} löschen?`)) {
+    if (
+      !confirm(
+        `Die Rechnung ${buchung.kostenart.bezeichnung} ${buchung.jahr} über ${alsEuro(buchung.betragCent)} löschen?`,
+      )
+    ) {
       return
     }
     void aendere(() => sendeAnfrage(pfad(`buchungen/${buchung.id}`, abfrage), 'DELETE'))
@@ -130,8 +135,8 @@ export function BuchungenSeite() {
 
   const kopf = (
     <Seitenkopf
-      titel="Buchungen"
-      erklaerung="Was auf den Konten der Gemeinschaft zu- und abgeflossen ist — die Grundlage jeder Abrechnung."
+      titel="Rechnungen"
+      erklaerung="Kosten werden dem Jahr zugeordnet, zu dem sie gehören. Ein Zahlungstag ist optional und verschiebt diese Zuordnung nicht."
     />
   )
 
@@ -159,8 +164,22 @@ export function BuchungenSeite() {
       />
 
       <div className="karte filter">
+        <label className="kurz">
+          Zuordnungsjahr der Rechnungen
+          <input
+            type="number"
+            min="1900"
+            max="2999"
+            step="1"
+            value={filter.jahr}
+            onChange={(ereignis) => setFilter({ ...filter, jahr: ereignis.target.value })}
+          />
+        </label>
+        <span className="nebenbei">
+          Umbuchungen werden weiterhin nach ihrem Bewegungsdatum eingegrenzt.
+        </span>
         <label className="mittel">
-          Von
+          Zahlungstag von
           <input
             type="date"
             value={filter.von}
@@ -168,7 +187,7 @@ export function BuchungenSeite() {
           />
         </label>
         <label className="mittel">
-          Bis
+          Zahlungstag bis
           <input
             type="date"
             value={filter.bis}
@@ -212,8 +231,9 @@ export function BuchungenSeite() {
         <table>
           <thead>
             <tr>
-              <th scope="col">Datum</th>
-              <th scope="col">Text</th>
+              <th scope="col">Zuordnungsjahr</th>
+              <th scope="col">Zahlungstag</th>
+              <th scope="col">Beschreibung</th>
               <th scope="col">Kostenart</th>
               <th scope="col">Bankkonto</th>
               <th scope="col">In der Verteilung</th>
@@ -228,8 +248,13 @@ export function BuchungenSeite() {
           <tbody>
             {uebersicht.buchungen.map((buchung) => (
               <tr key={buchung.id}>
-                <td>{alsTag(buchung.datum)}</td>
-                <td>{buchung.text}</td>
+                <td>{buchung.jahr}</td>
+                <td>{buchung.datum === null ? '—' : alsTag(buchung.datum)}</td>
+                <td>
+                  {buchung.text.trim() === ''
+                    ? `${buchung.kostenart.bezeichnung} ${buchung.jahr}`
+                    : buchung.text}
+                </td>
                 <td>{buchung.kostenart.bezeichnung}</td>
                 <td>{buchung.bankkonto.bezeichnung}</td>
                 <td>
@@ -254,10 +279,10 @@ export function BuchungenSeite() {
             ))}
             {uebersicht.buchungen.length === 0 && (
               <tr>
-                <td colSpan={7} className="leer">
+                <td colSpan={8} className="leer">
                   {abfrage === ''
-                    ? 'Noch keine Buchung erfasst.'
-                    : 'Keine Buchung passt zu diesem Filter.'}
+                    ? 'Noch keine Rechnung erfasst.'
+                    : 'Keine Rechnung passt zu diesem Filter.'}
                 </td>
               </tr>
             )}
@@ -265,7 +290,7 @@ export function BuchungenSeite() {
           {uebersicht.buchungen.length > 0 && (
             <tfoot>
               <tr>
-                <td colSpan={5}>Summe der angezeigten Buchungen</td>
+                <td colSpan={6}>Summe der angezeigten Rechnungen</td>
                 <td className="zahl">{alsEuro(uebersicht.summeCent)}</td>
                 <td />
               </tr>
@@ -287,7 +312,7 @@ export function BuchungenSeite() {
           disabled={!buchbar}
           onClick={() => setBearbeitung({ art: 'buchung', buchung: null })}
         >
-          Buchung erfassen
+          Rechnung erfassen
         </button>
         <button
           type="button"
@@ -306,7 +331,7 @@ export function BuchungenSeite() {
 
       {!buchbar && (
         <p role="status">
-          Eine Buchung braucht ein Bankkonto und eine Kostenart. Legen Sie zuerst
+          Eine Rechnung braucht ein Bankkonto und eine Kostenart. Legen Sie zuerst
           {uebersicht.bankkonten.length === 0 ? ' ein Bankkonto' : ''}
           {uebersicht.bankkonten.length === 0 && uebersicht.kostenarten.length === 0 ? ' und' : ''}
           {uebersicht.kostenarten.length === 0 ? ' im Bereich Kostenarten eine Kostenart' : ''} an.
@@ -355,7 +380,7 @@ export function BuchungenSeite() {
 }
 
 /**
- * Die Stände der Bankkonten. Sie stehen über den Buchungen, weil sie deren
+ * Die Stände der Bankkonten. Sie stehen über den Rechnungen, weil sie deren
  * Ergebnis sind — und weil der Blick vor einer Abrechnung zuerst dorthin geht.
  */
 function Kontostaende(eigenschaften: {
@@ -504,6 +529,6 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'umbuchung') {
     return bearbeitung.umbuchung === null ? 'Neue Umbuchung' : 'Umbuchung ändern'
   }
-  return bearbeitung.buchung === null ? 'Neue Buchung' : 'Buchung ändern'
+  return bearbeitung.buchung === null ? 'Neue Rechnung' : 'Rechnung ändern'
 }
 

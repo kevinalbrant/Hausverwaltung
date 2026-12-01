@@ -46,6 +46,85 @@ test('bereits angewendete Migrationen laufen kein zweites Mal', () => {
   assert.doesNotThrow(() => oeffneDatenbank(datei, erweitert).close())
 })
 
+test('die Migration übernimmt das Jahresdatum aus dem alten Zahlungstag und lässt ihn stehen', () => {
+  const datei = frischeDatenbankdatei()
+  const alteVersion = oeffneDatenbank(datei, migrationen.slice(0, 20))
+  alteVersion.exec(`
+    INSERT INTO bankkonto (bezeichnung, zweck) VALUES ('Girokonto', 'bewirtschaftung');
+    INSERT INTO kostenart (bezeichnung, umlagefaehig) VALUES ('Versicherung', 1);
+    INSERT INTO buchung (datum, betrag_cent, bankkonto_id, kostenart_id, buchungstext, umlagerelevant)
+      VALUES ('2024-12-31', -10000, 1, 1, 'Rechnung 2025', 1);
+  `)
+  alteVersion.close()
+
+  const anwendung = gemeinschaftAnwendung(datei)
+  try {
+    const [buchung] = anwendung.buchungsuebersicht().buchungen
+    assert.ok(buchung !== undefined)
+    assert.equal(buchung.jahr, 2024)
+    assert.equal(buchung.datum, '2024-12-31')
+    assert.equal(buchung.text, 'Rechnung 2025')
+  } finally {
+    anwendung.schliessen()
+  }
+})
+
+test('feste Eurobeträge bekommen einen eigenen Schlüssel und alte relative Gewichte bleiben erhalten', () => {
+  const datei = frischeDatenbankdatei()
+  const alterStand = oeffneDatenbank(
+    datei,
+    migrationen.filter((migration) => migration.version <= 21),
+  )
+  alterStand.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO einheit (id, bezeichnung, miteigentumsanteil, wohnflaeche_quadratdezimeter)
+      VALUES (1, 'Wohnung 1', 400, 5000), (2, 'Wohnung 2', 600, 7000);
+    INSERT INTO kostenart (id, bezeichnung, umlagefaehig)
+      VALUES (1, 'Altbestand', 1), (2, 'Bisher nicht festgelegt', 1);
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2024);
+    INSERT INTO umlageschluessel (jahr, kostenart_id, typ)
+      VALUES (2024, 1, 'festeAnteile');
+    INSERT INTO fester_anteil (jahr, kostenart_id, einheit_id, gewicht)
+      VALUES (2024, 1, 1, 73), (2024, 1, 2, 27);
+  `)
+  alterStand.close()
+
+  const datenbank = oeffneDatenbank(datei)
+  try {
+    assert.deepEqual(
+      datenbank
+        .prepare('SELECT kostenart_id, typ FROM umlageschluessel WHERE jahr = 2024 ORDER BY kostenart_id')
+        .all()
+        .map((zeile) => [Number(zeile['kostenart_id']), String(zeile['typ'])]),
+      [
+        [1, 'festeAnteile'],
+        [2, 'miteigentumsanteil'],
+      ],
+    )
+    assert.deepEqual(
+      datenbank
+        .prepare('SELECT einheit_id, gewicht FROM fester_anteil WHERE jahr = 2024 ORDER BY einheit_id')
+        .all()
+        .map((zeile) => [Number(zeile['einheit_id']), Number(zeile['gewicht'])]),
+      [
+        [1, 73],
+        [2, 27],
+      ],
+    )
+    assert.deepEqual(datenbank.prepare('PRAGMA foreign_key_check').all(), [])
+    assert.ok(
+      datenbank
+        .prepare("SELECT sql FROM sqlite_schema WHERE name = 'umlageschluessel'")
+        .get()?.['sql']
+        ?.toString()
+        .includes('festeEurobetraege'),
+    )
+  } finally {
+    datenbank.close()
+  }
+})
+
 test('die Migration weist vorhandenen Vorschüssen das erste Bankkonto zu', () => {
   const datei = frischeDatenbankdatei()
 

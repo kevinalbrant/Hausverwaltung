@@ -4,9 +4,9 @@ import type { Wirtschaftsplan } from '../gemeinschaft/anwendung.ts'
 import {
   alsEuro,
   alsRueckstand,
+  alsSchluesselwort,
   betragsklasse,
   postenschluessel,
-  schluesselwort,
   summe,
   unverteiltWeilOhneGewicht,
 } from './anzeige.ts'
@@ -14,6 +14,7 @@ import { jahrAbfrage, sendeAnfrage, type Wirtschaftsplanantwort } from './api.ts
 import { Dialog } from './Dialog.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { GeplanteKostenFormular } from './GeplanteKostenFormular.tsx'
+import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
@@ -99,6 +100,12 @@ export function WirtschaftsplanSeite() {
 
       <Periodenauswahl jahr={plan.jahr} jahre={plan.jahre} gewaehlt={jahr} waehlen={setJahr} />
 
+      {plan.jahr !== null && !plan.vollstaendigkeit.vollstaendig && (
+        <p role="status" className="abweichung">
+          {vollstaendigkeitsmeldung(plan.vollstaendigkeit)}
+        </p>
+      )}
+
       {plan.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Geplant wird über ein Kalenderjahr — legen Sie im
@@ -175,8 +182,18 @@ function GeplanteKosten(eigenschaften: {
             <tr key={postenschluessel(eintrag)}>
               <td>{eintrag.bezeichnung}</td>
               <td>
-                {schluesselwort[eintrag.schluessel]}
-                {!eintrag.verteilbar && eintrag.betragCent !== 0 && (
+                {alsSchluesselwort(eintrag.schluessel)}
+                {eintrag.schluessel === 'festeEurobetraege' && (
+                  <span className="nebenbei">
+                    {alsEuro(Math.abs(eintrag.zugeordnetCent))} zugeordnet
+                    {eintrag.offenCent !== 0 &&
+                      `, ${alsEuro(Math.abs(eintrag.offenCent))} offen`}
+                  </span>
+                )}
+                {!eintrag.verteilbar &&
+                  eintrag.schluessel !== null &&
+                  eintrag.schluessel !== 'festeEurobetraege' &&
+                  eintrag.betragCent !== 0 && (
                   <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
                 )}
               </td>
@@ -404,14 +421,18 @@ function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                 </span>
               </td>
               <td className="zahl">
-                <a
-                  className="knopf"
-                  href={`/api/dokumente/wirtschaftsplan/${person.id}?jahr=${eigenschaften.jahr}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  PDF öffnen
-                </a>
+                {eigenschaften.plan.vollstaendigkeit.vollstaendig ? (
+                  <a
+                    className="knopf"
+                    href={`/api/dokumente/wirtschaftsplan/${person.id}?jahr=${eigenschaften.jahr}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    PDF öffnen
+                  </a>
+                ) : (
+                  <span className="nebenbei">Nach Berichtigung verfügbar</span>
+                )}
               </td>
             </tr>
           ))}

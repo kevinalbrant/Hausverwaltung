@@ -95,6 +95,13 @@ export function liste(
   const bedingungen: string[] = []
   const werte: (string | number)[] = []
 
+  // Umbuchungen bleiben tatsächliche Geldbewegungen und haben kein fachliches
+  // Kostenjahr. Beim gemeinsamen Jahresfilter zählt für sie deshalb weiterhin
+  // das Jahr des Bewegungstags.
+  if (filter.jahr !== undefined) {
+    bedingungen.push('substr(datum, 1, 4) = ?')
+    werte.push(String(filter.jahr))
+  }
   if (filter.von !== undefined) {
     bedingungen.push('datum >= ?')
     werte.push(filter.von)

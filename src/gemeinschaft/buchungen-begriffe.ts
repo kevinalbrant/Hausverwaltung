@@ -7,14 +7,16 @@ import type { Bankkonto } from './bankkonten-begriffe.ts'
 import type { Kostenart } from './kostenarten-begriffe.ts'
 
 export type BuchungEingabe = {
-  /** Der Tag des Zu- oder Abflusses als `JJJJ-MM-TT`. */
-  readonly datum: string
+  /** Das Jahr, zu dem die Kosten gehören, unabhängig vom Zahlungstag. */
+  readonly jahr: number
+  /** Der bekannte Tag des Zu- oder Abflusses als `JJJJ-MM-TT`; darf fehlen. */
+  readonly datum?: string | null
   /** Ganzzahlig in Cent, Zufluss positiv und Abfluss negativ. */
   readonly betragCent: number
   readonly bankkontoId: number
   readonly kostenartId: number
-  /** Wofür — in den Worten der verwaltenden Person. */
-  readonly text: string
+  /** Wofür — in den Worten der verwaltenden Person; darf fehlen. */
+  readonly text?: string
   /**
    * Ob die Buchung in die Verteilung auf die Einheiten eingeht.
    *
@@ -28,7 +30,8 @@ export type BuchungEingabe = {
 
 export type Buchung = {
   readonly id: number
-  readonly datum: string
+  readonly jahr: number
+  readonly datum: string | null
   readonly betragCent: number
   readonly bankkonto: Bankkonto
   readonly kostenart: Kostenart
@@ -79,6 +82,8 @@ export type Umbuchung = {
  * fehlt, grenzt nicht ein.
  */
 export type Buchungsfilter = {
+  /** Das fachliche Zuordnungsjahr. */
+  readonly jahr?: number
   /** Frühester Tag, einschließlich. */
   readonly von?: string
   /** Spätester Tag, einschließlich. */
@@ -88,7 +93,7 @@ export type Buchungsfilter = {
 }
 
 export type Buchungsuebersicht = {
-  /** Die Buchungen des Filters, nach Datum und darin nach Erfassung geordnet. */
+  /** Die Buchungen des Filters, nach Zuordnungsjahr, Zahlungstag und Erfassung geordnet. */
   readonly buchungen: readonly Buchung[]
   /**
    * Alle Bankkonten mit ihrem Stand — vom Filter unberührt, denn der Stand
