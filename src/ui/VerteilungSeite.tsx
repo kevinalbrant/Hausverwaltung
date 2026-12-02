@@ -10,7 +10,7 @@ import type {
 // Die Aufzählung der Schlüssel ist Fachsprache und keine Anzeige — sie kommt
 // deshalb aus den Begriffen, die an nichts hängen und sich mitbauen lassen,
 // und nicht aus der Anwendung, die die Datenbank mitbrächte.
-import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
+import { istZufuehrungZurErhaltungsruecklage, schluesseltypen } from '../gemeinschaft/begriffe.ts'
 import type { Personenzahlvorschlag } from '../vermietung/anwendung.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
@@ -396,7 +396,7 @@ function Umlageschluessel(eigenschaften: {
         </thead>
         <tbody>
           {uebersicht.posten.map((posten) => {
-            const { kostenart } = posten
+            const istZufuehrung = istZufuehrungZurErhaltungsruecklage(posten)
 
             return (
             <tr key={postenschluessel(posten)}>
@@ -419,7 +419,7 @@ function Umlageschluessel(eigenschaften: {
                     </option>
                   ))}
                 </select>
-                {kostenart === null && (
+                {istZufuehrung && (
                   <span className="nebenbei">
                     {posten.herkunft === 'jahresbetrag'
                       ? 'Manuell erfasster Nettobetrag: ' +
@@ -460,7 +460,7 @@ function Umlageschluessel(eigenschaften: {
               </td>
               <td className="zahl">{alsEuro(posten.betragCent)}</td>
               <td>
-                {kostenart === null && (
+                {istZufuehrung && (
                   <button
                     type="button"
                     className="leise"
@@ -793,9 +793,9 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
 }
 
 function verteilungspfad(posten: Verteilungsposten): string {
-  return posten.kostenart === null
+  return istZufuehrungZurErhaltungsruecklage(posten)
     ? '/api/verteilung/ruecklage'
-    : '/api/verteilung/' + String(posten.kostenart.id)
+    : '/api/verteilung/' + String(posten.kostenart?.id)
 }
 
 function fenstertitel(bearbeitung: Bearbeitung): string {

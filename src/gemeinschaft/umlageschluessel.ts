@@ -33,14 +33,6 @@ import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
  * Legt fest, wonach die Kosten einer Kostenart in einer Periode verteilt
- * werden.
- *
- * Die Festlegung gilt für diese Periode und keine andere — das ist der Grund,
- * aus dem der Schlüssel überhaupt ein eigener Datensatz ist und kein Feld an
- * der Kostenart.
- */
-/**
- * Legt fest, wonach die Kosten einer Kostenart in einer Periode verteilt
  * werden. Die Auswahl gilt nur für diese Periode; eine abgeschlossene Fassung
  * wird nicht rückwirkend verändert (ADR-0005).
  */
@@ -58,7 +50,7 @@ export function festlegen(
   if (kostenart === undefined) throw new Eingabefehler(`Unbekannte Kostenart: ${kostenartId}`)
 
   const werte = pruefeSchluesselEingabe(eingabe)
-  speichereSchluessel(datenbank, jahr, kostenartId, werte)
+  speichereSchluessel(datenbank, jahr, { art: 'kostenart', kostenartId }, werte)
 }
 
 /**
@@ -81,7 +73,7 @@ export function erhaltungsruecklageSchluesselFestlegen(
   }
 
   const werte = pruefeSchluesselEingabe(eingabe)
-  speichereSchluessel(datenbank, jahr, null, werte)
+  speichereSchluessel(datenbank, jahr, { art: 'erhaltungsruecklage' }, werte)
 }
 
 type GepruefterSchluessel = {
@@ -144,33 +136,66 @@ function pruefeSchluesselEingabe(eingabe: UmlageschluesselEingabe): GepruefterSc
   }
 }
 
-/** Schreibt denselben Eingabekörper wahlweise für eine Kostenart oder die Zuführung. */
-function speichereSchluessel(
-  datenbank: DatabaseSync,
-  jahr: number,
-  kostenartId: number | null,
-  werte: GepruefterSchluessel,
-): void {
-  const sonderposten = kostenartId === null
-  const tabellen = sonderposten
-    ? {
-        schluessel: 'erhaltungsruecklage_umlageschluessel',
-        anteile: 'erhaltungsruecklage_fester_anteil',
-        eurobetraege: 'erhaltungsruecklage_fester_eurobetrag',
-        verbrauch: 'erhaltungsruecklage_verbrauchsverteilung',
-        mengen: 'erhaltungsruecklage_verbrauchsmenge',
-      }
-    : {
+type Schluesselziel =
+  | { readonly art: 'kostenart'; readonly kostenartId: number }
+  | { readonly art: 'erhaltungsruecklage' }
+
+type SchluesselSpeicherplatz = {
+  readonly tabellen: {
+    readonly schluessel: string
+    readonly anteile: string
+    readonly eurobetraege: string
+    readonly verbrauch: string
+    readonly mengen: string
+  }
+  readonly zielspalten: string
+  readonly platzhalter: string
+  readonly schluesselwerte: readonly number[]
+  readonly bedingung: string
+}
+
+/** Die Tabellen und Schlüsselspalten des jeweiligen fachlichen Postens. */
+function speicherplatzFuerSchluessel(jahr: number, ziel: Schluesselziel): SchluesselSpeicherplatz {
+  if (ziel.art === 'kostenart') {
+    return {
+      tabellen: {
         schluessel: 'umlageschluessel',
         anteile: 'fester_anteil',
         eurobetraege: 'fester_eurobetrag',
         verbrauch: 'verbrauchsverteilung',
         mengen: 'verbrauchsmenge',
-      }
-  const zielspalten = sonderposten ? 'jahr' : 'jahr, kostenart_id'
-  const platzhalter = sonderposten ? '?' : '?, ?'
-  const schluesselwerte = sonderposten ? [jahr] : [jahr, kostenartId]
-  const bedingung = sonderposten ? 'jahr = ?' : 'jahr = ? AND kostenart_id = ?'
+      },
+      zielspalten: 'jahr, kostenart_id',
+      platzhalter: '?, ?',
+      schluesselwerte: [jahr, ziel.kostenartId],
+      bedingung: 'jahr = ? AND kostenart_id = ?',
+    }
+  }
+
+  return {
+    tabellen: {
+      schluessel: 'erhaltungsruecklage_umlageschluessel',
+      anteile: 'erhaltungsruecklage_fester_anteil',
+      eurobetraege: 'erhaltungsruecklage_fester_eurobetrag',
+      verbrauch: 'erhaltungsruecklage_verbrauchsverteilung',
+      mengen: 'erhaltungsruecklage_verbrauchsmenge',
+    },
+    zielspalten: 'jahr',
+    platzhalter: '?',
+    schluesselwerte: [jahr],
+    bedingung: 'jahr = ?',
+  }
+}
+
+/** Speichert dieselben Schlüsselwerte für Kostenarten und den Rücklagenposten. */
+function speichereSchluessel(
+  datenbank: DatabaseSync,
+  jahr: number,
+  ziel: Schluesselziel,
+  werte: GepruefterSchluessel,
+): void {
+  const speicherplatz = speicherplatzFuerSchluessel(jahr, ziel)
+  const { tabellen, zielspalten, platzhalter, schluesselwerte, bedingung } = speicherplatz
 
   schreibeInEinemZug(
     datenbank,

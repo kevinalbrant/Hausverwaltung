@@ -195,6 +195,16 @@ export type Posten = {
 }
 
 /**
+ * Ob ein Aufstellungsposten die Zuführung zur Erhaltungsrücklage ist. Sie ist
+ * der einzige Posten ohne Kostenart.
+ */
+export function istZufuehrungZurErhaltungsruecklage(
+  posten: Pick<Posten, 'kostenart'>,
+): boolean {
+  return posten.kostenart === null
+}
+
+/**
  * Wie die Zuführung zur Erhaltungsrücklage in jeder Aufstellung heißt.
  *
  * Sie ist der eine Posten ohne Kostenart. Der Nettobetrag wird separat

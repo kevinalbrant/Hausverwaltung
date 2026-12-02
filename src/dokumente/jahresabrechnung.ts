@@ -16,6 +16,7 @@ import {
   type Jahresabrechnung,
   type Vermoegensuebersicht,
 } from '../gemeinschaft/begriffe.ts'
+import { istZufuehrungZurErhaltungsruecklage } from '../gemeinschaft/verteilung-begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
   alsAbsender,
@@ -283,7 +284,7 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
 
 /** Der eine Posten ohne Kostenart braucht die Erklärung, warum er dort steht. */
 function postenhinweis(posten: Abrechnungsposten): string | undefined {
-  if (posten.kostenart !== null) return undefined
+  if (!istZufuehrungZurErhaltungsruecklage(posten)) return undefined
 
   if (posten.nachweis?.herkunft === 'jahresbetrag') {
     return (

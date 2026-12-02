@@ -26,6 +26,7 @@ import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
 import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { istZufuehrungZurErhaltungsruecklage } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
@@ -513,10 +514,15 @@ function Gesamtaufstellung(eigenschaften: {
             <tr key={postenschluessel(posten)}>
               <td>
                 {posten.bezeichnung}
-                {posten.kostenart === null && (
+                {istZufuehrungZurErhaltungsruecklage(posten) && (
                   <span className="nebenbei">
-                    Umgebucht auf das Rücklagenkonto — kein Aufwand der Gemeinschaft, aber von den
-                    Eigentümern aufzubringen.
+                    {posten.nachweis?.herkunft === 'jahresbetrag'
+                      ? 'Separater Jahresbetrag: ' +
+                        alsEuro(posten.nachweis.nettoZugefuehrtCent ?? 0) +
+                        ' netto; historische Umbuchungen sind nicht zusätzlich angesetzt.'
+                      : posten.nachweis === null
+                        ? 'Zuführung zur Erhaltungsrücklage — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'
+                        : 'Aus historischen Umbuchungen abgeleitet — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'}
                   </span>
                 )}
               </td>
@@ -780,7 +786,7 @@ function Nachweis(eigenschaften: {
             <caption>
               {nachweis.herkunft === 'jahresbetrag'
                 ? 'Manuell erfasster Jahresbetrag'
-                : posten.kostenart === null
+                : istZufuehrungZurErhaltungsruecklage(posten)
                   ? 'Umbuchungen'
                   : 'Rechnungen'}
             </caption>
