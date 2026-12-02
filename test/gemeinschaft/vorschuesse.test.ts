@@ -363,6 +363,7 @@ test('zwölf bestätigte Monatsvorschüsse werden einzeln und mit richtiger Jahr
   const { vera, konto } = aufbau(anwendung)
   const eingabe = {
     bestaetigt: true,
+    idempotenzschluessel: 'stapel-vera-2026',
     zuordnungsjahr: 2026,
     eigentuemerId: vera,
     bankkontoId: konto,
@@ -393,6 +394,7 @@ test('ausgelassene Monate und abweichende Monatsbeträge stimmen in der Vorschau
 
   anwendung.vorschussStapelErfassen({
     bestaetigt: true,
+    idempotenzschluessel: 'stapel-vera-2026',
     zuordnungsjahr: 2026,
     eigentuemerId: vera,
     bankkontoId: konto,
@@ -403,6 +405,7 @@ test('ausgelassene Monate und abweichende Monatsbeträge stimmen in der Vorschau
   })
   anwendung.vorschussStapelErfassen({
     bestaetigt: true,
+    idempotenzschluessel: 'stapel-hendrik-2026',
     zuordnungsjahr: 2026,
     eigentuemerId: hendrik,
     bankkontoId: konto,
@@ -424,6 +427,7 @@ test('ein identischer Monatsstapel bleibt nach Neustart idempotent', () => {
   const { vera, konto } = aufbau(anwendung)
   const eingabe = {
     bestaetigt: true,
+    idempotenzschluessel: 'restart-stapel-2026',
     zuordnungsjahr: 2026,
     eigentuemerId: vera,
     bankkontoId: konto,
@@ -476,6 +480,7 @@ test('ein vorhandener Monatsvorschuss weist den ganzen Stapel ohne Teilübernahm
     () =>
       anwendung.vorschussStapelErfassen({
         bestaetigt: true,
+        idempotenzschluessel: 'existing-month-conflict',
         zuordnungsjahr: 2026,
         eigentuemerId: vera,
         bankkontoId: konto,
@@ -491,33 +496,53 @@ test('ein vorhandener Monatsvorschuss weist den ganzen Stapel ohne Teilübernahm
   assert.equal(anwendung.vorschuesse(2026).summeCent, 25000)
 })
 
-test('identische vorhandene Monate werden übersprungen und nur fehlende Monate ergänzt', () => {
+test('mehrere tatsächliche Teilzahlungen desselben Monats bleiben einzeln erfassbar', () => {
   const anwendung = frischeAnwendung()
   const { vera, konto } = aufbau(anwendung)
-  const vorhandeneId = anwendung.vorschussErfassen({
+  anwendung.vorschussErfassen({
     zuordnungsjahr: 2026,
     zuordnungsmonat: 6,
     datum: null,
-    betragCent: 25000,
+    betragCent: 10000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
+    zuordnungsmonat: 6,
+    datum: null,
+    betragCent: 15000,
     eigentuemerId: vera,
     bankkontoId: konto,
   })
 
-  const ids = anwendung.vorschussStapelErfassen({
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 2)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 25000)
+})
+
+test('ein wiederverwendeter Idempotenzschlüssel weist einen anderen Stapel ab', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  const eingabe = {
     bestaetigt: true,
+    idempotenzschluessel: 'wiederverwendeter-schluessel',
     zuordnungsjahr: 2026,
     eigentuemerId: vera,
     bankkontoId: konto,
-    zahlungen: [
-      { zuordnungsmonat: 1, betragCent: 25000 },
-      { zuordnungsmonat: 6, betragCent: 25000 },
-    ],
-  })
+    zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
+  }
+  anwendung.vorschussStapelErfassen(eingabe)
 
-  assert.equal(ids.length, 2)
-  assert.equal(ids[1], vorhandeneId)
-  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 2)
-  assert.equal(anwendung.vorschuesse(2026).summeCent, 50000)
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        ...eingabe,
+        zahlungen: [{ zuordnungsmonat: 1, betragCent: 30000 }],
+      }),
+    /für einen anderen Monatsstapel verwendet/,
+  )
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 1)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 25000)
 })
 
 test('Zahlungen ohne Monatszuordnung müssen vor der Sammelerfassung geklärt werden', () => {
@@ -535,6 +560,7 @@ test('Zahlungen ohne Monatszuordnung müssen vor der Sammelerfassung geklärt we
     () =>
       anwendung.vorschussStapelErfassen({
         bestaetigt: true,
+        idempotenzschluessel: 'monthless-stapel',
         zuordnungsjahr: 2026,
         eigentuemerId: vera,
         bankkontoId: konto,
@@ -553,6 +579,7 @@ test('ein fehlerhafter oder gesperrter Monatsstapel hinterlässt keine Teilzahlu
     () =>
       anwendung.vorschussStapelErfassen({
         bestaetigt: false,
+        idempotenzschluessel: 'unconfirmed-stapel',
         zuordnungsjahr: 2026,
         eigentuemerId: vera,
         bankkontoId: konto,
@@ -565,6 +592,7 @@ test('ein fehlerhafter oder gesperrter Monatsstapel hinterlässt keine Teilzahlu
     () =>
       anwendung.vorschussStapelErfassen({
         bestaetigt: true,
+        idempotenzschluessel: 'invalid-stapel',
         zuordnungsjahr: 2026,
         eigentuemerId: vera,
         bankkontoId: konto,
@@ -582,6 +610,7 @@ test('ein fehlerhafter oder gesperrter Monatsstapel hinterlässt keine Teilzahlu
     () =>
       anwendung.vorschussStapelErfassen({
         bestaetigt: true,
+        idempotenzschluessel: 'closed-stapel',
         zuordnungsjahr: 2026,
         eigentuemerId: vera,
         bankkontoId: konto,

@@ -20,7 +20,7 @@
 
 Den Jahreszuordnungs- und Einzelzahlungsweg aus 07 wiederverwenden; keine getrennte Zahlungsbuchhaltung für die Sammelerfassung anlegen.
 
-**Umgesetzt:** Der Monatsstapel liegt in derselben Vorschusstabelle und wird atomar über den öffentlichen Einzelzahlungsweg gespeichert. Die optionale Monatszuordnung bleibt vom tatsächlichen Zahlungstag getrennt; ungeklärte Altzahlungen und abweichende vorhandene Monate blockieren eine sichere Sammelerfassung.
+**Umgesetzt:** Der Monatsstapel liegt in derselben Vorschusstabelle und wird atomar über den öffentlichen Einzelzahlungsweg gespeichert. Die optionale Monatszuordnung bleibt vom tatsächlichen Zahlungstag getrennt; ungeklärte Altzahlungen und bereits belegte Monate blockieren eine doppelte Sammelerfassung. Idempotenzschlüssel schützen Wiederholungen, mehrere tatsächliche Teilzahlungen im Einzelweg bleiben möglich.
 
 Die erforderlichen Änderungen werden über alle jeweils betroffenen
 Schichten vollständig integriert und geprüft. Soweit Schemaänderungen
@@ -32,6 +32,8 @@ Maßstab behaupten.
 ## Prüfung
 
 Öffentlichen Vorschussweg und den vollständigen API-/Dialogablauf verwenden. Auslassung, abweichenden Betrag, vorhandene Einträge, wiederholte Übernahme und einen abgewiesenen Stapel prüfen.
+
+Im temporären Browser-/API-Ablauf ergaben 11 ausgewählte Monate mit einem geänderten Monatsbetrag 2.800 Euro; alle 11 Einträge erschienen ohne erfundene Zahlungstage. `npm test` (370 Tests), Typecheck und Lint liefen erfolgreich.
 
 ## Bezug zur Spezifikation
 

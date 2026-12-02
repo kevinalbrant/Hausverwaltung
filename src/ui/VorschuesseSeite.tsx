@@ -54,19 +54,19 @@ export function VorschuesseSeite() {
     if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
-  async function speichernStapel(eingabe: VorschussStapelEingabe): Promise<void> {
+  async function speichernStapel(eingabe: VorschussStapelEingabe): Promise<boolean> {
     const abfrage = `?jahr=${eingabe.zuordnungsjahr}`
-    if (
-      await aendere(() =>
-        sendeAnfrage<VorschussStapelantwort>(
-          `/api/vorschuesse/stapel${abfrage}`,
-          'POST',
-          eingabe,
-        ),
-      )
-    ) {
+    const erfolgreich = await aendere(() =>
+      sendeAnfrage<VorschussStapelantwort>(
+        `/api/vorschuesse/stapel${abfrage}`,
+        'POST',
+        eingabe,
+      ),
+    )
+    if (erfolgreich) {
       setStapelDialog(false)
     }
+    return erfolgreich
   }
 
   function loeschen(vorschuss: Vorschuss, name: string): void {

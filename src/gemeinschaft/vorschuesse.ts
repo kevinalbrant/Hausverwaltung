@@ -32,7 +32,6 @@ import {
 export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): number {
   pruefeVorschuss(datenbank, eingabe)
   pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
-  pruefeMonatNichtBelegt(datenbank, eingabe)
 
   const ergebnis = datenbank
     .prepare(
@@ -56,8 +55,9 @@ export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): nu
  * Erfasst ausgewählte tatsächliche Monatszahlungen am Stück.
  *
  * Der einzelne öffentliche Erfassungsweg bleibt maßgeblich: jedes Element wird
- * darüber mit `datum: null` angelegt. Bereits identische Monatseinträge werden
- * übersprungen; belegte Monate mit anderen Werten weisen den ganzen Stapel ab.
+ * darüber mit `datum: null` angelegt. Der Schlüssel macht einen wiederholten
+ * Auftrag idempotent, ohne mehrere tatsächliche Zahlungen im selben Monat zu
+ * verbieten.
  */
 export function stapelErfassen(
   datenbank: DatabaseSync,
@@ -72,9 +72,33 @@ export function stapelErfassen(
     eigentuemerId: stapel.eigentuemerId,
     bankkontoId: stapel.bankkontoId,
   }))
+  const stapelJson = JSON.stringify({
+    bestaetigt: stapel.bestaetigt,
+    zuordnungsjahr: stapel.zuordnungsjahr,
+    eigentuemerId: stapel.eigentuemerId,
+    bankkontoId: stapel.bankkontoId,
+    zahlungen: stapel.zahlungen,
+  })
 
   datenbank.exec('BEGIN IMMEDIATE')
   try {
+    const wiederholung = datenbank
+      .prepare(
+        `SELECT eingabe_json, vorschuss_ids_json
+         FROM vorschuss_stapel_anfrage WHERE idempotenzschluessel = ?`,
+      )
+      .get(stapel.idempotenzschluessel)
+    if (wiederholung !== undefined) {
+      if (wiederholung['eingabe_json'] !== stapelJson) {
+        throw new Eingabefehler(
+          'Der Idempotenzschlüssel wurde bereits für einen anderen Monatsstapel verwendet.',
+        )
+      }
+      const ids = JSON.parse(String(wiederholung['vorschuss_ids_json'])) as readonly number[]
+      datenbank.exec('COMMIT')
+      return ids
+    }
+
     for (const zahlung of zahlungen) pruefeVorschuss(datenbank, zahlung)
     pruefeOffen(datenbank, stapel.zuordnungsjahr, 'Vorschuss')
 
@@ -91,9 +115,9 @@ export function stapelErfassen(
     }
 
     const platzhalter = zahlungen.map(() => '?').join(', ')
-    const vorhanden = datenbank
+    const vorhandeneMonate = datenbank
       .prepare(
-        `SELECT id, zuordnungsmonat, datum, betrag_cent, bankkonto_id
+        `SELECT DISTINCT zuordnungsmonat
          FROM vorschuss
          WHERE zuordnungsjahr = ? AND eigentuemer_id = ?
            AND zuordnungsmonat IN (${platzhalter})`,
@@ -103,37 +127,24 @@ export function stapelErfassen(
         stapel.eigentuemerId,
         ...zahlungen.map((zahlung) => zahlung.zuordnungsmonat),
       )
-    const vorhandenNachMonat = new Map(
-      vorhanden.map((zeile) => [Number(zeile['zuordnungsmonat']), zeile]),
-    )
-
-    const belegteMonateMitAbweichung = zahlungen
-      .filter((zahlung) => {
-        const zeile = vorhandenNachMonat.get(zahlung.zuordnungsmonat)
-        return (
-          zeile !== undefined &&
-          (Number(zeile['betrag_cent']) !== zahlung.betragCent ||
-            Number(zeile['bankkonto_id']) !== zahlung.bankkontoId)
-        )
-      })
-      .map((zahlung) => zahlung.zuordnungsmonat)
-
-    if (belegteMonateMitAbweichung.length > 0) {
-      const monate = belegteMonateMitAbweichung.join(', ')
+    if (vorhandeneMonate.length > 0) {
+      const monate = vorhandeneMonate
+        .map((zeile) => Number(zeile['zuordnungsmonat']))
+        .sort((a, b) => a - b)
+        .join(', ')
       throw new Eingabefehler(
-        `Für ${stapel.zuordnungsjahr} sind beim Eigentümer bereits abweichende Zahlungen für Monat${belegteMonateMitAbweichung.length === 1 ? '' : 'e'} ${monate} erfasst. Der Monatsstapel wurde nicht übernommen.`,
+        `Für ${stapel.zuordnungsjahr} sind beim Eigentümer bereits Zahlungen für Monat${vorhandeneMonate.length === 1 ? '' : 'e'} ${monate} erfasst. Der Monatsstapel wurde nicht übernommen.`,
       )
     }
 
-    const idsNachMonat = new Map(
-      vorhanden.map((zeile) => [Number(zeile['zuordnungsmonat']), Number(zeile['id'])]),
-    )
-    for (const zahlung of zahlungen) {
-      if (!idsNachMonat.has(zahlung.zuordnungsmonat)) {
-        idsNachMonat.set(zahlung.zuordnungsmonat, erfassen(datenbank, zahlung))
-      }
-    }
-    const ids = zahlungen.map((zahlung) => idsNachMonat.get(zahlung.zuordnungsmonat)!)
+    const ids = zahlungen.map((zahlung) => erfassen(datenbank, zahlung))
+    datenbank
+      .prepare(
+        `INSERT INTO vorschuss_stapel_anfrage (
+           idempotenzschluessel, eingabe_json, vorschuss_ids_json
+         ) VALUES (?, ?, ?)`,
+      )
+      .run(stapel.idempotenzschluessel, stapelJson, JSON.stringify(ids))
     datenbank.exec('COMMIT')
     return ids
   } catch (fehler) {
@@ -155,7 +166,6 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussE
   // sich nicht durch eine Verschiebung der Zahlung still verändern.
   pruefeOffen(datenbank, bisherigesZuordnungsjahr(datenbank, id), 'Vorschuss')
   pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
-  pruefeMonatNichtBelegt(datenbank, eingabe, id)
 
   datenbank
     .prepare(
@@ -289,9 +299,7 @@ function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): vo
   ])
   if (eingabe.zuordnungsmonat !== undefined && eingabe.zuordnungsmonat !== null) {
     pruefeForm('Vorschuss', [['zuordnungsmonat', eingabe.zuordnungsmonat, 'ganzzahlAbNull']])
-    if (eingabe.zuordnungsmonat < 1 || eingabe.zuordnungsmonat > 12) {
-      throw new Eingabefehler('Vorschuss: der Zuordnungsmonat muss zwischen 1 und 12 liegen.')
-    }
+    pruefeZuordnungsmonat('Vorschuss', eingabe.zuordnungsmonat)
   }
   pruefeAngelegt(datenbank, eingabe.zuordnungsjahr)
 
@@ -312,45 +320,22 @@ function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): vo
   zweck(datenbank, eingabe.bankkontoId)
 }
 
-function pruefeMonatNichtBelegt(
-  datenbank: DatabaseSync,
-  eingabe: VorschussEingabe,
-  ausgenommenId?: number,
-): void {
-  if (eingabe.zuordnungsmonat == null) return
-
-  const vorhanden = datenbank
-    .prepare(
-      `SELECT id FROM vorschuss
-       WHERE zuordnungsjahr = ? AND eigentuemer_id = ? AND zuordnungsmonat = ?
-         AND (? IS NULL OR id <> ?)`,
-    )
-    .get(
-      eingabe.zuordnungsjahr,
-      eingabe.eigentuemerId,
-      eingabe.zuordnungsmonat,
-      ausgenommenId ?? null,
-      ausgenommenId ?? null,
-    )
-  if (vorhanden !== undefined) {
-    throw new Eingabefehler(
-      `Für ${eingabe.zuordnungsjahr} ist beim Eigentümer bereits ein Vorschuss für Monat ${eingabe.zuordnungsmonat} erfasst.`,
-    )
-  }
-}
-
 function pruefeStapel(eingabe: VorschussStapelEingabe): VorschussStapelEingabe {
   if (typeof eingabe !== 'object' || eingabe === null) {
     throw new Eingabefehler('Vorschussstapel: unbrauchbare Angaben.')
   }
   pruefeForm('Vorschussstapel', [
     ['bestaetigt', eingabe?.bestaetigt, 'jaNein'],
+    ['idempotenzschluessel', eingabe?.idempotenzschluessel, 'text'],
     ['zuordnungsjahr', eingabe?.zuordnungsjahr, 'ganzzahlAbNull'],
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
   ])
   if (!eingabe.bestaetigt) {
     throw new Eingabefehler('Vorschussstapel: tatsächliche Zahlungseingänge müssen ausdrücklich bestätigt werden.')
+  }
+  if (eingabe.idempotenzschluessel.trim() === '' || eingabe.idempotenzschluessel.length > 200) {
+    throw new Eingabefehler('Vorschussstapel: der Idempotenzschlüssel ist unbrauchbar.')
   }
 
   if (!Array.isArray(eingabe.zahlungen) || eingabe.zahlungen.length < 1 || eingabe.zahlungen.length > 12) {
@@ -364,9 +349,7 @@ function pruefeStapel(eingabe: VorschussStapelEingabe): VorschussStapelEingabe {
       ['zuordnungsmonat', zahlung?.zuordnungsmonat, 'ganzzahlAbNull'],
       ['betragCent', zahlung?.betragCent, 'ganzzahlAbNull'],
     ])
-    if (zahlung.zuordnungsmonat < 1 || zahlung.zuordnungsmonat > 12) {
-      throw new Eingabefehler('Vorschussstapel: jeder Monat muss zwischen 1 und 12 liegen.')
-    }
+    pruefeZuordnungsmonat('Vorschussstapel', zahlung.zuordnungsmonat)
     if (zahlung.betragCent === 0) {
       throw new Eingabefehler('Vorschussstapel: ausgewählte tatsächliche Zahlungen brauchen einen Betrag größer als null.')
     }
@@ -383,6 +366,13 @@ function pruefeStapel(eingabe: VorschussStapelEingabe): VorschussStapelEingabe {
 
   return {
     ...eingabe,
+    idempotenzschluessel: eingabe.idempotenzschluessel.trim(),
     zahlungen: zahlungen.sort((einer, anderer) => einer.zuordnungsmonat - anderer.zuordnungsmonat),
+  }
+}
+
+function pruefeZuordnungsmonat(was: string, monat: number): void {
+  if (monat < 1 || monat > 12) {
+    throw new Eingabefehler(`${was}: der Zuordnungsmonat muss zwischen 1 und 12 liegen.`)
   }
 }

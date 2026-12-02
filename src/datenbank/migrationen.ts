@@ -887,4 +887,22 @@ export const migrationen: readonly Migration[] = [
         WHERE zuordnungsmonat IS NOT NULL;
     `,
   },
+  {
+    version: 27,
+    name: 'vorschussstapel-mit-wiederholungsschutz',
+    sql: `
+      -- Die Monatszuordnung beschreibt den fachlichen Monat, ist aber keine
+      -- Eindeutigkeit: tatsächliche Teilzahlungen im selben Monat bleiben möglich.
+      DROP INDEX vorschuss_monat_eindeutig;
+
+      -- Dieses Protokoll speichert nur den Schlüssel des Sammelauftrags und
+      -- seine Antwort. Die Zahlungen selbst bleiben ausschließlich in
+      -- der Tabelle vorschuss.
+      CREATE TABLE vorschuss_stapel_anfrage (
+        idempotenzschluessel TEXT PRIMARY KEY CHECK (length(trim(idempotenzschluessel)) > 0),
+        eingabe_json TEXT NOT NULL,
+        vorschuss_ids_json TEXT NOT NULL
+      );
+    `,
+  },
 ]

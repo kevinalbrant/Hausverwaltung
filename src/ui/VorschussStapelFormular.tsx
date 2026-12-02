@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type {
   Bankkonto,
   Eigentuemer,
+  Vorschuss,
   VorschussStapelEingabe,
   Vorschusszeile,
 } from '../gemeinschaft/anwendung.ts'
@@ -17,7 +18,7 @@ export function VorschussStapelFormular(eigenschaften: {
   zeilen: readonly Vorschusszeile[]
   eigentuemer: readonly Eigentuemer[]
   bankkonten: readonly Bankkonto[]
-  speichern: (eingabe: VorschussStapelEingabe) => Promise<void>
+  speichern: (eingabe: VorschussStapelEingabe) => Promise<boolean>
   abbrechen: () => void
   gesperrt: boolean
 }) {
@@ -36,11 +37,13 @@ export function VorschussStapelFormular(eigenschaften: {
   const kontoname = new Map(
     eigenschaften.bankkonten.map((konto) => [konto.id, konto.bezeichnung]),
   )
-  const vorhandeneMonate = new Map(
-    vorhandeneZahlungen
-      .filter((vorschuss) => vorschuss.zuordnungsmonat !== null)
-      .map((vorschuss) => [vorschuss.zuordnungsmonat, vorschuss]),
-  )
+  const vorhandeneMonate = new Map<number, Vorschuss[]>()
+  for (const vorschuss of vorhandeneZahlungen) {
+    if (vorschuss.zuordnungsmonat === null) continue
+    const monatlicheZahlungen = vorhandeneMonate.get(vorschuss.zuordnungsmonat) ?? []
+    monatlicheZahlungen.push(vorschuss)
+    vorhandeneMonate.set(vorschuss.zuordnungsmonat, monatlicheZahlungen)
+  }
   const ausgewählteZahlungen = monatsnamen.flatMap((monat, index) => {
     const nummer = index + 1
     if (!ausgewaehlt[index] || vorhandeneMonate.has(nummer)) return []
@@ -81,7 +84,7 @@ export function VorschussStapelFormular(eigenschaften: {
         onSubmit={(ereignis) => {
           ereignis.preventDefault()
           if (!vollstaendig) return
-          void eigenschaften.speichern({
+          const eingabe = {
             bestaetigt: true,
             zuordnungsjahr: eigenschaften.jahr,
             eigentuemerId,
@@ -90,7 +93,16 @@ export function VorschussStapelFormular(eigenschaften: {
               zuordnungsmonat: zahlung.zuordnungsmonat,
               betragCent: zahlung.betragCent!,
             })),
-          })
+          }
+          const abfrageschluessel = `vorschuss-stapel:${JSON.stringify(eingabe)}`
+          const idempotenzschluessel =
+            localStorage.getItem(abfrageschluessel) ?? crypto.randomUUID()
+          localStorage.setItem(abfrageschluessel, idempotenzschluessel)
+          void eigenschaften
+            .speichern({ ...eingabe, idempotenzschluessel })
+            .then((erfolgreich) => {
+              if (erfolgreich) localStorage.removeItem(abfrageschluessel)
+            })
         }}
       >
         <fieldset className="blank">
@@ -189,6 +201,8 @@ export function VorschussStapelFormular(eigenschaften: {
               {monatsnamen.map((monat, index) => {
                 const nummer = index + 1
                 const vorhanden = vorhandeneMonate.get(nummer)
+                const vorhandeneSumme =
+                  vorhanden?.reduce((summe, vorschuss) => summe + vorschuss.betragCent, 0) ?? null
                 return (
                   <tr key={monat}>
                     <td>
@@ -210,10 +224,10 @@ export function VorschussStapelFormular(eigenschaften: {
                     <th scope="row">{monat}</th>
                     <td className="zahl">
                       <Zahlenfeld
-                        key={`${eigentuemerId}-${nummer}-${vorlageVersion}-${vorhanden?.id ?? ''}`}
+                        key={`${eigentuemerId}-${nummer}-${vorlageVersion}-${vorhanden?.map(({ id }) => id).join('-') ?? ''}`}
                         beschriftung={`Betrag ${monat} in €`}
                         beschriftungVersteckt
-                        wert={vorhanden?.betragCent ?? betraegeCent[index] ?? null}
+                        wert={vorhandeneSumme ?? betraegeCent[index] ?? null}
                         aendern={(betrag) => {
                           setBetraegeCent((aktuell) =>
                             aktuell.map((wert, position) =>
@@ -231,7 +245,9 @@ export function VorschussStapelFormular(eigenschaften: {
                       />
                     </td>
                     <td>
-                      {vorhanden === undefined ? '—' : `Bereits erfasst: ${alsEuro(vorhanden.betragCent)}`}
+                      {vorhanden === undefined
+                        ? '—'
+                        : `${vorhanden.length} erfasst: ${alsEuro(vorhandeneSumme ?? 0)}`}
                     </td>
                   </tr>
                 )

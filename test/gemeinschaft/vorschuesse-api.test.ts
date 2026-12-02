@@ -45,6 +45,7 @@ test('die API übernimmt einen bestätigten Monatsstapel und wiederholt ihn ohne
 
   const eingabe = {
     bestaetigt: true,
+    idempotenzschluessel: 'api-stapel-2026-vera',
     zuordnungsjahr: 2026,
     eigentuemerId,
     bankkontoId,

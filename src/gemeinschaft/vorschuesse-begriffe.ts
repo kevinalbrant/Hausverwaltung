@@ -56,6 +56,8 @@ export type Vorschuss = VorschussEingabe & {
 export type VorschussStapelEingabe = {
   /** Die verwaltende Person bestätigt, dass die enthaltenen Zahlungen eingegangen sind. */
   readonly bestaetigt: boolean
+  /** Bleibt für einen wiederholten HTTP-Aufruf desselben Stapels unverändert. */
+  readonly idempotenzschluessel: string
   readonly zuordnungsjahr: number
   readonly eigentuemerId: number
   readonly bankkontoId: number
