@@ -44,10 +44,9 @@ export type Mieter = {
  * Die zeitlich begrenzte Überlassung einer Einheit an einen Mieter, wie sie
  * erfasst wird.
  *
- * Die Vorauszahlungen und die Kaltmiete sind **monatliche** Beträge — das ist
- * die Angabe, die im Mietvertrag steht. Was in einer Wirtschaftsperiode
- * zusammenkommt, folgt daraus und wird nicht daneben geführt: zwei Fassungen
- * derselben Zahl könnten voneinander abweichen.
+ * Die Vorauszahlungen sind **monatliche** Beträge — das ist die Angabe, die im
+ * Mietvertrag steht. Die Kaltmiete bleibt als altes Stammdatum erhalten, wird
+ * von der vereinfachten Oberfläche aber nicht mehr erfasst.
  */
 export type MietverhaeltnisEingabe = {
   /** Die vermietete Einheit. Sie gehört der Gemeinschaft; hier steht nur ihre Kennung. */
@@ -81,13 +80,16 @@ export type MietverhaeltnisEingabe = {
   /**
    * Die monatliche Kaltmiete, ganzzahlig in Cent — ein reines Stammdatum. Sie
    * geht in keine Abrechnung ein; Mietzahlungen und Forderungen sind nicht
-   * Gegenstand dieses Kontexts.
+   * Gegenstand dieses Kontexts. Ältere Aufrufer dürfen sie weiter mitsenden;
+   * ausgelassen bleibt der vorhandene Wert beim Ändern bestehen.
    */
-  readonly kaltmieteMonatlichCent: number
+  readonly kaltmieteMonatlichCent?: number
 }
 
-export type Mietverhaeltnis = MietverhaeltnisEingabe & {
+export type Mietverhaeltnis = Omit<MietverhaeltnisEingabe, 'kaltmieteMonatlichCent'> & {
   readonly id: number
+  /** Der gespeicherte Altwert, auch wenn ihn die vereinfachte Eingabe nicht mehr enthält. */
+  readonly kaltmieteMonatlichCent: number
 }
 
 /**
@@ -517,6 +519,8 @@ export type Betriebskostenuebersicht = {
    * Abschluss der Periode, und bis dahin fehlt die Hälfte.
    */
   readonly offeneHeizkosten: number
+  /** Überschneidende Nutzungszeiträume in der gezeigten Periode sperren endgültige Dokumente. */
+  readonly ueberschneidungen: readonly Ueberschneidung[]
   /**
    * Erfasste Werte, deren Mietverhältnis es in der Periode nicht mehr gibt.
    *

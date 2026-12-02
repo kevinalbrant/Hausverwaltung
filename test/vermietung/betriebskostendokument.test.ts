@@ -361,3 +361,46 @@ test('eine Gutschrift des Ablesedienstes sperrt das Dokument nicht', () => {
   assert.match(dokument.html, /Heiz- und Warmwasserkosten/)
   assert.match(dokument.html, /12,00\s€/u)
 })
+
+test('überschneidende Mietzeiträume bleiben als Entwurf sichtbar und blockieren endgültige Dokumente', () => {
+  const aufbau = bestand()
+  const vorlage = beispielmietverhaeltnis(aufbau.einheitId)
+  const vorher = aufbau.vermietung.mietverhaeltnisAnlegen({
+    ...vorlage,
+    beginn: '2026-01-01',
+    ende: '2026-06-30',
+  })
+  const nachher = aufbau.vermietung.mietverhaeltnisAnlegen({
+    ...vorlage,
+    mieter: {
+      name: 'Bernd Sasse',
+      anschrift: { strasse: 'Lindenstraße 7', plz: '30159', ort: 'Hannover' },
+    },
+    beginn: '2026-06-15',
+    ende: null,
+  })
+  buchenUndAbschliessen(aufbau)
+  for (const mietverhaeltnisId of [vorher, nachher]) {
+    aufbau.vermietung.heizkostenbetragErfassen({
+      jahr: 2026,
+      ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+      betragCent: 42000,
+    })
+  }
+
+  const entwurf = aufbau.vermietung.betriebskostenabrechnungen(2026)
+  assert.equal(entwurf.abrechnungen.length, 2)
+  assert.deepEqual(entwurf.ueberschneidungen, [
+    { einheitId: aufbau.einheitId, mietverhaeltnisIds: [vorher, nachher], von: '2026-06-15', bis: '2026-06-30' },
+  ])
+  assert.throws(
+    () => aufbau.vermietung.betriebskostenabrechnungDokument(vorher),
+    (fehler: unknown) =>
+      fehler instanceof Eingabefehler && /überschneiden/i.test(fehler.message),
+  )
+  assert.throws(
+    () => aufbau.vermietung.betriebskostenabrechnungDokument(nachher),
+    (fehler: unknown) =>
+      fehler instanceof Eingabefehler && /überschneiden/i.test(fehler.message),
+  )
+})

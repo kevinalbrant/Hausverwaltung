@@ -49,7 +49,7 @@ export function anlegen(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe
          betriebskosten_vorauszahlung_monatlich_cent,
          heizkosten_vorauszahlung_monatlich_cent,
          kaltmiete_monatlich_cent
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0))`,
     )
     .run(...werte(eingabe))
 
@@ -77,7 +77,7 @@ export function aendern(
            beginn = ?, ende = ?, personenzahl = ?,
            betriebskosten_vorauszahlung_monatlich_cent = ?,
            heizkosten_vorauszahlung_monatlich_cent = ?,
-           kaltmiete_monatlich_cent = ?
+           kaltmiete_monatlich_cent = COALESCE(?, kaltmiete_monatlich_cent)
        WHERE id = ?`,
     )
     .run(...werte(eingabe), id)
@@ -251,7 +251,7 @@ function werte(eingabe: MietverhaeltnisEingabe): readonly (string | number | nul
     eingabe.personenzahl,
     eingabe.betriebskostenvorauszahlungMonatlichCent,
     eingabe.heizkostenvorauszahlungMonatlichCent,
-    eingabe.kaltmieteMonatlichCent,
+    eingabe.kaltmieteMonatlichCent ?? null,
   ]
 }
 
@@ -291,8 +291,11 @@ function pruefeMietverhaeltnis(datenbank: DatabaseSync, eingabe: Mietverhaeltnis
       eingabe?.heizkostenvorauszahlungMonatlichCent,
       'ganzzahlAbNull',
     ],
-    ['kaltmieteMonatlichCent', eingabe?.kaltmieteMonatlichCent, 'ganzzahlAbNull'],
   ])
+
+  if (eingabe.kaltmieteMonatlichCent !== undefined) {
+    pruefeForm('Mietverhältnis', [['kaltmieteMonatlichCent', eingabe.kaltmieteMonatlichCent, 'ganzzahlAbNull']])
+  }
 
   pruefeTag('beginn', eingabe.beginn)
   // `null` ist eine Angabe — „läuft noch" —, alles andere muss ein Tag sein.

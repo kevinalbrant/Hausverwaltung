@@ -109,6 +109,12 @@ nav button {
   color: var(--schrift-leise);
 }
 
+nav button.unterbereich {
+  width: calc(100% - 0.5rem);
+  margin-left: 0.5rem;
+  font-size: 0.84rem;
+}
+
 nav button:hover {
   background: var(--grund);
   color: var(--schrift);

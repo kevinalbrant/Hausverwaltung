@@ -126,6 +126,25 @@ test('ein Mietverhältnis wird zu einem Tag beendet und bleibt danach lesbar', (
   assert.equal(beendet?.nutzungszeitraum.bis, '2026-06-30')
 })
 
+test('Kaltmiete ist bei der vereinfachten Eingabe optional und vorhandene Werte bleiben erhalten', () => {
+  const { vermietung, einheiten } = bestand()
+  const eingabe = beispielmietverhaeltnis(einheiten[0] ?? 0)
+  const { kaltmieteMonatlichCent, ...vereinfachteEingabe } = eingabe
+  assert.equal(kaltmieteMonatlichCent, 78000)
+
+  const neu = vermietung.mietverhaeltnisAnlegen(vereinfachteEingabe)
+  const [angelegt] = zurEinheit(vermietung, eingabe.einheitId).mietverhaeltnisse
+  assert.equal(angelegt?.id, neu)
+  assert.equal(angelegt?.kaltmieteMonatlichCent, 0)
+
+  const alt = vermietung.mietverhaeltnisAnlegen(eingabe)
+  vermietung.mietverhaeltnisAendern(alt, vereinfachteEingabe)
+  const bestehend = zurEinheit(vermietung, eingabe.einheitId).mietverhaeltnisse.find(
+    (eintrag) => eintrag.id === alt,
+  )
+  assert.equal(bestehend?.kaltmieteMonatlichCent, 78000)
+})
+
 test('ein Ende vor dem Beginn wird abgewiesen — auch beim Beenden', () => {
   const { vermietung, einheiten } = bestand()
   const eingabe = beispielmietverhaeltnis(einheiten[0] ?? 0)

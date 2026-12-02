@@ -36,7 +36,61 @@ type Bearbeitung =
  * Eigentümer, nicht nur die eigenen. Das ist der Grund, aus dem diese Anwendung
  * ausschließlich auf dem Rechner der verwaltenden Person läuft.
  */
-export function MietverhaeltnisseSeite() {
+export function MietverhaeltnisseSeite(eigenschaften: {
+  aktiviert: boolean | null
+  fehler: string
+  speichert: boolean
+  aktivierungAendern: (aktiviert: boolean) => void
+  erneutLaden: () => void
+}) {
+  if (eigenschaften.aktiviert !== true) {
+    return (
+      <>
+        <Seitenkopf
+          titel="Mieter & Zeiträume"
+          erklaerung="Optionaler Bereich für Betriebskostenabrechnungen gegenüber Mietern. Die Gemeinschaftsverwaltung funktioniert vollständig ohne Mieterdaten."
+        />
+        {eigenschaften.aktiviert === null ? (
+          <p role="status" className={eigenschaften.fehler === '' ? undefined : 'abweichung'}>
+            {eigenschaften.fehler === '' ? 'Einstellung wird geladen …' : eigenschaften.fehler}
+          </p>
+        ) : (
+          <>
+            <p role="status">
+              Der Vermietungsbereich ist ausgeschaltet. Vorhandene Mieterdaten bleiben gespeichert;
+              die Einstellung ändert keine Gemeinschaftsabrechnung.
+            </p>
+            {eigenschaften.fehler !== '' && (
+              <p role="status" className="abweichung">{eigenschaften.fehler}</p>
+            )}
+            <div className="knopfreihe">
+              <button
+                type="button"
+                className="haupt"
+                disabled={eigenschaften.speichert}
+                onClick={() => eigenschaften.aktivierungAendern(true)}
+              >
+                {eigenschaften.speichert ? 'Speichert …' : 'Vermietungsbereich nutzen'}
+              </button>
+            </div>
+          </>
+        )}
+        {eigenschaften.aktiviert === null && eigenschaften.fehler !== '' && (
+          <button type="button" onClick={eigenschaften.erneutLaden}>Erneut versuchen</button>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <MietverhaeltnisseBestand
+      ausblenden={() => eigenschaften.aktivierungAendern(false)}
+      speichert={eigenschaften.speichert}
+    />
+  )
+}
+
+function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speichert: boolean }) {
   const {
     uebersicht,
     bearbeitung,
@@ -82,7 +136,7 @@ export function MietverhaeltnisseSeite() {
 
   const kopf = (
     <Seitenkopf
-      titel="Mietverhältnisse"
+      titel="Mieter & Zeiträume"
       erklaerung="Je Einheit die Mieter, ihre Zeiträume und Vorauszahlungen — die Grundlage der Betriebskostenabrechnung. Nicht jede Einheit ist vermietet."
     />
   )
@@ -103,6 +157,17 @@ export function MietverhaeltnisseSeite() {
   return (
     <>
       {kopf}
+
+      <div className="knopfreihe">
+        <button
+          type="button"
+          className="leise"
+          disabled={eigenschaften.speichert}
+          onClick={eigenschaften.ausblenden}
+        >
+          Vermietungsbereich ausblenden
+        </button>
+      </div>
 
       <Periodenauswahl
         jahr={uebersicht.jahr}
@@ -224,9 +289,6 @@ function Einheitskarte(eigenschaften: {
             <th scope="col" className="zahl">
               Heizkosten je Monat
             </th>
-            <th scope="col" className="zahl">
-              Kaltmiete je Monat
-            </th>
             <th scope="col">
               <span className="nur-fuer-vorleser">Bearbeiten</span>
             </th>
@@ -245,7 +307,6 @@ function Einheitskarte(eigenschaften: {
                 {alsEuro(eintrag.betriebskostenvorauszahlungMonatlichCent)}
               </td>
               <td className="zahl">{alsEuro(eintrag.heizkostenvorauszahlungMonatlichCent)}</td>
-              <td className="zahl">{alsEuro(eintrag.kaltmieteMonatlichCent)}</td>
               <td>
                 <button
                   type="button"
@@ -275,7 +336,7 @@ function Einheitskarte(eigenschaften: {
           ))}
           {mietverhaeltnisse.length === 0 && (
             <tr>
-              <td colSpan={8} className="leer">
+              <td colSpan={7} className="leer">
                 Nicht vermietet.
               </td>
             </tr>

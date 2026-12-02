@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type {
   Betriebskostenabrechnung,
+  Betriebskostenuebersicht,
   VerwaisteVorauszahlung,
   Vorauszahlungsangabe,
   Vorauszahlungsart,
@@ -149,6 +150,8 @@ export function BetriebskostenSeite() {
             </p>
           </div>
 
+          <Ueberschneidungshinweis uebersicht={uebersicht} />
+
           <Verwaistenhinweis
             betraege={uebersicht.verwaisteVorauszahlungen}
             entfernen={(eintrag) => void entfernen(eintrag.mietverhaeltnisId, eintrag.art)}
@@ -158,6 +161,9 @@ export function BetriebskostenSeite() {
             <Abrechnungskarte
               key={abrechnung.mietverhaeltnis.id}
               abrechnung={abrechnung}
+              dokumentGesperrt={uebersicht.ueberschneidungen.some((ueberschneidung) =>
+                ueberschneidung.mietverhaeltnisIds.includes(abrechnung.mietverhaeltnis.id),
+              )}
               erfassen={(art) => bearbeite({ abrechnung, art })}
             />
           ))}
@@ -212,6 +218,7 @@ function geleisteteWerte(abrechnungen: readonly Betriebskostenabrechnung[]): num
  */
 function Abrechnungskarte(eigenschaften: {
   abrechnung: Betriebskostenabrechnung
+  dokumentGesperrt: boolean
   erfassen: (art: Vorauszahlungsart) => void
 }) {
   const { abrechnung } = eigenschaften
@@ -307,6 +314,11 @@ function Abrechnungskarte(eigenschaften: {
         <p className="nebenbei">
           Ein Dokument entsteht erst mit dem Heizkostenbetrag dieses Nutzungszeitraums — bitte im
           Bereich Heizkosten übertragen. Wo keine Heizkosten anfallen, ist null Euro die Angabe.
+        </p>
+      ) : eigenschaften.dokumentGesperrt ? (
+        <p className="nebenbei abweichung">
+          Wegen einer überschneidenden Nutzung ist kein endgültiges Dokument möglich. Korrigieren Sie
+          den Zeitraum im Bereich „Mieter &amp; Zeiträume“.
         </p>
       ) : (
         <p>
@@ -484,6 +496,35 @@ function Verwaistenhinweis(eigenschaften: {
             >
               Entfernen
             </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+
+/** Zeigt Überschneidungen der gewählten Periode und hält die betroffenen PDFs zurück. */
+function Ueberschneidungshinweis(eigenschaften: { uebersicht: Betriebskostenuebersicht }) {
+  const { ueberschneidungen, abrechnungen } = eigenschaften.uebersicht
+  if (ueberschneidungen.length === 0) return null
+
+  const mietername = (id: number): string =>
+    abrechnungen.find((eintrag) => eintrag.mietverhaeltnis.id === id)?.mietverhaeltnis.mieter.name ??
+    `Mietverhältnis ${id}`
+
+  return (
+    <div className="karte">
+      <p className="abweichung" role="status">
+        In dieser Periode überschneiden sich Mietzeiträume. Die Entwürfe bleiben sichtbar, endgültige
+        Betriebskostenabrechnungen sind bis zur Korrektur gesperrt.
+      </p>
+      <ul>
+        {ueberschneidungen.map((ueberschneidung) => (
+          <li key={ueberschneidung.mietverhaeltnisIds.join('-')}>
+            {mietername(ueberschneidung.mietverhaeltnisIds[0])} und{' '}
+            {mietername(ueberschneidung.mietverhaeltnisIds[1])}: ab {alsTag(ueberschneidung.von)}
+            {ueberschneidung.bis === null ? ' (offen)' : ` bis ${alsTag(ueberschneidung.bis)}`}
           </li>
         ))}
       </ul>

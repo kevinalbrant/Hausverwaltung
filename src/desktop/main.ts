@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, session, type Session } from 'electron'
 
 import { gemeinschaftAnwendung } from '../gemeinschaft/anwendung.ts'
+import { anwendungseinstellungenAnwendung } from '../einstellungen/anwendung.ts'
 import { erzeugeServer } from '../server/http.ts'
 import { vermietungAnwendung } from '../vermietung/anwendung.ts'
 import { uebernehmeDatenbank } from './daten.ts'
@@ -119,7 +120,10 @@ async function starte(): Promise<void> {
   app.once('will-quit', () => gemeinschaft.schliessen())
   const vermietung = vermietungAnwendung(datenbank)
   app.once('will-quit', () => vermietung.schliessen())
+  const anwendungseinstellungen = anwendungseinstellungenAnwendung(datenbank)
+  app.once('will-quit', () => anwendungseinstellungen.schliessen())
   const server = erzeugeServer(gemeinschaft, vermietung, join(app.getAppPath(), 'web'), {
+    anwendungseinstellungen,
     zugriffErlaubt: (anfrage) => anfrage.headers[zugriffsheader] === zugriff,
     pdfDrucken: (html) => druckePdf(html, sitzung),
   })

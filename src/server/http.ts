@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, normalize } from 'node:path'
 
 import { heute } from '../darstellung/format.ts'
+import type { Anwendungseinstellungen } from '../einstellungen/anwendung.ts'
 import { alsPdf } from '../dokumente/druck.ts'
 import {
   Eingabefehler,
@@ -49,9 +50,11 @@ export function erzeugeServer(
   optionen: {
     pdfDrucken?: (html: string) => Promise<Buffer>
     zugriffErlaubt?: (anfrage: IncomingMessage) => boolean
+    anwendungseinstellungen?: Anwendungseinstellungen
   } = {},
 ): Server {
   const pdfDrucken = optionen.pdfDrucken ?? alsPdf
+  const anwendungseinstellungen = optionen.anwendungseinstellungen ?? anwendungseinstellungenImSpeicher()
   return createServer((anfrage, antwort) => {
     if (optionen.zugriffErlaubt && !optionen.zugriffErlaubt(anfrage)) {
       antwort.writeHead(403).end()
@@ -63,7 +66,15 @@ export function erzeugeServer(
 
     if (pfad.startsWith('/api/')) {
       const sendeDokument = (dokument: Dokument) => sendePdf(antwort, dokument, pdfDrucken)
-      beantworteApi(anwendung, vermietung, anfrage, antwort, adresse, sendeDokument).catch((fehler: unknown) => {
+      beantworteApi(
+        anwendung,
+        vermietung,
+        anwendungseinstellungen,
+        anfrage,
+        antwort,
+        adresse,
+        sendeDokument,
+      ).catch((fehler: unknown) => {
         const status = fehler instanceof Eingabefehler || fehler instanceof SyntaxError ? 400 : 500
         sendeJson(antwort, status, { fehler: fehler instanceof Error ? fehler.message : String(fehler) })
       })
@@ -77,6 +88,7 @@ export function erzeugeServer(
 interface ApiKontext {
   anwendung: GemeinschaftAnwendung
   vermietung: VermietungAnwendung
+  anwendungseinstellungen: Anwendungseinstellungen
   anfrage: IncomingMessage
   antwort: ServerResponse
   adresse: URL
@@ -97,6 +109,25 @@ type ApiHandler = (kontext: ApiKontext) => Promise<void>
 type ApiBedingung = 'ohneKennung' | 'mitKennung' | 'mitStapel' | 'immer'
 
 const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler }> = {
+  'einstellungen/vermietung GET': {
+    bedingung: 'mitKennung',
+    handler: async ({ anwendungseinstellungen, antwort }) => {
+      sendeJson(antwort, 200, { aktiviert: anwendungseinstellungen.vermietungsbereichAktiv() })
+    },
+  },
+
+  'einstellungen/vermietung PUT': {
+    bedingung: 'mitKennung',
+    handler: async ({ anwendungseinstellungen, antwort, anfrage }) => {
+      const eingabe = (await liesJson(anfrage)) as { aktiviert?: unknown }
+      if (typeof eingabe.aktiviert !== 'boolean') {
+        throw new Eingabefehler('Vermietungsbereich: aktiviert muss Ja oder Nein sein.')
+      }
+      anwendungseinstellungen.vermietungsbereichAktivSetzen(eingabe.aktiviert)
+      sendeJson(antwort, 200, { aktiviert: anwendungseinstellungen.vermietungsbereichAktiv() })
+    },
+  },
+
   'gemeinschaft GET': {
     bedingung: 'ohneKennung',
     handler: async ({ anwendung, antwort }) => {
@@ -685,6 +716,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
 async function beantworteApi(
   anwendung: GemeinschaftAnwendung,
   vermietung: VermietungAnwendung,
+  anwendungseinstellungen: Anwendungseinstellungen,
   anfrage: IncomingMessage,
   antwort: ServerResponse,
   adresse: URL,
@@ -706,7 +738,17 @@ async function beantworteApi(
       (eintrag.bedingung === 'mitKennung' && mitKennung))
 
   if (bedingungErfuellt) {
-    await eintrag.handler({ anwendung, vermietung, anfrage, antwort, adresse, kennung, rest, sendeDokument })
+    await eintrag.handler({
+      anwendung,
+      vermietung,
+      anwendungseinstellungen,
+      anfrage,
+      antwort,
+      adresse,
+      kennung,
+      rest,
+      sendeDokument,
+    })
     return
   }
 
@@ -808,6 +850,16 @@ async function liesJson(anfrage: IncomingMessage): Promise<unknown> {
   const teile: Buffer[] = []
   for await (const teil of anfrage) teile.push(teil as Buffer)
   return JSON.parse(Buffer.concat(teile).toString('utf8'))
+}
+
+function anwendungseinstellungenImSpeicher(): Anwendungseinstellungen {
+  let aktiviert = false
+  return {
+    vermietungsbereichAktiv: () => aktiviert,
+    vermietungsbereichAktivSetzen: (neuerWert) => {
+      aktiviert = neuerWert
+    },
+  }
 }
 
 function sendeJson(antwort: ServerResponse, status: number, koerper: unknown): void {

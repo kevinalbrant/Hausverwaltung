@@ -16,6 +16,7 @@ import type {
   ErfassteVorauszahlung,
   Periodenmietverhaeltnis,
   Vorauszahlungsangabe,
+  Ueberschneidung,
 } from './begriffe.ts'
 import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 import { monate, tage } from './kalender.ts'
@@ -64,6 +65,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       fassung: null,
       abrechnungen: [],
       offeneHeizkosten: 0,
+      ueberschneidungen: [],
       verwaisteVorauszahlungen: [],
     }
   }
@@ -99,10 +101,43 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     fassung: anteile.fassung,
     abrechnungen,
     offeneHeizkosten: abrechnungen.filter((eintrag) => eintrag.heizkostenCent === null).length,
+    ueberschneidungen: vermietung.ueberschneidungen.filter((ueberschneidung) =>
+      ueberschneidungInPeriode(ueberschneidung, gezeigt),
+    ),
     verwaisteVorauszahlungen: [...geleistet.values()].filter(
       (eintrag) => !mietverhaeltnisse.has(eintrag.mietverhaeltnisId),
     ),
   }
+}
+
+/**
+ * Hält ein endgültiges Dokument zurück, solange einer seiner Zeiträume mit
+ * einem zweiten Mietverhältnis derselben Einheit kollidiert. Die Übersicht
+ * bleibt als Entwurf lesbar, damit die verwaltende Person den Fehler korrigiert.
+ */
+export function pruefeDokumentOhneUeberschneidung(
+  datenbank: DatabaseSync,
+  mietverhaeltnisId: number,
+  jahr: number,
+): void {
+  const ueberschneidung = mietverhaeltnisuebersicht(datenbank, jahr).ueberschneidungen.find(
+    (eintrag) =>
+      eintrag.mietverhaeltnisIds.includes(mietverhaeltnisId) &&
+      ueberschneidungInPeriode(eintrag, jahr),
+  )
+  if (ueberschneidung === undefined) return
+
+  const bis = ueberschneidung.bis ?? 'offen'
+  throw new Eingabefehler(
+    `Betriebskostenabrechnung: die Nutzungszeiträume überschneiden sich vom ${ueberschneidung.von} bis ${bis}. Korrigiere die Mietverhältnisse, bevor ein endgültiges Dokument entsteht.`,
+  )
+}
+
+function ueberschneidungInPeriode(ueberschneidung: Ueberschneidung, jahr: number): boolean {
+  return (
+    ueberschneidung.von <= `${jahr}-12-31` &&
+    (ueberschneidung.bis === null || ueberschneidung.bis >= `${jahr}-01-01`)
+  )
 }
 
 /**

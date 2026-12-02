@@ -958,4 +958,20 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 29,
+    name: 'optionaler-vermietungsbereich',
+    sql: `
+      -- Die optionale Navigation ist eine Oberflächeneinstellung. Vorhandene
+      -- Mietverhältnisse bleiben erreichbar; eine bisher ungenutzte Vermietung
+      -- schaltet sich bei der Aktualisierung nicht ungefragt ein.
+      CREATE TABLE anwendungseinstellungen (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        vermietungsbereich_aktiv INTEGER NOT NULL CHECK (vermietungsbereich_aktiv IN (0, 1))
+      );
+
+      INSERT INTO anwendungseinstellungen (id, vermietungsbereich_aktiv)
+        VALUES (1, CASE WHEN EXISTS (SELECT 1 FROM mietverhaeltnis) THEN 1 ELSE 0 END);
+    `,
+  },
 ]

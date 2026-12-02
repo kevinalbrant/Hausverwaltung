@@ -226,12 +226,15 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>
       betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
-    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr, drucktag) =>
-      dokumente.betriebskostenabrechnung(
-        betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
-        dokumentangaben(datenbank),
-        drucktag ?? heute(),
-      ),
+    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr, drucktag) => {
+      const abrechnung = betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr)
+      betriebskosten.pruefeDokumentOhneUeberschneidung(
+        datenbank,
+        mietverhaeltnisId,
+        abrechnung.jahr,
+      )
+      return dokumente.betriebskostenabrechnung(abrechnung, dokumentangaben(datenbank), drucktag ?? heute())
+    },
 
     schliessen: () => datenbank.close(),
   }

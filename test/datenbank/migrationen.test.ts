@@ -330,3 +330,43 @@ test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', (
     anwendung.schliessen()
   }
 })
+
+test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sonst ausgeschaltet', () => {
+  const mitMietverhaeltnis = frischeDatenbankdatei()
+  const leer = frischeDatenbankdatei()
+  const bisherigeVersion = oeffneDatenbank(mitMietverhaeltnis, migrationen.slice(0, -1))
+  bisherigeVersion.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO einheit (id, bezeichnung, miteigentumsanteil, wohnflaeche_quadratdezimeter)
+      VALUES (1, 'Wohnung 1', 1000, 6840);
+    INSERT INTO eigentumszuordnung (einheit_id, ab_datum, eigentuemer_id)
+      VALUES (1, '0001-01-01', 1);
+    INSERT INTO mietverhaeltnis (
+      einheit_id, mieter_name, mieter_strasse, mieter_plz, mieter_ort,
+      beginn, ende, personenzahl, betriebskosten_vorauszahlung_monatlich_cent,
+      heizkosten_vorauszahlung_monatlich_cent, kaltmiete_monatlich_cent
+    ) VALUES (1, 'Katrin Uhlig', 'Lindenstraße 7', '30159', 'Hannover',
+              '2026-01-01', NULL, 2, 9000, 6500, 78000);
+  `)
+  bisherigeVersion.close()
+  oeffneDatenbank(leer, migrationen.slice(0, -1)).close()
+
+  const bestand = oeffneDatenbank(mitMietverhaeltnis)
+  const ohneMieter = oeffneDatenbank(leer)
+  try {
+    assert.equal(
+      Number(bestand.prepare('SELECT vermietungsbereich_aktiv FROM anwendungseinstellungen').get()?.['vermietungsbereich_aktiv']),
+      1,
+    )
+    assert.equal(
+      Number(ohneMieter.prepare('SELECT vermietungsbereich_aktiv FROM anwendungseinstellungen').get()?.['vermietungsbereich_aktiv']),
+      0,
+    )
+    assert.equal(Number(bestand.prepare('SELECT COUNT(*) AS anzahl FROM mietverhaeltnis').get()?.['anzahl']), 1)
+    assert.deepEqual(bestand.prepare('PRAGMA foreign_key_check').all(), [])
+  } finally {
+    bestand.close()
+    ohneMieter.close()
+  }
+})

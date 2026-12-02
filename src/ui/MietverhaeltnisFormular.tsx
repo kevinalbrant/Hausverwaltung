@@ -9,9 +9,9 @@ import { Ladezeichen } from './Ladezeichen.tsx'
 /**
  * Erfasst ein Mietverhältnis oder ändert es.
  *
- * Die Vorauszahlungen und die Kaltmiete stehen als **monatliche** Beträge im
- * Formular, weil sie so im Mietvertrag stehen. Was in einer Wirtschaftsperiode
- * zusammenkommt, rechnet die Anwendung.
+ * Die Vorauszahlungen stehen als **monatliche** Beträge im Formular, weil
+ * sie so im Mietvertrag stehen. Was in einer Wirtschaftsperiode zusammenkommt,
+ * rechnet die Anwendung.
  */
 export function MietverhaeltnisFormular(eigenschaften: {
   mietverhaeltnis: Mietverhaeltnis | null
@@ -53,9 +53,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
   const [heizkosten, setHeizkosten] = useState<number | null>(
     mietverhaeltnis?.heizkostenvorauszahlungMonatlichCent ?? 0,
   )
-  const [kaltmiete, setKaltmiete] = useState<number | null>(
-    mietverhaeltnis?.kaltmieteMonatlichCent ?? 0,
-  )
 
   /**
    * Die Eingabe, oder `null`, solange ein Zahlenfeld unlesbar ist. Einmal
@@ -69,7 +66,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
     personenzahl === null ||
     betriebskosten === null ||
     heizkosten === null ||
-    kaltmiete === null ||
     beginn === '' ||
     einheiten.length === 0
       ? null
@@ -81,7 +77,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
           personenzahl,
           betriebskostenvorauszahlungMonatlichCent: betriebskosten,
           heizkostenvorauszahlungMonatlichCent: heizkosten,
-          kaltmieteMonatlichCent: kaltmiete,
         }
 
   return (
@@ -172,17 +167,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
             nachkommastellen={2}
             breite="mittel"
           />
-          <Zahlenfeld
-            beschriftung="Kaltmiete in € je Monat"
-            wert={kaltmiete}
-            aendern={setKaltmiete}
-            nachkommastellen={2}
-            breite="mittel"
-          />
-
-          <p className="nebenbei">
-            Die Kaltmiete ist ein reines Stammdatum: sie geht in keine Abrechnung ein.
-          </p>
         </fieldset>
 
         <div className="knopfreihe abschluss">

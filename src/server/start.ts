@@ -2,6 +2,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { gemeinschaftAnwendung } from '../gemeinschaft/anwendung.ts'
+import { anwendungseinstellungenAnwendung } from '../einstellungen/anwendung.ts'
 import { vermietungAnwendung } from '../vermietung/anwendung.ts'
 import { erzeugeServer } from './http.ts'
 
@@ -14,7 +15,10 @@ const port = 4173
 // und Wirtschaftsperioden der Gemeinschaft und schreibt nie zurück.
 const anwendung = gemeinschaftAnwendung(datenbankpfad)
 const vermietung = vermietungAnwendung(datenbankpfad)
-const server = erzeugeServer(anwendung, vermietung, join(projektwurzel, 'dist'))
+const anwendungseinstellungen = anwendungseinstellungenAnwendung(datenbankpfad)
+const server = erzeugeServer(anwendung, vermietung, join(projektwurzel, 'dist'), {
+  anwendungseinstellungen,
+})
 
 // Nur der belegte Port wird übersetzt: er ist der eine Fall, der der
 // verwaltenden Person begegnet, und der harmloseste. Jeder andere Fehler bleibt
@@ -36,6 +40,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     server.close()
     anwendung.schliessen()
     vermietung.schliessen()
+    anwendungseinstellungen.schliessen()
     process.exit(0)
   })
 }

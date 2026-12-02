@@ -54,6 +54,11 @@ export type Mietverhaeltnisantwort = {
   readonly uebersicht: Mietverhaeltnisuebersicht
 }
 
+/** Der dauerhaft gespeicherte Zustand des optionalen Vermietungsbereichs. */
+export type VermietungsbereichAntwort = {
+  readonly aktiviert: boolean
+}
+
 /**
  * Was die Vermietung je Einheit an Personenzahl nahelegt.
  *
