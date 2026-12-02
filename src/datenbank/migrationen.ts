@@ -870,4 +870,21 @@ export const migrationen: readonly Migration[] = [
       CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
     `,
   },
+  {
+    version: 26,
+    name: 'vorschuesse-mit-zuordnungsmonat',
+    sql: `
+      -- Die monatliche Zuordnung ist unabhängig vom tatsächlichen Zahlungstag.
+      -- Alte Einträge bleiben ohne Monat, weil er sich aus einem unbekannten
+      -- oder abweichenden Zahlungstag nicht verlässlich ableiten lässt.
+      ALTER TABLE vorschuss ADD COLUMN zuordnungsmonat INTEGER
+        CHECK (zuordnungsmonat IS NULL OR zuordnungsmonat BETWEEN 1 AND 12);
+
+      -- Je Eigentümer und Zuordnungsmonat gibt es höchstens eine monatliche
+      -- Zahlung. Damit bleibt eine wiederholte Sammelerfassung idempotent.
+      CREATE UNIQUE INDEX vorschuss_monat_eindeutig
+        ON vorschuss (zuordnungsjahr, eigentuemer_id, zuordnungsmonat)
+        WHERE zuordnungsmonat IS NOT NULL;
+    `,
+  },
 ]

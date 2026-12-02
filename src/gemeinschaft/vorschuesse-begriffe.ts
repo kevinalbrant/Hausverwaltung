@@ -20,6 +20,12 @@ export type VorschussEingabe = {
    */
   readonly datum: string | null
   /**
+   * Der Monat, dem die Zahlung innerhalb des Zuordnungsjahrs gilt. Er ist
+   * unabhängig vom tatsächlichen Zahlungstag und bei älteren oder einzeln
+   * erfassten Zahlungen optional.
+   */
+  readonly zuordnungsmonat?: number | null
+  /**
    * Ganzzahlig in Cent, mit Vorzeichen: positiv fließt der Gemeinschaft zu.
    * Ein negativer Betrag ist eine **Erstattung** — die Rückzahlung eines
    * Guthabens an den Eigentümer, derselbe Vorgang in der Gegenrichtung.
@@ -43,6 +49,20 @@ export type VorschussEingabe = {
 
 export type Vorschuss = VorschussEingabe & {
   readonly id: number
+  readonly zuordnungsmonat: number | null
+}
+
+/** Die ausdrücklich bestätigten Monatszahlungen einer Sammelerfassung. */
+export type VorschussStapelEingabe = {
+  /** Die verwaltende Person bestätigt, dass die enthaltenen Zahlungen eingegangen sind. */
+  readonly bestaetigt: boolean
+  readonly zuordnungsjahr: number
+  readonly eigentuemerId: number
+  readonly bankkontoId: number
+  readonly zahlungen: readonly {
+    readonly zuordnungsmonat: number
+    readonly betragCent: number
+  }[]
 }
 
 /** Was ein Eigentümer in der gezeigten Periode gezahlt hat. */

@@ -120,12 +120,14 @@ export function Textfeld(eigenschaften: {
  */
 export function Zahlenfeld(eigenschaften: {
   beschriftung: string
+  beschriftungVersteckt?: boolean
   wert: number | null
   aendern: (wert: number | null) => void
   nachkommastellen?: number
   breite?: Breite
   optional?: boolean
   darfNegativ?: boolean
+  deaktiviert?: boolean
   gueltigkeitAendern?: (gueltig: boolean) => void
   /**
    * Eine zusätzliche Prüfung über die reine Lesbarkeit hinaus — z. B. „Betrag
@@ -147,10 +149,13 @@ export function Zahlenfeld(eigenschaften: {
 
   return (
     <label className={eigenschaften.breite ?? 'kurz'}>
-      {eigenschaften.beschriftung}
+      <span className={eigenschaften.beschriftungVersteckt ? 'nur-fuer-vorleser' : undefined}>
+        {eigenschaften.beschriftung}
+      </span>
       <input
         inputMode="decimal"
         value={text}
+        disabled={eigenschaften.deaktiviert ?? false}
         aria-invalid={lesbar && !zeigeZusatzmeldung ? undefined : true}
         onChange={(ereignis) => {
           const neuerText = ereignis.target.value

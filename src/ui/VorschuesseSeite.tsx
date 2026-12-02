@@ -1,13 +1,25 @@
 import { useEffect, useState } from 'react'
 
-import type { Vorschuss, VorschussEingabe, Vorschussuebersicht } from '../gemeinschaft/anwendung.ts'
+import type {
+  Vorschuss,
+  VorschussEingabe,
+  VorschussStapelEingabe,
+  Vorschussuebersicht,
+} from '../gemeinschaft/anwendung.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
-import { jahrAbfrage, sendeAnfrage, type Vorschussantwort } from './api.ts'
+import {
+  jahrAbfrage,
+  sendeAnfrage,
+  type Vorschussantwort,
+  type VorschussStapelantwort,
+} from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
+import { VorschussStapelFormular } from './VorschussStapelFormular.tsx'
+import { monatsname } from './monate.ts'
 
 export function VorschuesseSeite() {
   const {
@@ -23,6 +35,7 @@ export function VorschuesseSeite() {
   } = useFormular<Vorschussantwort, { readonly vorschuss: Vorschuss | null }>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
+  const [stapelDialog, setStapelDialog] = useState(false)
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -39,6 +52,21 @@ export function VorschuesseSeite() {
         ? `/api/vorschuesse${abgefragtesJahr}`
         : `/api/vorschuesse/${id}${abgefragtesJahr}`
     if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+  }
+
+  async function speichernStapel(eingabe: VorschussStapelEingabe): Promise<void> {
+    const abfrage = `?jahr=${eingabe.zuordnungsjahr}`
+    if (
+      await aendere(() =>
+        sendeAnfrage<VorschussStapelantwort>(
+          `/api/vorschuesse/stapel${abfrage}`,
+          'POST',
+          eingabe,
+        ),
+      )
+    ) {
+      setStapelDialog(false)
+    }
   }
 
   function loeschen(vorschuss: Vorschuss, name: string): void {
@@ -115,6 +143,13 @@ export function VorschuesseSeite() {
         >
           Vorschuss erfassen
         </button>
+        <button
+          type="button"
+          disabled={!erfassbar}
+          onClick={() => setStapelDialog(true)}
+        >
+          Monatsvorschüsse gemeinsam erfassen
+        </button>
       </div>
 
       {uebersicht.jahr !== null && uebersicht.jeEigentuemer.length === 0 && (
@@ -150,7 +185,31 @@ export function VorschuesseSeite() {
         </Dialog>
       )}
 
-      {bearbeitung === null && hinweis !== '' && (
+      {stapelDialog && uebersicht.jahr !== null && (
+        <Dialog
+          titel={`Monatsvorschüsse ${uebersicht.jahr}`}
+          hinweis={hinweis}
+          schliessen={() => {
+            setStapelDialog(false)
+            schliessen()
+          }}
+        >
+          <VorschussStapelFormular
+            jahr={uebersicht.jahr}
+            zeilen={uebersicht.jeEigentuemer}
+            eigentuemer={uebersicht.jeEigentuemer.map((zeile) => zeile.eigentuemer)}
+            bankkonten={uebersicht.bankkonten}
+            speichern={speichernStapel}
+            abbrechen={() => {
+              setStapelDialog(false)
+              schliessen()
+            }}
+            gesperrt={gesperrt}
+          />
+        </Dialog>
+      )}
+
+      {bearbeitung === null && !stapelDialog && hinweis !== '' && (
         <p role="status" className="abweichung">
           {hinweis}
         </p>
@@ -239,6 +298,7 @@ function Einzelvorschuesse(eigenschaften: {
         <thead>
           <tr>
             <th scope="col">Zuordnungsjahr</th>
+            <th scope="col">Monat</th>
             <th scope="col">Zahlungstag</th>
             <th scope="col">Eigentümer</th>
             <th scope="col">Bankkonto</th>
@@ -254,6 +314,7 @@ function Einzelvorschuesse(eigenschaften: {
           {geordnet.map(({ vorschuss, name }) => (
             <tr key={vorschuss.id}>
               <td>{vorschuss.zuordnungsjahr}</td>
+              <td>{monatsname(vorschuss.zuordnungsmonat)}</td>
               <td>{vorschuss.datum === null ? '—' : alsTag(vorschuss.datum)}</td>
               <td>{name}</td>
               <td>{kontoname.get(vorschuss.bankkontoId) ?? '—'}</td>
@@ -278,7 +339,7 @@ function Einzelvorschuesse(eigenschaften: {
           ))}
           {geordnet.length === 0 && (
             <tr>
-              <td colSpan={6} className="leer">
+              <td colSpan={7} className="leer">
                 Für {eigenschaften.uebersicht.jahr} ist noch kein Vorschuss erfasst.
               </td>
             </tr>

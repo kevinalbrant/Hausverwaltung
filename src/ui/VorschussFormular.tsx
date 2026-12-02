@@ -8,6 +8,7 @@ import type {
 } from '../gemeinschaft/anwendung.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
+import { monatsnamen } from './monate.ts'
 
 /** Wohin das Geld fließt — zur Gemeinschaft oder zurück an den Eigentümer. */
 type Art = 'zahlung' | 'erstattung'
@@ -43,6 +44,9 @@ export function VorschussFormular(eigenschaften: {
     vorschuss?.zuordnungsjahr ?? eigenschaften.jahr ?? 0,
   )
   const [datum, setDatum] = useState(vorschuss?.datum ?? '')
+  const [zuordnungsmonat, setZuordnungsmonat] = useState(
+    vorschuss?.zuordnungsmonat?.toString() ?? '',
+  )
   const [art, setArt] = useState<Art>(
     vorschuss !== null && vorschuss.betragCent < 0 ? 'erstattung' : 'zahlung',
   )
@@ -68,6 +72,7 @@ export function VorschussFormular(eigenschaften: {
           if (betragCent === null) return
           void eigenschaften.speichern({
             zuordnungsjahr,
+            zuordnungsmonat: zuordnungsmonat === '' ? null : Number(zuordnungsmonat),
             datum: datum === '' ? null : datum,
             betragCent: art === 'erstattung' ? -betragCent : betragCent,
             eigentuemerId,
@@ -85,6 +90,21 @@ export function VorschussFormular(eigenschaften: {
               {eigentuemer.map((eintrag) => (
                 <option key={eintrag.id} value={eintrag.id}>
                   {eintrag.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Monat im Zuordnungsjahr (optional)
+            <select
+              value={zuordnungsmonat}
+              onChange={(ereignis) => setZuordnungsmonat(ereignis.target.value)}
+            >
+              <option value="">Kein Monat zugeordnet</option>
+              {monatsnamen.map((monat, index) => (
+                <option key={monat} value={index + 1}>
+                  {monat}
                 </option>
               ))}
             </select>
@@ -142,11 +162,12 @@ export function VorschussFormular(eigenschaften: {
           </label>
 
           <p className="nebenbei">
-            Das Zuordnungsjahr bestimmt, zu welcher Jahresabrechnung die Zahlung gehört. Ein bekannter
-            tatsächlicher Zahlungstag bleibt zusätzliche Information und kann in ein anderes Jahr
-            fallen; ein unbekannter Tag bleibt leer. Die Zahlung verändert den Stand des gewählten
-            Bankkontos, eine zusätzliche Buchung braucht es nicht. Eine Erstattung mindert den
-            Zahlungssaldo, die Rückstandsanzeige des Wirtschaftsplans lässt sie aus.
+            Das Zuordnungsjahr bestimmt, zu welcher Jahresabrechnung die Zahlung gehört. Der optionale
+            Monat ordnet sie innerhalb dieses Jahres ein; beides erfindet keinen tatsächlichen
+            Zahlungstag. Ein bekannter Zahlungstag bleibt zusätzliche Information und kann in ein
+            anderes Jahr fallen. Die Zahlung verändert den Stand des gewählten Bankkontos, eine
+            zusätzliche Buchung braucht es nicht. Eine Erstattung mindert den Zahlungssaldo, die
+            Rückstandsanzeige des Wirtschaftsplans lässt sie aus.
           </p>
 
           {bankkonten.length === 0 && (

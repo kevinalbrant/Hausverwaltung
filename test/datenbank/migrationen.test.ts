@@ -262,12 +262,22 @@ test('die Vorschussmigration übernimmt bisherige Jahreszuordnung und Zahlungsta
     const nach2025 = anwendung.vorschuesse(2025).jeEigentuemer[0]?.vorschuesse ?? []
     const nach2026 = anwendung.vorschuesse(2026).jeEigentuemer[0]?.vorschuesse ?? []
     assert.deepEqual(
-      nach2025.map(({ datum, betragCent, zuordnungsjahr }) => ({ datum, betragCent, zuordnungsjahr })),
-      [{ datum: '2025-03-15', betragCent: -34000, zuordnungsjahr: 2025 }],
+      nach2025.map(({ datum, betragCent, zuordnungsjahr, zuordnungsmonat }) => ({
+        datum,
+        betragCent,
+        zuordnungsjahr,
+        zuordnungsmonat,
+      })),
+      [{ datum: '2025-03-15', betragCent: -34000, zuordnungsjahr: 2025, zuordnungsmonat: null }],
     )
     assert.deepEqual(
-      nach2026.map(({ datum, betragCent, zuordnungsjahr }) => ({ datum, betragCent, zuordnungsjahr })),
-      [{ datum: '2026-01-03', betragCent: 24000, zuordnungsjahr: 2026 }],
+      nach2026.map(({ datum, betragCent, zuordnungsjahr, zuordnungsmonat }) => ({
+        datum,
+        betragCent,
+        zuordnungsjahr,
+        zuordnungsmonat,
+      })),
+      [{ datum: '2026-01-03', betragCent: 24000, zuordnungsjahr: 2026, zuordnungsmonat: null }],
     )
   } finally {
     anwendung.schliessen()

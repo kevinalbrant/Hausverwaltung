@@ -358,6 +358,248 @@ test('eine Zuordnungsänderung aus einer abgeschlossenen bisherigen Periode wird
   assert.equal(anwendung.vorschuesse(2026).summeCent, 0)
 })
 
+test('zwölf bestätigte Monatsvorschüsse werden einzeln und mit richtiger Jahressumme erfasst', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  const eingabe = {
+    bestaetigt: true,
+    zuordnungsjahr: 2026,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+    zahlungen: Array.from({ length: 12 }, (_, index) => ({
+      zuordnungsmonat: index + 1,
+      betragCent: 25000,
+    })),
+  }
+
+  const ids = anwendung.vorschussStapelErfassen(eingabe)
+  const zeile = zeileFuer(anwendung, 2026, vera)
+
+  assert.equal(ids.length, 12)
+  assert.equal(zeile.vorschuesse.length, 12)
+  assert.deepEqual(
+    zeile.vorschuesse.map(({ zuordnungsmonat, datum }) => ({ zuordnungsmonat, datum })),
+    Array.from({ length: 12 }, (_, index) => ({ zuordnungsmonat: index + 1, datum: null })),
+  )
+  assert.equal(zeile.summeCent, 300000)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 300000)
+  assert.equal(anwendung.jahresabrechnung(2026).vorschuesseCent, 300000)
+  assert.equal(stand(anwendung, konto), 300000)
+})
+
+test('ausgelassene Monate und abweichende Monatsbeträge stimmen in der Vorschau-Summe', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, hendrik, konto } = aufbau(anwendung)
+
+  anwendung.vorschussStapelErfassen({
+    bestaetigt: true,
+    zuordnungsjahr: 2026,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+    zahlungen: Array.from({ length: 12 }, (_, index) => ({
+      zuordnungsmonat: index + 1,
+      betragCent: 25000,
+    })).filter((zahlung) => zahlung.zuordnungsmonat !== 8),
+  })
+  anwendung.vorschussStapelErfassen({
+    bestaetigt: true,
+    zuordnungsjahr: 2026,
+    eigentuemerId: hendrik,
+    bankkontoId: konto,
+    zahlungen: Array.from({ length: 12 }, (_, index) => ({
+      zuordnungsmonat: index + 1,
+      betragCent: index === 3 ? 30000 : 25000,
+    })).filter((zahlung) => zahlung.zuordnungsmonat !== 8),
+  })
+
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 11)
+  assert.equal(zeileFuer(anwendung, 2026, vera).summeCent, 275000)
+  assert.equal(zeileFuer(anwendung, 2026, hendrik).summeCent, 280000)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 555000)
+})
+
+test('ein identischer Monatsstapel bleibt nach Neustart idempotent', () => {
+  const datei = frischeDatenbankdatei()
+  let anwendung = gemeinschaftAnwendung(datei)
+  const { vera, konto } = aufbau(anwendung)
+  const eingabe = {
+    bestaetigt: true,
+    zuordnungsjahr: 2026,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+    zahlungen: Array.from({ length: 12 }, (_, index) => ({
+      zuordnungsmonat: index + 1,
+      betragCent: 25000,
+    })),
+  }
+
+  try {
+    const ersteKennungen = anwendung.vorschussStapelErfassen(eingabe)
+    anwendung.vorschussAendern(ersteKennungen[0]!, {
+      zuordnungsjahr: 2026,
+      zuordnungsmonat: 1,
+      datum: '2026-01-03',
+      betragCent: 25000,
+      eigentuemerId: vera,
+      bankkontoId: konto,
+    })
+    anwendung.schliessen()
+    anwendung = gemeinschaftAnwendung(datei)
+
+    const zweiteKennungen = anwendung.vorschussStapelErfassen(eingabe)
+    assert.deepEqual(zweiteKennungen, ersteKennungen)
+    assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 12)
+    assert.equal(anwendung.vorschuesse(2026).summeCent, 300000)
+    assert.equal(
+      zeileFuer(anwendung, 2026, vera).vorschuesse.find(({ zuordnungsmonat }) => zuordnungsmonat === 1)
+        ?.datum,
+      '2026-01-03',
+    )
+  } finally {
+    anwendung.schliessen()
+  }
+})
+
+test('ein vorhandener Monatsvorschuss weist den ganzen Stapel ohne Teilübernahme ab', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
+    zuordnungsmonat: 6,
+    datum: null,
+    betragCent: 25000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        bestaetigt: true,
+        zuordnungsjahr: 2026,
+        eigentuemerId: vera,
+        bankkontoId: konto,
+        zahlungen: [
+          { zuordnungsmonat: 1, betragCent: 25000 },
+          { zuordnungsmonat: 6, betragCent: 30000 },
+        ],
+      }),
+    /Monatsstapel wurde nicht übernommen/,
+  )
+
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 1)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 25000)
+})
+
+test('identische vorhandene Monate werden übersprungen und nur fehlende Monate ergänzt', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  const vorhandeneId = anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
+    zuordnungsmonat: 6,
+    datum: null,
+    betragCent: 25000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+
+  const ids = anwendung.vorschussStapelErfassen({
+    bestaetigt: true,
+    zuordnungsjahr: 2026,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+    zahlungen: [
+      { zuordnungsmonat: 1, betragCent: 25000 },
+      { zuordnungsmonat: 6, betragCent: 25000 },
+    ],
+  })
+
+  assert.equal(ids.length, 2)
+  assert.equal(ids[1], vorhandeneId)
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 2)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 50000)
+})
+
+test('Zahlungen ohne Monatszuordnung müssen vor der Sammelerfassung geklärt werden', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+  anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
+    datum: null,
+    betragCent: 25000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        bestaetigt: true,
+        zuordnungsjahr: 2026,
+        eigentuemerId: vera,
+        bankkontoId: konto,
+        zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
+      }),
+    /Zahlungen sind noch keinem Monat zugeordnet/,
+  )
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 1)
+})
+
+test('ein fehlerhafter oder gesperrter Monatsstapel hinterlässt keine Teilzahlungen', () => {
+  const anwendung = frischeAnwendung()
+  const { vera, konto } = aufbau(anwendung)
+
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        bestaetigt: false,
+        zuordnungsjahr: 2026,
+        eigentuemerId: vera,
+        bankkontoId: konto,
+        zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
+      }),
+    /ausdrücklich bestätigt werden/,
+  )
+
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        bestaetigt: true,
+        zuordnungsjahr: 2026,
+        eigentuemerId: vera,
+        bankkontoId: konto,
+        zahlungen: [
+          { zuordnungsmonat: 1, betragCent: 25000 },
+          { zuordnungsmonat: 13, betragCent: 25000 },
+        ],
+      }),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.deepEqual(zeileFuer(anwendung, 2026, vera).vorschuesse, [])
+
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+  assert.throws(
+    () =>
+      anwendung.vorschussStapelErfassen({
+        bestaetigt: true,
+        zuordnungsjahr: 2026,
+        eigentuemerId: vera,
+        bankkontoId: konto,
+        zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
+      }),
+    /Wirtschaftsperiode 2026 ist mit Fassung 1 abgeschlossen/,
+  )
+  assert.deepEqual(zeileFuer(anwendung, 2026, vera).vorschuesse, [])
+})
+
+function zeileFuer(
+  anwendung: GemeinschaftAnwendung,
+  jahr: number,
+  eigentuemerId: number,
+): Vorschusszeile {
+  return zeile(anwendung, jahr, eigentuemerId)
+}
+
 test('eine Zuordnungsänderung in eine abgeschlossene Zielperiode wird abgewiesen', () => {
   const anwendung = frischeAnwendung()
   const { vera, konto } = aufbau(anwendung)

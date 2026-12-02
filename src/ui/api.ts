@@ -39,6 +39,12 @@ export type Vorschussantwort = {
   readonly uebersicht: Vorschussuebersicht
 }
 
+/** Die Sammelerfassung gibt die übernommenen Kennungen und den neuen Stand zurück. */
+export type VorschussStapelantwort = {
+  readonly ids: readonly number[]
+  readonly uebersicht: Vorschussuebersicht
+}
+
 /**
  * Was jeder Aufruf rund um die Mietverhältnisse zurückgibt: den vollständigen
  * Stand. Er kommt aus dem Kontext Vermietung und nicht aus der Gemeinschaft —

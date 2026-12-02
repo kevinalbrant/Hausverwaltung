@@ -27,6 +27,7 @@ import type {
   UmlageschluesselEingabe,
   Verteilungsuebersicht,
   VorschussEingabe,
+  VorschussStapelEingabe,
   Vorschussuebersicht,
   Wirtschaftsplan,
 } from './begriffe.ts'
@@ -108,6 +109,7 @@ export {
   type Vollstaendigkeitsgrund,
   type Vorschuss,
   type VorschussEingabe,
+  type VorschussStapelEingabe,
   type Vorschussuebersicht,
   type Vorschusszeile,
   type Wirtschaftsplan,
@@ -282,6 +284,11 @@ export type GemeinschaftAnwendung = {
    * eingeht; ihr bekannter tatsächlicher Zahlungstag ist optional.
    */
   vorschussErfassen(eingabe: VorschussEingabe): number
+  /**
+   * Erfasst den bestätigten Monatsstapel atomar. Eine identische Wiederholung
+   * liefert dieselben Kennungen zurück, bereits belegte Monate bleiben bestehen.
+   */
+  vorschussStapelErfassen(eingabe: VorschussStapelEingabe): readonly number[]
   vorschussAendern(id: number, eingabe: VorschussEingabe): void
   vorschussLoeschen(id: number): void
   /**
@@ -432,6 +439,7 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     wirtschaftsplan: (jahr) => wirtschaftsplan.plan(datenbank, jahr),
 
     vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),
+    vorschussStapelErfassen: (eingabe) => vorschuesse.stapelErfassen(datenbank, eingabe),
     vorschussAendern: (id, eingabe) => vorschuesse.aendern(datenbank, id, eingabe),
     vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),

@@ -23,6 +23,7 @@ import {
   type UmbuchungEingabe,
   type UmlageschluesselEingabe,
   type VorschussEingabe,
+  type VorschussStapelEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import type {
   GeleisteteVorauszahlungEingabe,
@@ -88,13 +89,12 @@ type ApiHandler = (kontext: ApiKontext) => Promise<void>
 
 /**
  * Wann ein Tabelleneintrag greift. Fast jeder Endpunkt erwartet entweder eine
- * Kennung in der Route oder keine — nur `mietverhaeltnisse PUT` (ändern vs.
- * beenden) und `dokumente GET` (vier Dokumentarten über dieselbe Methode)
- * unterscheiden mehrere Fälle selbst und tragen deshalb `'immer'`, mit
- * demselben 404-Fallback, den auch jeder andere Eintrag bei einer nicht
- * erfüllten Bedingung bekommt.
+ * Kennung in der Route oder keine. Der Vorschussstapel hat einen eigenen
+ * Unterpfad; nur `mietverhaeltnisse PUT` (ändern vs. beenden) und `dokumente
+ * GET` (vier Dokumentarten über dieselbe Methode) tragen deshalb `'immer'`,
+ * mit demselben 404-Fallback wie ein nicht erfüllter Tabelleneintrag.
  */
-type ApiBedingung = 'ohneKennung' | 'mitKennung' | 'immer'
+type ApiBedingung = 'ohneKennung' | 'mitKennung' | 'mitStapel' | 'immer'
 
 const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler }> = {
   'gemeinschaft GET': {
@@ -410,6 +410,16 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
+  'vorschuesse/stapel POST': {
+    bedingung: 'mitStapel',
+    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
+      const ids = anwendung.vorschussStapelErfassen(
+        (await liesJson(anfrage)) as VorschussStapelEingabe,
+      )
+      sendeJson(antwort, 200, { ids, ...vorschussstand(anwendung, adresse) })
+    },
+  },
+
   'vorschuesse PUT': {
     bedingung: 'mitKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse, kennung }) => {
@@ -663,10 +673,13 @@ async function beantworteApi(
   const ohneKennung = kennung === undefined && rest === undefined
   const mitKennung = kennung !== undefined && rest === undefined
 
-  const eintrag = apiTabelle[`${bereich} ${methode}`]
+  const spezifischerEintrag =
+    kennung === undefined ? undefined : apiTabelle[`${bereich}/${kennung} ${methode}`]
+  const eintrag = spezifischerEintrag ?? apiTabelle[`${bereich} ${methode}`]
   const bedingungErfuellt =
     eintrag !== undefined &&
     (eintrag.bedingung === 'immer' ||
+      (eintrag.bedingung === 'mitStapel' && kennung === 'stapel' && rest === undefined) ||
       (eintrag.bedingung === 'ohneKennung' && ohneKennung) ||
       (eintrag.bedingung === 'mitKennung' && mitKennung))
 
