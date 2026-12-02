@@ -45,11 +45,11 @@ export function anlegen(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe
     .prepare(
       `INSERT INTO mietverhaeltnis (
          einheit_id, mieter_name, mieter_strasse, mieter_plz, mieter_ort,
-         beginn, ende, personenzahl,
+         beginn, ende, personenzahl, personenzahl_erfasst,
          betriebskosten_vorauszahlung_monatlich_cent,
          heizkosten_vorauszahlung_monatlich_cent,
          kaltmiete_monatlich_cent
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0))`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0), CASE WHEN ? IS NULL THEN 0 ELSE 1 END, ?, ?, COALESCE(?, 0))`,
     )
     .run(...werte(eingabe))
 
@@ -74,7 +74,8 @@ export function aendern(
     .prepare(
       `UPDATE mietverhaeltnis
        SET einheit_id = ?, mieter_name = ?, mieter_strasse = ?, mieter_plz = ?, mieter_ort = ?,
-           beginn = ?, ende = ?, personenzahl = ?,
+           beginn = ?, ende = ?, personenzahl = COALESCE(?, personenzahl),
+           personenzahl_erfasst = CASE WHEN ? IS NULL THEN personenzahl_erfasst ELSE 1 END,
            betriebskosten_vorauszahlung_monatlich_cent = ?,
            heizkosten_vorauszahlung_monatlich_cent = ?,
            kaltmiete_monatlich_cent = COALESCE(?, kaltmiete_monatlich_cent)
@@ -206,7 +207,7 @@ function alle(datenbank: DatabaseSync): readonly Mietverhaeltnis[] {
   return datenbank
     .prepare(
       `SELECT id, einheit_id, mieter_name, mieter_strasse, mieter_plz, mieter_ort,
-              beginn, ende, personenzahl,
+              beginn, ende, personenzahl, personenzahl_erfasst,
               betriebskosten_vorauszahlung_monatlich_cent,
               heizkosten_vorauszahlung_monatlich_cent,
               kaltmiete_monatlich_cent
@@ -227,7 +228,8 @@ function alle(datenbank: DatabaseSync): readonly Mietverhaeltnis[] {
       },
       beginn: String(zeile['beginn']),
       ende: zeile['ende'] === null ? null : String(zeile['ende']),
-      personenzahl: Number(zeile['personenzahl']),
+      personenzahl:
+        Number(zeile['personenzahl_erfasst']) === 1 ? Number(zeile['personenzahl']) : null,
       betriebskostenvorauszahlungMonatlichCent: Number(
         zeile['betriebskosten_vorauszahlung_monatlich_cent'],
       ),
@@ -240,6 +242,7 @@ function alle(datenbank: DatabaseSync): readonly Mietverhaeltnis[] {
 
 /** Die Spaltenwerte in der Reihenfolge, in der beide Anweisungen sie erwarten. */
 function werte(eingabe: MietverhaeltnisEingabe): readonly (string | number | null)[] {
+  const personenzahl = eingabe.personenzahl ?? null
   return [
     eingabe.einheitId,
     eingabe.mieter.name,
@@ -248,7 +251,8 @@ function werte(eingabe: MietverhaeltnisEingabe): readonly (string | number | nul
     eingabe.mieter.anschrift.ort,
     eingabe.beginn,
     eingabe.ende,
-    eingabe.personenzahl,
+    personenzahl,
+    personenzahl,
     eingabe.betriebskostenvorauszahlungMonatlichCent,
     eingabe.heizkostenvorauszahlungMonatlichCent,
     eingabe.kaltmieteMonatlichCent ?? null,
@@ -280,7 +284,6 @@ function pruefeMietverhaeltnis(datenbank: DatabaseSync, eingabe: Mietverhaeltnis
     ['mieter.anschrift.strasse', eingabe?.mieter?.anschrift?.strasse, 'name'],
     ['mieter.anschrift.plz', eingabe?.mieter?.anschrift?.plz, 'plz'],
     ['mieter.anschrift.ort', eingabe?.mieter?.anschrift?.ort, 'name'],
-    ['personenzahl', eingabe?.personenzahl, 'ganzzahlAbNull'],
     [
       'betriebskostenvorauszahlungMonatlichCent',
       eingabe?.betriebskostenvorauszahlungMonatlichCent,
@@ -292,6 +295,10 @@ function pruefeMietverhaeltnis(datenbank: DatabaseSync, eingabe: Mietverhaeltnis
       'ganzzahlAbNull',
     ],
   ])
+
+  if (eingabe.personenzahl !== undefined) {
+    pruefeForm('Mietverhältnis', [['personenzahl', eingabe.personenzahl, 'ganzzahlAbNull']])
+  }
 
   if (eingabe.kaltmieteMonatlichCent !== undefined) {
     pruefeForm('Mietverhältnis', [['kaltmieteMonatlichCent', eingabe.kaltmieteMonatlichCent, 'ganzzahlAbNull']])

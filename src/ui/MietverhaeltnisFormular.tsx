@@ -44,9 +44,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
   // Leer heißt „läuft noch" — genau das, was die Anwendung als `null` entgegennimmt.
   const [ende, setEnde] = useState(mietverhaeltnis?.ende ?? '')
   // Null hieße „unlesbar" und färbte das Feld rot, ehe jemand es angefasst hat.
-  const [personenzahl, setPersonenzahl] = useState<number | null>(
-    mietverhaeltnis?.personenzahl ?? 1,
-  )
   const [betriebskosten, setBetriebskosten] = useState<number | null>(
     mietverhaeltnis?.betriebskostenvorauszahlungMonatlichCent ?? 0,
   )
@@ -63,7 +60,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
   const eingabe: MietverhaeltnisEingabe | null =
     !istGueltigerPflichtname(name) ||
     !istGueltigeAnschrift({ strasse, plz, ort }) ||
-    personenzahl === null ||
     betriebskosten === null ||
     heizkosten === null ||
     beginn === '' ||
@@ -74,7 +70,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
           mieter: { name, anschrift: { strasse, plz, ort } },
           beginn,
           ende: ende === '' ? null : ende,
-          personenzahl,
           betriebskostenvorauszahlungMonatlichCent: betriebskosten,
           heizkostenvorauszahlungMonatlichCent: heizkosten,
         }
@@ -150,8 +145,6 @@ export function MietverhaeltnisFormular(eigenschaften: {
             art="datum"
             breite="mittel"
           />
-
-          <Zahlenfeld beschriftung="Personen" wert={personenzahl} aendern={setPersonenzahl} />
 
           <Zahlenfeld
             beschriftung="Vorauszahlung Betriebskosten in € je Monat"

@@ -15,7 +15,7 @@ Die Person, die eine Einheit aufgrund eines Mietverhältnisses bewohnt. Gegenüb
 _Vermeiden_: Bewohner, Nutzer, Partei
 
 **Mietverhältnis**:
-Die zeitlich begrenzte Überlassung einer Einheit von einem Vermieter an einen Mieter. Trägt Beginn, Ende, Personenzahl, Vorauszahlungen und die Kaltmiete als Stammdatum. Ein Ende von `null` heißt „läuft noch"; mehrere aufeinanderfolgende je Einheit und Periode sind der Regelfall.
+Die zeitlich begrenzte Überlassung einer Einheit von einem Vermieter an einen Mieter. Trägt die für die Abrechnung nötigen Mieterangaben, Beginn, Ende und Vorauszahlungen. Personenzahl und Kaltmiete bleiben als optionale Bestandsangaben erhalten; die vereinfachte Eingabe erfasst sie nicht. Ein Ende von `null` heißt „läuft noch"; mehrere aufeinanderfolgende je Einheit und Periode sind der Regelfall.
 _Vermeiden_: Mietvertrag (das ist das Dokument, nicht die Beziehung), Vertrag, Belegung
 
 **Nutzungszeitraum**:
@@ -45,7 +45,7 @@ Er trägt keine Zahlen der Gemeinschaft und schreibt nichts dorthin. Er ist eine
 _Vermeiden_: Personenzahl (das ist die der Gemeinschaft), Vorbelegung, Übernahme
 
 **Kaltmiete**:
-Die monatliche Miete ohne Betriebs- und Heizkosten. Ein reines Stammdatum: sie geht in keine Abrechnung ein, weil Mietzahlungen nicht Gegenstand dieses Kontexts sind.
+Die monatliche Miete ohne Betriebs- und Heizkosten. Ein erhaltenes Bestandsdatum, das die vereinfachte Eingabe nicht mehr erhebt und das in keine Abrechnung eingeht, weil Mietzahlungen nicht Gegenstand dieses Kontexts sind.
 _Vermeiden_: Grundmiete, Nettomiete, Nettokaltmiete
 
 **Umlagefähigkeit**:

@@ -126,16 +126,23 @@ test('ein Mietverhältnis wird zu einem Tag beendet und bleibt danach lesbar', (
   assert.equal(beendet?.nutzungszeitraum.bis, '2026-06-30')
 })
 
-test('Kaltmiete ist bei der vereinfachten Eingabe optional und vorhandene Werte bleiben erhalten', () => {
+test('die vereinfachte Eingabe lässt Personenzahl und Kaltmiete offen und erhält alte Werte', () => {
   const { vermietung, einheiten } = bestand()
   const eingabe = beispielmietverhaeltnis(einheiten[0] ?? 0)
-  const { kaltmieteMonatlichCent, ...vereinfachteEingabe } = eingabe
+  const { kaltmieteMonatlichCent, personenzahl, ...vereinfachteEingabe } = eingabe
   assert.equal(kaltmieteMonatlichCent, 78000)
+  assert.equal(personenzahl, 2)
 
   const neu = vermietung.mietverhaeltnisAnlegen(vereinfachteEingabe)
   const [angelegt] = zurEinheit(vermietung, eingabe.einheitId).mietverhaeltnisse
   assert.equal(angelegt?.id, neu)
   assert.equal(angelegt?.kaltmieteMonatlichCent, 0)
+  assert.equal(angelegt?.personenzahl, null)
+  const [vorschlag] = vermietung.personenzahlvorschlaege(2026).filter(
+    (eintrag) => eintrag.einheitId === eingabe.einheitId,
+  )
+  assert.equal(vorschlag?.anzahl, null)
+  assert.equal(vorschlag?.zeitraeume[0]?.personenzahl, null)
 
   const alt = vermietung.mietverhaeltnisAnlegen(eingabe)
   vermietung.mietverhaeltnisAendern(alt, vereinfachteEingabe)
@@ -143,6 +150,7 @@ test('Kaltmiete ist bei der vereinfachten Eingabe optional und vorhandene Werte 
     (eintrag) => eintrag.id === alt,
   )
   assert.equal(bestehend?.kaltmieteMonatlichCent, 78000)
+  assert.equal(bestehend?.personenzahl, 2)
 })
 
 test('ein Ende vor dem Beginn wird abgewiesen — auch beim Beenden', () => {

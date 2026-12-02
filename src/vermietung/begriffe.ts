@@ -45,8 +45,9 @@ export type Mieter = {
  * erfasst wird.
  *
  * Die Vorauszahlungen sind **monatliche** Beträge — das ist die Angabe, die im
- * Mietvertrag steht. Die Kaltmiete bleibt als altes Stammdatum erhalten, wird
- * von der vereinfachten Oberfläche aber nicht mehr erfasst.
+ * Mietvertrag steht. Personenzahl und Kaltmiete bleiben als optionale
+ * Bestandsangaben erhalten, werden von der vereinfachten Oberfläche aber nicht
+ * mehr erfasst.
  */
 export type MietverhaeltnisEingabe = {
   /** Die vermietete Einheit. Sie gehört der Gemeinschaft; hier steht nur ihre Kennung. */
@@ -61,14 +62,11 @@ export type MietverhaeltnisEingabe = {
    */
   readonly ende: string | null
   /**
-   * Wie viele Personen die Einheit bewohnen.
-   *
-   * Nicht dieselbe Zahl wie die Personenzahl der Gemeinschaft: die zählt je
-   * Einheit und Wirtschaftsperiode für deren Umlageschlüssel, diese gehört zum
-   * Mietverhältnis und wechselt mit ihm. Bei einem Mieterwechsel im laufenden
-   * Jahr hat eine Einheit hier zwei Zahlen und dort eine.
+   * Eine ältere Mietvertragsangabe, optional als Vorschlag für die Gemeinschaft.
+   * Ausgelassen bleibt der Bestandswert beim Ändern erhalten; neue Mietverhältnisse
+   * bleiben ohne einen Vorschlag.
    */
-  readonly personenzahl: number
+  readonly personenzahl?: number
   /** Die monatliche Vorauszahlung auf die Betriebskosten, ganzzahlig in Cent. */
   readonly betriebskostenvorauszahlungMonatlichCent: number
   /**
@@ -86,8 +84,13 @@ export type MietverhaeltnisEingabe = {
   readonly kaltmieteMonatlichCent?: number
 }
 
-export type Mietverhaeltnis = Omit<MietverhaeltnisEingabe, 'kaltmieteMonatlichCent'> & {
+export type Mietverhaeltnis = Omit<
+  MietverhaeltnisEingabe,
+  'kaltmieteMonatlichCent' | 'personenzahl'
+> & {
   readonly id: number
+  /** Eine gespeicherte Personenzahl, oder `null`, wenn keine erfasst ist. */
+  readonly personenzahl: number | null
   /** Der gespeicherte Altwert, auch wenn ihn die vereinfachte Eingabe nicht mehr enthält. */
   readonly kaltmieteMonatlichCent: number
 }
@@ -239,16 +242,17 @@ export type Personenzeitraum = {
   /** Der letzte Tag als `JJJJ-MM-TT`, einschließlich. */
   readonly bis: string
   readonly tage: number
-  /** Die Personenzahl des Mietverhältnisses — nicht die der Gemeinschaft. */
-  readonly personenzahl: number
+  /** `null`, wenn für dieses ältere Mietverhältnis keine Personenzahl erfasst ist. */
+  readonly personenzahl: number | null
 }
 
 /**
  * Was die Mietverhältnisse einer Einheit für eine Wirtschaftsperiode an
  * Personenzahl nahelegen.
  *
- * `anzahl` ist nur bei genau einem Mietverhältnis gesetzt. Bei mehreren steht
- * dort `null` und die Zeiträume nennen ihre Zahlen: welche fürs Jahr gilt, ist
+ * `anzahl` ist nur bei genau einem Mietverhältnis mit erfasster Zahl gesetzt.
+ * Bei mehreren oder bei einer fehlenden Zahl steht dort `null`; die Zeiträume
+ * nennen ihre Zahlen oder die fehlende Angabe. Welche Zahl fürs Jahr gilt, ist
  * eine Entscheidung der verwaltenden Person und keine Rechnung (ADR-0012). Bei
  * keinem Mietverhältnis ist die Antwort leer und kein Fehler — die
  * selbstgenutzte Einheit wird weiterhin von Hand erfasst.

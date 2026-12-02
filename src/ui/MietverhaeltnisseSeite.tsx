@@ -281,9 +281,6 @@ function Einheitskarte(eigenschaften: {
               Tage
             </th>
             <th scope="col" className="zahl">
-              Personen
-            </th>
-            <th scope="col" className="zahl">
               Betriebskosten je Monat
             </th>
             <th scope="col" className="zahl">
@@ -302,7 +299,6 @@ function Einheitskarte(eigenschaften: {
                 {alsTag(eintrag.beginn)} bis {eintrag.ende === null ? 'offen' : alsTag(eintrag.ende)}
               </td>
               <td className="zahl">{eintrag.nutzungszeitraum.tage}</td>
-              <td className="zahl">{eintrag.personenzahl}</td>
               <td className="zahl">
                 {alsEuro(eintrag.betriebskostenvorauszahlungMonatlichCent)}
               </td>
@@ -336,7 +332,7 @@ function Einheitskarte(eigenschaften: {
           ))}
           {mietverhaeltnisse.length === 0 && (
             <tr>
-              <td colSpan={7} className="leer">
+              <td colSpan={6} className="leer">
                 Nicht vermietet.
               </td>
             </tr>

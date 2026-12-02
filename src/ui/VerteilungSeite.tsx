@@ -763,8 +763,8 @@ function Personenzeitraeume(eigenschaften: {
 /**
  * Was die Vermietung zu einer Einheit sagt.
  *
- * Bei mehreren Mietverhältnissen nennt sie die Zeiträume mit ihren Zahlen und
- * schlägt nichts vor: welche fürs Jahr gilt, kann von einem Beschluss abhängen,
+ * Bei mehreren Mietverhältnissen oder einer fehlenden Personenzahl schlägt sie
+ * nichts vor. Welche Zahl fürs Jahr gilt, kann von einem Beschluss abhängen,
  * den diese Software ausdrücklich nicht kennt (ADR-0012). Wo gar keines
  * besteht, steht ein Strich — die selbstgenutzte Einheit ist kein Fehler.
  */
@@ -774,6 +774,9 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
     return <span className="nebenbei">nicht vermietet</span>
   }
   if (vorschlag.anzahl !== null) return <>{vorschlag.anzahl}</>
+  if (vorschlag.zeitraeume.length === 1) {
+    return <span className="nebenbei">Keine Personenzahl im Mietverhältnis erfasst</span>
+  }
 
   return (
     <>
@@ -784,7 +787,7 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
         {vorschlag.zeitraeume.map((zeitraum) => (
           <li key={zeitraum.von}>
             {alsTag(zeitraum.von)} bis {alsTag(zeitraum.bis)} ({zeitraum.tage} Tage):{' '}
-            {zeitraum.personenzahl}
+            {zeitraum.personenzahl === null ? 'keine Angabe' : zeitraum.personenzahl}
           </li>
         ))}
       </ul>

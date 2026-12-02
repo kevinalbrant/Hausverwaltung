@@ -974,4 +974,15 @@ export const migrationen: readonly Migration[] = [
         VALUES (1, CASE WHEN EXISTS (SELECT 1 FROM mietverhaeltnis) THEN 1 ELSE 0 END);
     `,
   },
+  {
+    version: 30,
+    name: 'personenzahl-im-mietverhaeltnis-optional',
+    sql: `
+      -- Personenzahlen gehören bei neuen Eingaben unmittelbar zur Einheit in
+      -- der Gemeinschaft. Alte Mietverhältnisse bleiben ausdrücklich als
+      -- Vorschläge verfügbar; neue fehlende Angaben bleiben unbekannt.
+      ALTER TABLE mietverhaeltnis ADD COLUMN personenzahl_erfasst INTEGER NOT NULL
+        DEFAULT 1 CHECK (personenzahl_erfasst IN (0, 1));
+    `,
+  },
 ]

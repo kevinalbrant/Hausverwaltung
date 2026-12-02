@@ -334,7 +334,7 @@ test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', (
 test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sonst ausgeschaltet', () => {
   const mitMietverhaeltnis = frischeDatenbankdatei()
   const leer = frischeDatenbankdatei()
-  const bisherigeVersion = oeffneDatenbank(mitMietverhaeltnis, migrationen.slice(0, -1))
+  const bisherigeVersion = oeffneDatenbank(mitMietverhaeltnis, migrationen.slice(0, -2))
   bisherigeVersion.exec(`
     INSERT INTO eigentuemer (id, name, strasse, plz, ort)
       VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
@@ -350,7 +350,7 @@ test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sons
               '2026-01-01', NULL, 2, 9000, 6500, 78000);
   `)
   bisherigeVersion.close()
-  oeffneDatenbank(leer, migrationen.slice(0, -1)).close()
+  oeffneDatenbank(leer, migrationen.slice(0, -2)).close()
 
   const bestand = oeffneDatenbank(mitMietverhaeltnis)
   const ohneMieter = oeffneDatenbank(leer)
@@ -368,5 +368,69 @@ test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sons
   } finally {
     bestand.close()
     ohneMieter.close()
+  }
+})
+
+test('die optionale Personenzahl-Migration erhält Mietverhältnisse und ihre Heizkostenbezüge', () => {
+  const datei = frischeDatenbankdatei()
+  const version29 = oeffneDatenbank(datei, migrationen.slice(0, -1))
+  version29.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO einheit (id, bezeichnung, miteigentumsanteil, wohnflaeche_quadratdezimeter)
+      VALUES (1, 'Wohnung 1', 1000, 6840);
+    INSERT INTO eigentumszuordnung (einheit_id, ab_datum, eigentuemer_id)
+      VALUES (1, '0001-01-01', 1);
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2026);
+    INSERT INTO mietverhaeltnis (
+      id, einheit_id, mieter_name, mieter_strasse, mieter_plz, mieter_ort,
+      beginn, ende, personenzahl, betriebskosten_vorauszahlung_monatlich_cent,
+      heizkosten_vorauszahlung_monatlich_cent, kaltmiete_monatlich_cent
+    ) VALUES (1, 1, 'Katrin Uhlig', 'Lindenstraße 7', '30159', 'Hannover',
+              '2026-01-01', NULL, 3, 9000, 6500, 78000);
+    INSERT INTO heizkostenbetrag (jahr, mietverhaeltnis_id, einheit_id, betrag_cent)
+      VALUES (2026, 1, NULL, 84000);
+    INSERT INTO geleistete_vorauszahlung (jahr, mietverhaeltnis_id, art, betrag_cent)
+      VALUES (2026, 1, 'betriebskosten', 108000);
+  `)
+  version29.close()
+
+  const aktuell = oeffneDatenbank(datei)
+  try {
+    const bestaetigtePersonenzahl = aktuell
+      .prepare('SELECT personenzahl, personenzahl_erfasst FROM mietverhaeltnis WHERE id = 1')
+      .get()
+    assert.equal(Number(bestaetigtePersonenzahl?.['personenzahl']), 3)
+    assert.equal(Number(bestaetigtePersonenzahl?.['personenzahl_erfasst']), 1)
+    aktuell.prepare(`
+      INSERT INTO mietverhaeltnis (
+        einheit_id, mieter_name, mieter_strasse, mieter_plz, mieter_ort,
+        beginn, ende, personenzahl, betriebskosten_vorauszahlung_monatlich_cent,
+        heizkosten_vorauszahlung_monatlich_cent, kaltmiete_monatlich_cent, personenzahl_erfasst
+      ) VALUES (1, 'Neuer Mieter', 'Lindenstraße 7', '30159', 'Hannover',
+                '2027-01-01', NULL, 0, 9000, 6500, 0, 0)
+    `).run()
+    assert.deepEqual(
+      aktuell
+        .prepare('SELECT jahr, mietverhaeltnis_id, betrag_cent FROM heizkostenbetrag')
+        .all()
+        .map((zeile) => [Number(zeile['jahr']), Number(zeile['mietverhaeltnis_id']), Number(zeile['betrag_cent'])]),
+      [[2026, 1, 84000]],
+    )
+    assert.deepEqual(
+      aktuell
+        .prepare('SELECT jahr, mietverhaeltnis_id, art, betrag_cent FROM geleistete_vorauszahlung')
+        .all()
+        .map((zeile) => [Number(zeile['jahr']), Number(zeile['mietverhaeltnis_id']), String(zeile['art']), Number(zeile['betrag_cent'])]),
+      [[2026, 1, 'betriebskosten', 108000]],
+    )
+    const neuePersonenzahl = aktuell
+      .prepare('SELECT personenzahl, personenzahl_erfasst FROM mietverhaeltnis WHERE id = 2')
+      .get()
+    assert.equal(Number(neuePersonenzahl?.['personenzahl']), 0)
+    assert.equal(Number(neuePersonenzahl?.['personenzahl_erfasst']), 0)
+    assert.deepEqual(aktuell.prepare('PRAGMA foreign_key_check').all(), [])
+  } finally {
+    aktuell.close()
   }
 })
