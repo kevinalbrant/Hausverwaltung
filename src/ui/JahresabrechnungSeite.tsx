@@ -777,7 +777,13 @@ function Nachweis(eigenschaften: {
       ) : (
         <>
           <table>
-            <caption>{posten.kostenart === null ? 'Umbuchungen' : 'Rechnungen'}</caption>
+            <caption>
+              {nachweis.herkunft === 'jahresbetrag'
+                ? 'Manuell erfasster Jahresbetrag'
+                : posten.kostenart === null
+                  ? 'Umbuchungen'
+                  : 'Rechnungen'}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Zahlungstag</th>
@@ -794,6 +800,17 @@ function Nachweis(eigenschaften: {
               </tr>
             </thead>
             <tbody>
+              {nachweis.herkunft === 'jahresbetrag' &&
+                nachweis.nettoZugefuehrtCent !== undefined && (
+                  <tr>
+                    <td>—</td>
+                    <td>
+                      Separater Nettobetrag: {alsEuro(nachweis.nettoZugefuehrtCent)} in die
+                      Rücklage. Historische Umbuchungen sind nicht zusätzlich angesetzt.
+                    </td>
+                    <td className="zahl">{alsEuro(-nachweis.nettoZugefuehrtCent)}</td>
+                  </tr>
+                )}
               {nachweis.bewegungen.map((bewegung, stelle) => (
                 // Die Stelle als Schlüssel: eine Bewegung reist ohne ihre
                 // Kennung hierher, und die Liste steht fest — sie ist
@@ -809,7 +826,7 @@ function Nachweis(eigenschaften: {
                   <td className="zahl">{alsEuro(bewegung.betragCent)}</td>
                 </tr>
               ))}
-              {nachweis.bewegungen.length === 0 && (
+              {nachweis.bewegungen.length === 0 && nachweis.herkunft !== 'jahresbetrag' && (
                 <tr>
                   <td colSpan={3} className="leer">
                     Nichts, was in diesen Betrag eingegangen ist.
@@ -826,7 +843,11 @@ function Nachweis(eigenschaften: {
                 */}
                 <td colSpan={2}>Summe</td>
                 <td className="zahl">
-                  {alsEuro(summe(nachweis.bewegungen.map((bewegung) => bewegung.betragCent)))}
+                  {alsEuro(
+                    nachweis.herkunft === 'jahresbetrag'
+                      ? -(nachweis.nettoZugefuehrtCent ?? 0)
+                      : summe(nachweis.bewegungen.map((bewegung) => bewegung.betragCent)),
+                  )}
                 </td>
               </tr>
             </tfoot>

@@ -8,7 +8,8 @@ import type { Einheit } from './einheiten-begriffe.ts'
 import type { Kostenart } from './kostenarten-begriffe.ts'
 
 /**
- * Wonach die Kosten einer Kostenart auf die Einheiten verteilt werden.
+ * Wonach die Kosten einer Kostenart oder die Zuführung zur Erhaltungsrücklage auf die Einheiten
+ * verteilt werden.
  *
  * Die berechneten Schlüssel nutzen eine Eigenschaft der Einheit.
  * Verbrauchsmengen werden je Kostenart, Periode und Einheit erfasst; feste
@@ -196,16 +197,13 @@ export type Posten = {
 /**
  * Wie die Zuführung zur Erhaltungsrücklage in jeder Aufstellung heißt.
  *
- * Sie ist der eine Posten ohne Kostenart. Die Umbuchung, aus der sie entsteht,
- * geht wie jede andere nicht in die Verteilung ein — verteilt wird nicht die
- * Bewegung, sondern was sie den Eigentümern abverlangt: die Rücklage aufzufüllen
- * ist das Geld, das sie in diesem Jahr für künftige Erhaltung aufbringen. Ohne
- * diesen Posten stünde die Zuführung nirgends, und die Entnahme später
- * erschiene als Kosten, die niemand je bezahlt hat.
+ * Sie ist der eine Posten ohne Kostenart. Der Nettobetrag wird separat
+ * erfasst; solange er fehlt, bleiben historische Perioden aus den Umbuchungen
+ * abgeleitet. Aus der Rücklage bezahlte Kosten sind bereits aufgebracht und
+ * werden deshalb nicht ein zweites Mal belastet.
  *
- * Verteilt wird sie nach Miteigentumsanteil und nicht nach einem wählbaren
- * Schlüssel: sie hängt an keiner Kostenart, und der Umlageschlüssel wird je
- * Kostenart und Periode festgelegt.
+ * Ihr Umlageschlüssel wird ausdrücklich je Periode gewählt. Sie trägt dafür
+ * eigene Eingabewerte, geht aber durch dieselbe Verteilung wie jede Kostenart.
  */
 export const zufuehrungErhaltungsruecklage = 'Zuführung zur Erhaltungsrücklage'
 
@@ -222,9 +220,9 @@ export type Gesamtposten = Posten & {
   readonly schluessel: Schluesseltyp | null
   /**
    * Was verteilt wird: bei einer Kostenart die Summe der umlagerelevanten
-   * Buchungen des Jahres auf sie, bei der Zuführung zur Erhaltungsrücklage das,
-   * was die Periode netto in die Rücklage gebracht hat. Vorzeichenbehaftet wie
-   * die Buchungen selbst — Kosten sind negativ.
+   * Buchungen des Jahres auf sie, bei der Zuführung zur Erhaltungsrücklage der
+   * separat erfasste Nettobetrag mit umgekehrtem Vorzeichen oder, solange
+   * keiner erfasst ist, die aus historischen Umbuchungen abgeleitete Summe.
    */
   readonly betragCent: number
   /**
@@ -239,6 +237,10 @@ export type Gesamtposten = Posten & {
 }
 
 export type Verteilungsposten = Gesamtposten & {
+  /** Nur beim Rücklagenposten, wenn ein manueller Jahresbetrag den Altpfad ersetzt. */
+  readonly herkunft?: 'jahresbetrag'
+  /** Der manuell erfasste Nettobetrag in Bankrichtung; Rückübertragungen sind negativ. */
+  readonly nettoZugefuehrtCent?: number
   /** Je Einheit ein Anteil, in der Reihenfolge der Einheiten. */
   readonly anteile: readonly Verteilungsanteil[]
   /** Summe der erfassten oder berechneten Beträge, ohne fehlende Angaben. */

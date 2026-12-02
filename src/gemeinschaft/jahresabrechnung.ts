@@ -191,7 +191,10 @@ function zuAbrechnungsposten(
     verteilbar: posten.verteilbar,
     ...(posten.schluessel === 'verbrauch' ? { verbrauch: posten.verbrauch ?? null } : {}),
     nachweis: {
-      bewegungen,
+      ...(posten.herkunft === 'jahresbetrag' && posten.nettoZugefuehrtCent !== undefined
+        ? { herkunft: 'jahresbetrag' as const, nettoZugefuehrtCent: posten.nettoZugefuehrtCent }
+        : {}),
+      bewegungen: posten.herkunft === 'jahresbetrag' ? [] : bewegungen,
       gewichte:
         posten.schluessel === 'festeEurobetraege' || posten.schluessel === 'verbrauch'
           ? []

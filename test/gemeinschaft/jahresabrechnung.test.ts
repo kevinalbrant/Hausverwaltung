@@ -60,6 +60,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   anwendung.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, dachsanierung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'wohnflaeche' })
+  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
 
   return { vera, hendrik, einheiten, giro, ruecklage, versicherung, hausreinigung, dachsanierung }
 }

@@ -7,13 +7,11 @@ import { grenzen } from './wirtschaftsperioden.ts'
  * Woraus die Kostenbeträge einer Wirtschaftsperiode entstanden sind: je
  * Posten die Rechnungen, deren Zuordnungsjahr und Umlagerelevanz dazu passen.
  *
- * Dies ist die eine Stelle, an der ausgewählt wird, was in einen Posten
- * eingeht. Die Aufstellung zählt diese Bewegungen zusammen (`summeCent`), der
- * Nachweis führt dieselben auf — der Betrag und seine Erklärung stammen damit
- * aus derselben Abfrage. Als zwei Abfragen geschrieben wären es zwei
- * Bedingungen, die auseinanderlaufen können, und die Zusicherung „die Summe der
- * aufgeführten Bewegungen ist der Betrag des Postens" hinge daran, dass niemand
- * nur eine von beiden ändert.
+ * Für Kostenarten ist dies die eine Stelle, an der ausgewählt wird, was
+ * in einen Posten eingeht. Deren Betrag und Nachweis stammen aus denselben
+ * Bewegungen. Die historischen Umbuchungen für die Rücklage bleiben ebenfalls
+ * verfügbar; ein manuell erfasster Jahresbetrag ersetzt sie beim Aufstellen des
+ * Rücklagenpostens und führt dort keine zweite Anrechnung aus.
  */
 
 /**

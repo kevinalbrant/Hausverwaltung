@@ -4,7 +4,7 @@ import test from 'node:test'
 import {
   Eingabefehler,
   zufuehrungErhaltungsruecklage,
-  type Gesamtposten,
+  type Abrechnungsposten,
   type GemeinschaftAnwendung,
   type Jahresabrechnung,
 } from '../../src/gemeinschaft/anwendung.ts'
@@ -16,7 +16,7 @@ import { beispielEigentuemer, frischeAnwendung } from '../hilfen/anwendung.ts'
  * ist, und groß genug für den Fall, um den es hier geht: Zuführung im einen
  * Jahr, Entnahme im nächsten.
  */
-function aufbau(anwendung: GemeinschaftAnwendung) {
+function aufbau(anwendung: GemeinschaftAnwendung, ruecklagenSchluesselFestlegen = true) {
   const vera = anwendung.eigentuemerAnlegen(beispielEigentuemer)
   const hendrik = anwendung.eigentuemerAnlegen({
     name: 'Hendrik Loos',
@@ -57,6 +57,12 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     anwendung.umlageschluesselFestlegen(jahr, dachsanierung, { typ: 'miteigentumsanteil' })
   }
 
+  if (ruecklagenSchluesselFestlegen) {
+    for (const jahr of [2026, 2027]) {
+      anwendung.ruecklagenzufuehrungSchluesselFestlegen(jahr, { typ: 'miteigentumsanteil' })
+    }
+  }
+
   return { vera, hendrik, einheiten, giro, ruecklage, versicherung, dachsanierung }
 }
 
@@ -70,7 +76,7 @@ function stand(anwendung: GemeinschaftAnwendung, bankkontoId: number): number {
 }
 
 /** Der Posten der Gesamtaufstellung, der diese Bezeichnung trägt. */
-function posten(abrechnung: Jahresabrechnung, bezeichnung: string): Gesamtposten {
+function posten(abrechnung: Jahresabrechnung, bezeichnung: string): Abrechnungsposten {
   const gefunden = abrechnung.gesamtaufstellung.find(
     (kandidat) => kandidat.bezeichnung === bezeichnung,
   )
@@ -486,4 +492,110 @@ test('der Buchungsfilter grenzt auch die Umbuchungen ein', () => {
   assert.deepEqual(texte({ bankkontoId: teile.giro }), ['Zuführung 2026', 'Geparkt'])
   // Eine Umbuchung hat keine Kostenart: wer nach einer filtert, meint sie nicht.
   assert.deepEqual(texte({ kostenartId: teile.versicherung }), [])
+})
+
+test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung mit der Fassung ein', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung, false)
+  const [erste, zweite] = teile.einheiten
+
+  anwendung.umbuchungErfassen({
+    datum: '2026-03-01',
+    betragCent: 200000,
+    vonBankkontoId: teile.giro,
+    nachBankkontoId: teile.ruecklage,
+    text: 'Historische Zuführung',
+  })
+  anwendung.umbuchungErfassen({
+    datum: '2026-10-01',
+    betragCent: 25000,
+    vonBankkontoId: teile.ruecklage,
+    nachBankkontoId: teile.giro,
+    text: 'Historische Rückübertragung',
+  })
+
+  const bisher = posten(anwendung.jahresabrechnung(2026), zufuehrungErhaltungsruecklage)
+  assert.equal(bisher.betragCent, -175000)
+  assert.equal(bisher.schluessel, null)
+  assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
+  assert.throws(() => anwendung.wirtschaftsperiodeAbschliessen(2026), Eingabefehler)
+
+  const ruecklagenstand = stand(anwendung, teile.ruecklage)
+  anwendung.ruecklagenzufuehrungFestlegen(2026, 100000)
+  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'einheitenzahl' })
+
+  // Zinsen und eine spätere Rückübertragung ändern den manuell festgehaltenen
+  // Betrag nicht und werden ihm auch nicht ein zweites Mal zugeschlagen.
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-11-01',
+    betragCent: 5000,
+    bankkontoId: teile.ruecklage,
+    kostenartId: teile.dachsanierung,
+    text: 'Zinsen',
+    umlagerelevant: false,
+  })
+  anwendung.umbuchungErfassen({
+    datum: '2026-12-01',
+    betragCent: 50000,
+    vonBankkontoId: teile.ruecklage,
+    nachBankkontoId: teile.giro,
+    text: 'Spätere Rückübertragung',
+  })
+
+  const offen = anwendung.verteilung(2026)
+  const verteilung = offen.posten.find((eintrag) => eintrag.bezeichnung === zufuehrungErhaltungsruecklage)
+  assert.ok(verteilung !== undefined)
+  assert.equal(verteilung.betragCent, -100000)
+  assert.equal(verteilung.schluessel, 'einheitenzahl')
+  assert.deepEqual(verteilung.anteile.map((eintrag) => eintrag.betragCent), [-50000, -50000])
+  assert.equal(offen.vollstaendigkeit.vollstaendig, true)
+  assert.equal(stand(anwendung, teile.ruecklage), ruecklagenstand + 5000 - 50000)
+
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+  const ersteFassung = posten(anwendung.jahresabrechnung(2026, 1), zufuehrungErhaltungsruecklage)
+  assert.equal(ersteFassung.betragCent, -100000)
+  assert.equal(ersteFassung.schluessel, 'einheitenzahl')
+  assert.equal(ersteFassung.nachweis?.herkunft, 'jahresbetrag')
+  assert.equal(ersteFassung.nachweis?.nettoZugefuehrtCent, 100000)
+  assert.deepEqual(ersteFassung.nachweis?.bewegungen, [])
+  assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), erste, zufuehrungErhaltungsruecklage), -50000)
+  assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), zweite, zufuehrungErhaltungsruecklage), -50000)
+
+  assert.throws(() => anwendung.ruecklagenzufuehrungFestlegen(2026, 200000), Eingabefehler)
+  anwendung.wirtschaftsperiodeOeffnen(2026, 'Der Jahresbetrag wurde berichtigt.')
+  anwendung.ruecklagenzufuehrungFestlegen(2026, 120000)
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  assert.equal(
+    posten(anwendung.jahresabrechnung(2026, 1), zufuehrungErhaltungsruecklage).betragCent,
+    -100000,
+  )
+  assert.equal(
+    posten(anwendung.jahresabrechnung(2026, 2), zufuehrungErhaltungsruecklage).betragCent,
+    -120000,
+  )
+})
+
+test('die Rücklagenzuführung kann wie Kosten mit festen Eurobeträgen vollständig verteilt werden', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const [erste, zweite] = teile.einheiten
+
+  anwendung.ruecklagenzufuehrungFestlegen(2026, 100000)
+  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: [
+      { einheitId: erste, betragCent: -40000 },
+      { einheitId: zweite, betragCent: -60000 },
+    ],
+  })
+
+  const verteilung = anwendung.verteilung(2026)
+  const zufuehrung = verteilung.posten.find((eintrag) => eintrag.bezeichnung === zufuehrungErhaltungsruecklage)
+  assert.ok(zufuehrung !== undefined)
+  assert.equal(zufuehrung.schluessel, 'festeEurobetraege')
+  assert.deepEqual(zufuehrung.anteile.map((eintrag) => eintrag.betragCent), [-40000, -60000])
+  assert.equal(zufuehrung.offenCent, 0)
+  assert.equal(verteilung.vollstaendigkeit.vollstaendig, true)
 })

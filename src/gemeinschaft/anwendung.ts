@@ -38,6 +38,7 @@ import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as jahreskontostaende from './jahreskontostaende.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as personenzahlen from './personenzahlen.ts'
+import * as ruecklagenzufuehrung from './ruecklagenzufuehrung.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umbuchungen from './umbuchungen.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
@@ -226,9 +227,9 @@ export type GemeinschaftAnwendung = {
    * Vorgang und gibt deren Kennung zurück. Sie erzeugt einen Ab- und einen
    * Zufluss, trägt aber keine Kostenart und geht in keine Verteilung ein.
    *
-   * Was auf ein Rücklagenkonto verschoben wird, erscheint in der Abrechnung
-   * derselben Periode als Posten `Zuführung zur Erhaltungsrücklage` — verteilt
-   * wird dabei nicht die Bewegung, sondern was sie den Eigentümern abverlangt.
+   * Historisch abgeleitete Zuführungen erscheinen als Posten
+   * `Zuführung zur Erhaltungsrücklage`. Ein separat erfasster Jahresbetrag
+   * ersetzt diese Ableitung für seine Periode.
    */
   umbuchungErfassen(eingabe: UmbuchungEingabe): number
   umbuchungAendern(id: number, eingabe: UmbuchungEingabe): void
@@ -247,6 +248,18 @@ export type GemeinschaftAnwendung = {
   umlageschluesselFestlegen(
     jahr: number,
     kostenartId: number,
+    eingabe: UmlageschluesselEingabe,
+  ): void
+  /**
+   * Erfasst oder berichtigt die tatsächliche Nettozuführung zur Erhaltungsrücklage.
+   * Zuflüsse sind positiv, Rückübertragungen mindern den Nettobetrag; die Abrechnung
+   * verwendet den entgegengesetzten Vorzeichenwert. Ein manueller Betrag ersetzt
+   * die aus historischen Umbuchungen abgeleitete Summe.
+   */
+  ruecklagenzufuehrungFestlegen(jahr: number, nettoZugefuehrtCent: number): void
+  /** Legt für die Rücklagenzuführung ausdrücklich denselben Umlageschlüssel wie für Kosten fest. */
+  ruecklagenzufuehrungSchluesselFestlegen(
+    jahr: number,
     eingabe: UmlageschluesselEingabe,
   ): void
   /** Schreibt einen alten Jahreswert aus dem bisherigen Erfassungsmodell. */
@@ -428,6 +441,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     wirtschaftsperiodeAnlegen: (jahr) => wirtschaftsperioden.anlegen(datenbank, jahr),
     umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
+    ruecklagenzufuehrungFestlegen: (jahr, nettoCent) =>
+      ruecklagenzufuehrung.festlegen(datenbank, jahr, nettoCent),
+    ruecklagenzufuehrungSchluesselFestlegen: (jahr, eingabe) =>
+      umlageschluessel.ruecklagenzufuehrungFestlegen(datenbank, jahr, eingabe),
     personenzahlenFestlegen: (jahr, eingabe) =>
       umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
     personenzahlAenderungFestlegen: (eingabe) =>

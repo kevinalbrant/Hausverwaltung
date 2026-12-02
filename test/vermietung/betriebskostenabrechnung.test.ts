@@ -173,14 +173,16 @@ test('nur umlagefähige Kostenarten gehen ein', () => {
 test('die Zuführung zur Erhaltungsrücklage bleibt außen vor', () => {
   const aufbau = bestand()
   const { gemeinschaft, vermietung, einheitId, bankkontoId } = aufbau
+  const ruecklage = gemeinschaft.bankkontoAnlegen({
+    bezeichnung: 'Rücklagenkonto',
+    zweck: 'erhaltungsruecklage',
+  })
+  gemeinschaft.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   gemeinschaft.umbuchungErfassen({
     datum: '2026-03-01',
     betragCent: 400000,
     vonBankkontoId: bankkontoId,
-    nachBankkontoId: gemeinschaft.bankkontoAnlegen({
-      bezeichnung: 'Rücklagenkonto',
-      zweck: 'erhaltungsruecklage',
-    }),
+    nachBankkontoId: ruecklage,
     text: 'Zuführung',
   })
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))

@@ -236,6 +236,7 @@ test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegu
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
   })
+  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   anwendung.wirtschaftsperiodeAnlegen(2025)
   anwendung.jahreskontostaendeSpeichern(2025, [
     {

@@ -13,7 +13,6 @@ import {
   type Abrechnungsposten,
   type Einzelabrechnung,
   type GemeinschaftStammdaten,
-  type Gesamtposten,
   type Jahresabrechnung,
   type Vermoegensuebersicht,
 } from '../gemeinschaft/begriffe.ts'
@@ -283,10 +282,22 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
 }
 
 /** Der eine Posten ohne Kostenart braucht die Erklärung, warum er dort steht. */
-function postenhinweis(posten: Gesamtposten): string | undefined {
-  return posten.kostenart === null
-    ? 'Umgebucht auf das Rücklagenkonto — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'
-    : undefined
+function postenhinweis(posten: Abrechnungsposten): string | undefined {
+  if (posten.kostenart !== null) return undefined
+
+  if (posten.nachweis?.herkunft === 'jahresbetrag') {
+    return (
+      'Separat als Jahresbetrag erfasst: ' +
+      alsEuro(posten.nachweis.nettoZugefuehrtCent ?? 0) +
+      ' netto zugeführt; historische Umbuchungen sind nicht zusätzlich angesetzt.'
+    )
+  }
+
+  if (posten.nachweis === null) {
+    return 'Zuführung zur Erhaltungsrücklage — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'
+  }
+
+  return 'Aus historischen Umbuchungen abgeleitet — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen.'
 }
 
 /**

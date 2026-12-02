@@ -66,10 +66,15 @@ export type Nachweisbewegung = {
  * erklärte nicht ihre eigenen Zahlen.
  */
 export type Postennachweis = {
+  /** Beim Rücklagenposten: der Betrag stammt aus einer manuellen Jahreserfassung. */
+  readonly herkunft?: 'jahresbetrag'
+  /** Eingefrorener Nettobetrag in Bankrichtung; nur bei manueller Jahreserfassung. */
+  readonly nettoZugefuehrtCent?: number
   /**
-   * Die Bewegungen, die den Betrag ergeben, nach Datum geordnet. Ihre Summe ist
-   * der Betrag des Postens — nicht als Verabredung, sondern weil beide aus
-   * derselben Auswahl stammen (`nachweise.ts`).
+   * Die Bewegungen, die den Betrag ergeben, nach Datum geordnet. Bei einer
+   * historischen Rücklagenzuführung und bei Kostenarten ist ihre Summe der
+   * Betrag des Postens. Ein manuell erfasster Jahresbetrag hat stattdessen eine
+   * eigene Herkunft und keine zusätzlichen Umbuchungszeilen.
    *
    * Nur, was in den Betrag eingegangen ist: eine nicht umlagerelevante Buchung
    * hat zu ihm nichts beigetragen und stünde hier als Zahl, die nicht aufgeht.

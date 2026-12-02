@@ -5,13 +5,18 @@ import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import {
   zufuehrungErhaltungsruecklage,
   type Einheit,
+  type PersonenzahlGewicht,
   type Verteilungsposten,
   type Verteilungsuebersicht,
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
 import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
 import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
-import { personenzahlen as altePersonenzahlen } from './umlageschluessel.ts'
+import {
+  gespeicherteRuecklagenverteilung,
+  personenzahlen as altePersonenzahlen,
+} from './umlageschluessel.ts'
+import { manuellErfassterNettobetrag } from './ruecklagenzufuehrung.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
 import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
@@ -60,6 +65,11 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   const nachEinheit = new Map(
     personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
   )
+  const manuellZugefuehrtCent = manuellErfassterNettobetrag(datenbank, gezeigt)
+  const zufuehrungCent =
+    manuellZugefuehrtCent === null
+      ? summeCent(nachweise.get(null) ?? [])
+      : -manuellZugefuehrtCent
 
   const posten = [
     ...postenJeKostenart(
@@ -69,7 +79,15 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
       (kostenart) => summeCent(nachweise.get(kostenart.id) ?? []),
       personenzeiten,
     ),
-    ...zufuehrungsposten(datenbank, einheiten, nachEinheit, summeCent(nachweise.get(null) ?? [])),
+    ...zufuehrungsposten(
+      datenbank,
+      gezeigt,
+      einheiten,
+      nachEinheit,
+      personenzeiten,
+      zufuehrungCent,
+      manuellZugefuehrtCent,
+    ),
   ]
 
   return {
@@ -95,30 +113,41 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
  * Zusicherung, dass die Summe der Anteile den Betrag trifft. Eine zweite
  * Rechnung neben dieser wäre genau die, die irgendwann abwiche.
  *
- * Der Betrag kommt fertig herein und trägt schon das Vorzeichen der Kosten:
- * zugeführtes Geld ist für die Eigentümer ein Aufwand. Welche Umbuchungen ihn
- * ergeben, entscheidet `nachweise.ts` — dieselbe Auswahl, die der Nachweis der
- * Abrechnung aufführt.
+ * Der Betrag kommt fertig herein und trägt das Vorzeichen des Postens:
+ * zugeführtes Geld ist für die Eigentümer ein Aufwand. Ohne manuellen
+ * Jahresbetrag stammt er aus denselben historischen Umbuchungen, die der
+ * Nachweis der Abrechnung aufführt.
  */
 function zufuehrungsposten(
   datenbank: DatabaseSync,
+  jahr: number,
   einheiten: readonly Einheit[],
   personenzahlen: ReadonlyMap<number, number | null>,
+  personenzeiten: readonly PersonenzahlGewicht[],
   betragCent: number,
+  manuellZugefuehrtCent: number | null,
 ): readonly Verteilungsposten[] {
   if (!fuehrtErhaltungsruecklage(datenbank)) return []
 
+  const werte = gespeicherteRuecklagenverteilung(datenbank, jahr)
+  const posten = verteilePosten(
+    { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
+    werte.schluessel,
+    betragCent,
+    einheiten,
+    gewichtsquellen(personenzahlen, werte.festeAnteile),
+    werte.festeEurobetraege,
+    werte.verbrauch,
+    personenzeiten,
+  )
+
   return [
-    verteilePosten(
-      { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
-      // Fest und nicht wählbar: der Umlageschlüssel wird je Kostenart und
-      // Periode festgelegt, und dieser Posten hat keine Kostenart.
-      'miteigentumsanteil',
-      betragCent,
-      einheiten,
-      // Feste Anteile gibt es hier nicht; die übrigen Quellen stehen bereit,
-      // weil `verteilePosten` sich seine nach dem Schlüssel aussucht.
-      gewichtsquellen(personenzahlen, undefined),
-    ),
+    manuellZugefuehrtCent === null
+      ? posten
+      : {
+          ...posten,
+          herkunft: 'jahresbetrag',
+          nettoZugefuehrtCent: manuellZugefuehrtCent,
+        },
   ]
 }

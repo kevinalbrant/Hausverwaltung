@@ -15,7 +15,6 @@ import type { Personenzahlvorschlag } from '../vermietung/anwendung.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
   alsEuro,
-  alsSchluesselwort,
   alsVerbrauchsmenge,
   alsTag,
   postenschluessel,
@@ -32,6 +31,7 @@ import {
 import { Dialog } from './Dialog.tsx'
 import { EurobetraegeFormular } from './EurobetraegeFormular.tsx'
 import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
+import { RuecklagenzufuehrungFormular } from './RuecklagenzufuehrungFormular.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { Verbrauchsformular } from './Verbrauchsformular.tsx'
@@ -45,6 +45,7 @@ type Bearbeitung =
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
   | { readonly art: 'festeEurobetraege'; readonly posten: Verteilungsposten }
   | { readonly art: 'verbrauch'; readonly posten: Verteilungsposten }
+  | { readonly art: 'ruecklagenzufuehrung'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
   const {
@@ -91,15 +92,14 @@ export function VerteilungSeite() {
     }
   }
 
-  /**
-   * Der Umlageschlüssel wird je Kostenart und Periode festgelegt. Ein Posten
-   * ohne Kostenart — die Zuführung zur Erhaltungsrücklage — hat deshalb keinen
-   * zu wählenden Schlüssel und kommt hier nicht an: die Tabelle bietet ihm
-   * gar keine Auswahl an.
-   */
-  function schluesselWaehlen(kostenartId: number, typ: Schluesseltyp): void {
+  /** Der Schlüssel für Kostenposten und Rücklagenzuführung wird je Periode ausdrücklich gewählt. */
+  function schluesselWaehlen(posten: Verteilungsposten, typ: Schluesseltyp): void {
     void aendere(() =>
-      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', { typ }),
+      sendeAnfrage(
+        verteilungspfad(posten) + jahrAbfrage(uebersicht),
+        'PUT',
+        { typ },
+      ),
     )
   }
 
@@ -107,14 +107,15 @@ export function VerteilungSeite() {
     posten: Verteilungsposten,
     gewichte: ReadonlyMap<number, number>,
   ): Promise<void> {
-    if (posten.kostenart === null) return
-    const kostenartId = posten.kostenart.id
-
     const gelungen = await aendere(() =>
-      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
-        typ: 'festeAnteile',
-        festeAnteile: [...gewichte].map(([einheitId, gewicht]) => ({ einheitId, gewicht })),
-      }),
+      sendeAnfrage(
+        verteilungspfad(posten) + jahrAbfrage(uebersicht),
+        'PUT',
+        {
+          typ: 'festeAnteile',
+          festeAnteile: [...gewichte].map(([einheitId, gewicht]) => ({ einheitId, gewicht })),
+        },
+      ),
     )
     if (gelungen) schliessen()
   }
@@ -123,16 +124,18 @@ export function VerteilungSeite() {
     posten: Verteilungsposten,
     betraege: ReadonlyMap<number, number | null>,
   ): Promise<void> {
-    if (posten.kostenart === null) return
-    const kostenartId = posten.kostenart.id
     const gelungen = await aendere(() =>
-      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
-        typ: 'festeEurobetraege',
-        festeEurobetraege: [...betraege].map(([einheitId, betragCent]) => ({
-          einheitId,
-          betragCent,
-        })),
-      }),
+      sendeAnfrage(
+        verteilungspfad(posten) + jahrAbfrage(uebersicht),
+        'PUT',
+        {
+          typ: 'festeEurobetraege',
+          festeEurobetraege: [...betraege].map(([einheitId, betragCent]) => ({
+            einheitId,
+            betragCent,
+          })),
+        },
+      ),
     )
     if (gelungen) schliessen()
   }
@@ -143,17 +146,30 @@ export function VerteilungSeite() {
     dezimalstellen: number,
     mengen: ReadonlyMap<number, string | null>,
   ): Promise<void> {
-    if (posten.kostenart === null) return
-    const kostenartId = posten.kostenart.id
     const gelungen = await aendere(() =>
-      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
-        typ: 'verbrauch',
-        verbrauch: {
-          masseinheit,
-          dezimalstellen,
-          mengen: [...mengen].map(([einheitId, menge]) => ({ einheitId, menge })),
+      sendeAnfrage(
+        verteilungspfad(posten) + jahrAbfrage(uebersicht),
+        'PUT',
+        {
+          typ: 'verbrauch',
+          verbrauch: {
+            masseinheit,
+            dezimalstellen,
+            mengen: [...mengen].map(([einheitId, menge]) => ({ einheitId, menge })),
+          },
         },
-      }),
+      ),
+    )
+    if (gelungen) schliessen()
+  }
+
+  async function ruecklagenzufuehrungSpeichern(nettoZugefuehrtCent: number): Promise<void> {
+    const gelungen = await aendere(() =>
+      sendeAnfrage(
+        '/api/ruecklagenzufuehrung' + jahrAbfrage(uebersicht),
+        'PUT',
+        { nettoZugefuehrtCent },
+      ),
     )
     if (gelungen) schliessen()
   }
@@ -182,7 +198,7 @@ export function VerteilungSeite() {
   const kopf = (
     <Seitenkopf
       titel="Verteilung"
-      erklaerung="Wonach die Kosten einer Wirtschaftsperiode auf die Einheiten verteilt werden — und was danach auf jede entfällt."
+      erklaerung="Wie die Posten einer Wirtschaftsperiode auf die Einheiten verteilt werden — und was danach auf jede entfällt."
     />
   )
 
@@ -244,6 +260,7 @@ export function VerteilungSeite() {
             anteileAendern={(posten) => bearbeite({ art: 'festeAnteile', posten })}
             eurobetraegeAendern={(posten) => bearbeite({ art: 'festeEurobetraege', posten })}
             verbrauchAendern={(posten) => bearbeite({ art: 'verbrauch', posten })}
+            ruecklagenzufuehrungAendern={(posten) => bearbeite({ art: 'ruecklagenzufuehrung', posten })}
           />
           <Anteile uebersicht={uebersicht} />
           <Personenzahlen
@@ -309,6 +326,18 @@ export function VerteilungSeite() {
               gesperrt={gesperrt}
             />
           )}
+          {bearbeitung.art === 'ruecklagenzufuehrung' && (
+            <RuecklagenzufuehrungFormular
+              wert={
+                bearbeitung.posten.herkunft === 'jahresbetrag'
+                  ? bearbeitung.posten.nettoZugefuehrtCent ?? null
+                  : null
+              }
+              speichern={ruecklagenzufuehrungSpeichern}
+              abbrechen={schliessen}
+              gesperrt={gesperrt}
+            />
+          )}
           {bearbeitung.art === 'verbrauch' && (
             <Verbrauchsformular
               einheiten={uebersicht.einheiten}
@@ -342,10 +371,11 @@ export function VerteilungSeite() {
  */
 function Umlageschluessel(eigenschaften: {
   uebersicht: Verteilungsuebersicht
-  waehlen: (kostenartId: number, typ: Schluesseltyp) => void
+  waehlen: (posten: Verteilungsposten, typ: Schluesseltyp) => void
   anteileAendern: (posten: Verteilungsposten) => void
   eurobetraegeAendern: (posten: Verteilungsposten) => void
   verbrauchAendern: (posten: Verteilungsposten) => void
+  ruecklagenzufuehrungAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
 
@@ -372,35 +402,31 @@ function Umlageschluessel(eigenschaften: {
             <tr key={postenschluessel(posten)}>
               <td>{posten.bezeichnung}</td>
               <td>
-                {kostenart === null ? (
-                  // Ohne Kostenart kein wählbarer Schlüssel: der Umlageschlüssel
-                  // wird je Kostenart und Periode festgelegt. Der Schlüssel steht
-                  // trotzdem da — sonst bliebe unklar, wonach dieser Posten
-                  // verteilt wurde.
-                  <>
-                    {alsSchluesselwort(posten.schluessel)}
-                    <span className="nebenbei">
-                      Aus den Umbuchungen auf das Rücklagenkonto — nicht änderbar.
-                    </span>
-                  </>
-                ) : (
-                  <select
-                    aria-label={`Umlageschlüssel für ${posten.bezeichnung}`}
-                    value={posten.schluessel ?? ''}
-                    disabled={uebersicht.abgeschlossen}
-                    onChange={(ereignis) => {
-                      if (ereignis.target.value !== '') {
-                        eigenschaften.waehlen(kostenart.id, ereignis.target.value as Schluesseltyp)
-                      }
-                    }}
-                  >
-                    <option value="">Schlüssel auswählen …</option>
-                    {schluesseltypen.map((typ) => (
-                      <option key={typ} value={typ}>
-                        {schluesselwort[typ]}
-                      </option>
-                    ))}
-                  </select>
+                <select
+                  aria-label={'Umlageschlüssel für ' + posten.bezeichnung}
+                  value={posten.schluessel ?? ''}
+                  disabled={uebersicht.abgeschlossen}
+                  onChange={(ereignis) => {
+                    if (ereignis.target.value !== '') {
+                      eigenschaften.waehlen(posten, ereignis.target.value as Schluesseltyp)
+                    }
+                  }}
+                >
+                  <option value="">Schlüssel auswählen …</option>
+                  {schluesseltypen.map((typ) => (
+                    <option key={typ} value={typ}>
+                      {schluesselwort[typ]}
+                    </option>
+                  ))}
+                </select>
+                {kostenart === null && (
+                  <span className="nebenbei">
+                    {posten.herkunft === 'jahresbetrag'
+                      ? 'Manuell erfasster Nettobetrag: ' +
+                        alsEuro(posten.nettoZugefuehrtCent ?? 0) +
+                        '. Historische Umbuchungen werden nicht zusätzlich angesetzt.'
+                      : 'Bisher aus den historischen Umbuchungen abgeleitet.'}
+                  </span>
                 )}
                 {posten.schluessel === null && (
                   <span className="nebenbei">Bitte bewusst einen Schlüssel auswählen.</span>
@@ -434,6 +460,16 @@ function Umlageschluessel(eigenschaften: {
               </td>
               <td className="zahl">{alsEuro(posten.betragCent)}</td>
               <td>
+                {kostenart === null && (
+                  <button
+                    type="button"
+                    className="leise"
+                    disabled={uebersicht.abgeschlossen}
+                    onClick={() => eigenschaften.ruecklagenzufuehrungAendern(posten)}
+                  >
+                    {posten.herkunft === 'jahresbetrag' ? 'Jahresbetrag ändern' : 'Jahresbetrag erfassen'}
+                  </button>
+                )}
                 {posten.schluessel === 'festeAnteile' && (
                   <button
                     type="button"
@@ -756,11 +792,18 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
   )
 }
 
+function verteilungspfad(posten: Verteilungsposten): string {
+  return posten.kostenart === null
+    ? '/api/verteilung/ruecklage'
+    : '/api/verteilung/' + String(posten.kostenart.id)
+}
+
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
   if (bearbeitung.art === 'festeAnteile') return `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
   if (bearbeitung.art === 'festeEurobetraege') return `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
+  if (bearbeitung.art === 'ruecklagenzufuehrung') return 'Jahresbetrag der Rücklagenzuführung'
   return `Direktverbrauch: ${bearbeitung.posten.bezeichnung}`
 }
 

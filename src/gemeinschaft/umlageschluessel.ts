@@ -17,6 +17,7 @@ import {
   type Verbrauchsverteilung,
 } from './begriffe.ts'
 import { pruefeOffen } from './fassungen.ts'
+import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
@@ -38,6 +39,11 @@ import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
  * aus dem der Schlüssel überhaupt ein eigener Datensatz ist und kein Feld an
  * der Kostenart.
  */
+/**
+ * Legt fest, wonach die Kosten einer Kostenart in einer Periode verteilt
+ * werden. Die Auswahl gilt nur für diese Periode; eine abgeschlossene Fassung
+ * wird nicht rückwirkend verändert (ADR-0005).
+ */
 export function festlegen(
   datenbank: DatabaseSync,
   jahr: number,
@@ -45,24 +51,57 @@ export function festlegen(
   eingabe: UmlageschluesselEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  // Eine Schlüsseländerung wirkt nie rückwirkend auf eine abgeschlossene
-  // Periode (ADR-0005) — die Fassung hielte sonst einen Stand fest, den ihre
-  // Periode nicht mehr hätte.
   pruefeOffen(datenbank, jahr, 'Umlageschlüssel')
   pruefeForm('Umlageschlüssel', [['kostenartId', kostenartId, 'ganzzahlAbNull']])
 
+  const kostenart = datenbank.prepare('SELECT id FROM kostenart WHERE id = ?').get(kostenartId)
+  if (kostenart === undefined) throw new Eingabefehler(`Unbekannte Kostenart: ${kostenartId}`)
+
+  const werte = pruefeSchluesselEingabe(eingabe)
+  speichereSchluessel(datenbank, jahr, kostenartId, werte)
+}
+
+/**
+ * Legt für die Zuführung denselben Schlüssel und dieselben Gewichte wie für
+ * eine Kostenart fest. Der eigene Speicherplatz folgt daraus, dass der Posten
+ * keine Kostenart hat.
+ */
+export function ruecklagenzufuehrungFestlegen(
+  datenbank: DatabaseSync,
+  jahr: number,
+  eingabe: UmlageschluesselEingabe,
+): void {
+  pruefeAngelegt(datenbank, jahr)
+  pruefeOffen(datenbank, jahr, 'Umlageschlüssel der Rücklagenzuführung')
+
+  if (!fuehrtErhaltungsruecklage(datenbank)) {
+    throw new Eingabefehler(
+      'Umlageschlüssel der Rücklagenzuführung: zuerst ein Rücklagenkonto anlegen.',
+    )
+  }
+
+  const werte = pruefeSchluesselEingabe(eingabe)
+  speichereSchluessel(datenbank, jahr, null, werte)
+}
+
+type GepruefterSchluessel = {
+  readonly typ: Schluesseltyp
+  readonly festeAnteile?: UmlageschluesselEingabe['festeAnteile']
+  readonly festeEurobetraege?: UmlageschluesselEingabe['festeEurobetraege']
+  readonly verbrauch?: Verbrauchsverteilung
+  readonly skalierteMengen?: readonly (number | null)[]
+}
+
+function pruefeSchluesselEingabe(eingabe: UmlageschluesselEingabe): GepruefterSchluessel {
   if (typeof eingabe !== 'object' || eingabe === null) {
     throw new Eingabefehler('Umlageschlüssel: erwartet wird eine bewusste Schlüsselauswahl.')
   }
 
   if (!schluesseltypen.includes(eingabe?.typ)) {
     throw new Eingabefehler(
-      `Umlageschlüssel: unbekannter Schlüssel „${String(eingabe?.typ)}". Möglich sind ${schluesseltypen.join(', ')}.`,
+      `Umlageschlüssel: unbekannter Schlüssel „${String(eingabe?.typ)}“. Möglich sind ${schluesseltypen.join(', ')}.`,
     )
   }
-
-  const kostenart = datenbank.prepare('SELECT id FROM kostenart WHERE id = ?').get(kostenartId)
-  if (kostenart === undefined) throw new Eingabefehler(`Unbekannte Kostenart: ${kostenartId}`)
 
   const festeAnteile = eingabe.festeAnteile
   if (festeAnteile !== undefined) {
@@ -96,70 +135,109 @@ export function festlegen(
   const skalierteMengen =
     verbrauch === undefined ? undefined : pruefeVerbrauchsverteilung(verbrauch)
 
-  // Periode und Kostenart sind hier bereits geprüft; ein Verweis ins Leere kann
-  // deshalb nur noch eine Einheit in einer der Eingabelisten meinen.
-  schreibeInEinemZug(datenbank, 'Ein Betrag, Anteil oder Verbrauch verweist auf eine unbekannte Einheit.', () => {
-    datenbank
-      .prepare(
-        `INSERT INTO umlageschluessel (jahr, kostenart_id, typ) VALUES (?, ?, ?)
-         ON CONFLICT (jahr, kostenart_id) DO UPDATE SET typ = excluded.typ`,
-      )
-      .run(jahr, kostenartId, eingabe.typ)
+  return {
+    typ: eingabe.typ,
+    ...(festeAnteile === undefined ? {} : { festeAnteile }),
+    ...(festeEurobetraege === undefined ? {} : { festeEurobetraege }),
+    ...(verbrauch === undefined ? {} : { verbrauch }),
+    ...(skalierteMengen === undefined ? {} : { skalierteMengen }),
+  }
+}
 
-    // Jede mitgegebene Liste ersetzt nur ihre eigene Werteart vollständig;
-    // ein Wechsel des Schlüssels soll die zuvor eingetragenen Werte behalten.
-    if (festeAnteile !== undefined) {
-      datenbank
-        .prepare('DELETE FROM fester_anteil WHERE jahr = ? AND kostenart_id = ?')
-        .run(jahr, kostenartId)
-      for (const anteil of festeAnteile) {
-        datenbank
-          .prepare(
-            `INSERT INTO fester_anteil (jahr, kostenart_id, einheit_id, gewicht)
-             VALUES (?, ?, ?, ?)`,
-          )
-          .run(jahr, kostenartId, anteil.einheitId, anteil.gewicht)
+/** Schreibt denselben Eingabekörper wahlweise für eine Kostenart oder die Zuführung. */
+function speichereSchluessel(
+  datenbank: DatabaseSync,
+  jahr: number,
+  kostenartId: number | null,
+  werte: GepruefterSchluessel,
+): void {
+  const sonderposten = kostenartId === null
+  const tabellen = sonderposten
+    ? {
+        schluessel: 'ruecklagenzufuehrung_umlageschluessel',
+        anteile: 'ruecklagenzufuehrung_fester_anteil',
+        eurobetraege: 'ruecklagenzufuehrung_fester_eurobetrag',
+        verbrauch: 'ruecklagenzufuehrung_verbrauchsverteilung',
+        mengen: 'ruecklagenzufuehrung_verbrauchsmenge',
       }
-    }
-
-    if (festeEurobetraege !== undefined) {
-      datenbank
-        .prepare('DELETE FROM fester_eurobetrag WHERE jahr = ? AND kostenart_id = ?')
-        .run(jahr, kostenartId)
-      for (const eintrag of festeEurobetraege) {
-        datenbank
-          .prepare(
-            `INSERT INTO fester_eurobetrag (jahr, kostenart_id, einheit_id, betrag_cent)
-             VALUES (?, ?, ?, ?)`,
-          )
-          .run(jahr, kostenartId, eintrag.einheitId, eintrag.betragCent)
+    : {
+        schluessel: 'umlageschluessel',
+        anteile: 'fester_anteil',
+        eurobetraege: 'fester_eurobetrag',
+        verbrauch: 'verbrauchsverteilung',
+        mengen: 'verbrauchsmenge',
       }
-    }
+  const zielspalten = sonderposten ? 'jahr' : 'jahr, kostenart_id'
+  const platzhalter = sonderposten ? '?' : '?, ?'
+  const schluesselwerte = sonderposten ? [jahr] : [jahr, kostenartId]
+  const bedingung = sonderposten ? 'jahr = ?' : 'jahr = ? AND kostenart_id = ?'
 
-    if (verbrauch === undefined || skalierteMengen === undefined) return
-
-    datenbank
-      .prepare(
-        `INSERT INTO verbrauchsverteilung (jahr, kostenart_id, masseinheit, dezimalstellen)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT (jahr, kostenart_id) DO UPDATE SET
-           masseinheit = excluded.masseinheit,
-           dezimalstellen = excluded.dezimalstellen`,
-      )
-      .run(jahr, kostenartId, verbrauch.masseinheit.trim(), verbrauch.dezimalstellen)
-
-    datenbank
-      .prepare('DELETE FROM verbrauchsmenge WHERE jahr = ? AND kostenart_id = ?')
-      .run(jahr, kostenartId)
-    for (const [stelle, eintrag] of verbrauch.mengen.entries()) {
+  schreibeInEinemZug(
+    datenbank,
+    'Ein Betrag, Anteil oder Verbrauch verweist auf eine unbekannte Einheit.',
+    () => {
       datenbank
         .prepare(
-          `INSERT INTO verbrauchsmenge (jahr, kostenart_id, einheit_id, menge)
-           VALUES (?, ?, ?, ?)`,
+          'INSERT INTO ' + tabellen.schluessel + ' (' + zielspalten + ', typ) VALUES (' +
+            platzhalter + ', ?) ON CONFLICT (' + zielspalten +
+            ') DO UPDATE SET typ = excluded.typ',
         )
-        .run(jahr, kostenartId, eintrag.einheitId, skalierteMengen[stelle] ?? null)
-    }
-  })
+        .run(...schluesselwerte, werte.typ)
+
+      // Ein Wechsel des Schlüssels behält die Werte der anderen Schlüsselarten.
+      if (werte.festeAnteile !== undefined) {
+        datenbank
+          .prepare('DELETE FROM ' + tabellen.anteile + ' WHERE ' + bedingung)
+          .run(...schluesselwerte)
+        for (const anteil of werte.festeAnteile) {
+          datenbank
+            .prepare(
+              'INSERT INTO ' + tabellen.anteile + ' (' + zielspalten +
+                ', einheit_id, gewicht) VALUES (' + platzhalter + ', ?, ?)',
+            )
+            .run(...schluesselwerte, anteil.einheitId, anteil.gewicht)
+        }
+      }
+
+      if (werte.festeEurobetraege !== undefined) {
+        datenbank
+          .prepare('DELETE FROM ' + tabellen.eurobetraege + ' WHERE ' + bedingung)
+          .run(...schluesselwerte)
+        for (const eintrag of werte.festeEurobetraege) {
+          datenbank
+            .prepare(
+              'INSERT INTO ' + tabellen.eurobetraege + ' (' + zielspalten +
+                ', einheit_id, betrag_cent) VALUES (' + platzhalter + ', ?, ?)',
+            )
+            .run(...schluesselwerte, eintrag.einheitId, eintrag.betragCent)
+        }
+      }
+
+      if (werte.verbrauch === undefined || werte.skalierteMengen === undefined) return
+
+      datenbank
+        .prepare(
+          'INSERT INTO ' + tabellen.verbrauch + ' (' + zielspalten +
+            ', masseinheit, dezimalstellen) VALUES (' + platzhalter +
+            ', ?, ?) ON CONFLICT (' + zielspalten +
+            ') DO UPDATE SET masseinheit = excluded.masseinheit, ' +
+            'dezimalstellen = excluded.dezimalstellen',
+        )
+        .run(...schluesselwerte, werte.verbrauch.masseinheit.trim(), werte.verbrauch.dezimalstellen)
+
+      datenbank
+        .prepare('DELETE FROM ' + tabellen.mengen + ' WHERE ' + bedingung)
+        .run(...schluesselwerte)
+      for (const [stelle, eintrag] of werte.verbrauch.mengen.entries()) {
+        datenbank
+          .prepare(
+            'INSERT INTO ' + tabellen.mengen + ' (' + zielspalten +
+              ', einheit_id, menge) VALUES (' + platzhalter + ', ?, ?)',
+          )
+          .run(...schluesselwerte, eintrag.einheitId, werte.skalierteMengen[stelle] ?? null)
+      }
+    },
+  )
 }
 
 /**
@@ -209,6 +287,70 @@ export function personenzahlen(datenbank: DatabaseSync, jahr: number): readonly 
  * heißt bei neuen Verteilungen „noch nicht ausgewählt“; migrierte
  * Bestandsperioden haben ihre frühere MEA-Auswahl als eigene Zeile erhalten.
  */
+type GespeicherteRuecklagenverteilung = {
+  readonly schluessel: Schluesseltyp | null
+  readonly festeAnteile: ReadonlyMap<number, number>
+  readonly festeEurobetraege: ReadonlyMap<number, number | null>
+  readonly verbrauch: GespeicherteVerbrauchsverteilung | undefined
+}
+
+/** Der Schlüssel und die dazugehörigen Werte des Rücklagenpostens. */
+export function gespeicherteRuecklagenverteilung(
+  datenbank: DatabaseSync,
+  jahr: number,
+): GespeicherteRuecklagenverteilung {
+  const schluessel = datenbank
+    .prepare('SELECT typ FROM ruecklagenzufuehrung_umlageschluessel WHERE jahr = ?')
+    .get(jahr)
+  const festeAnteile = new Map<number, number>()
+  for (const zeile of datenbank
+    .prepare('SELECT einheit_id, gewicht FROM ruecklagenzufuehrung_fester_anteil WHERE jahr = ?')
+    .all(jahr)) {
+    festeAnteile.set(Number(zeile['einheit_id']), Number(zeile['gewicht']))
+  }
+
+  const festeEurobetraege = new Map<number, number | null>()
+  for (const zeile of datenbank
+    .prepare(
+      'SELECT einheit_id, betrag_cent FROM ruecklagenzufuehrung_fester_eurobetrag WHERE jahr = ?',
+    )
+    .all(jahr)) {
+    const betrag = zeile['betrag_cent']
+    festeEurobetraege.set(
+      Number(zeile['einheit_id']),
+      betrag === null ? null : Number(betrag),
+    )
+  }
+
+  const verbrauchZeile = datenbank
+    .prepare(
+      'SELECT masseinheit, dezimalstellen FROM ruecklagenzufuehrung_verbrauchsverteilung WHERE jahr = ?',
+    )
+    .get(jahr)
+  let verbrauch: GespeicherteVerbrauchsverteilung | undefined
+  if (verbrauchZeile !== undefined) {
+    const mengen = new Map<number, number | null>()
+    for (const zeile of datenbank
+      .prepare('SELECT einheit_id, menge FROM ruecklagenzufuehrung_verbrauchsmenge WHERE jahr = ?')
+      .all(jahr)) {
+      const menge = zeile['menge']
+      mengen.set(Number(zeile['einheit_id']), menge === null ? null : Number(menge))
+    }
+    verbrauch = {
+      masseinheit: String(verbrauchZeile['masseinheit']),
+      dezimalstellen: Number(verbrauchZeile['dezimalstellen']),
+      mengen,
+    }
+  }
+
+  return {
+    schluessel: schluessel === undefined ? null : (schluessel['typ'] as Schluesseltyp),
+    festeAnteile,
+    festeEurobetraege,
+    verbrauch,
+  }
+}
+
 export function gespeicherteSchluessel(
   datenbank: DatabaseSync,
   jahr: number,

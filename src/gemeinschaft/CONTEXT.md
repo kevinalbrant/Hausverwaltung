@@ -85,7 +85,7 @@ Der zweckgebundene Vermögensbestand der Gemeinschaft für künftige Erhaltungsm
 _Vermeiden_: Instandhaltungsrücklage (Begriff vor der Reform 2020), Rückstellung, Sparbuch
 
 **Zuführung zur Erhaltungsrücklage**:
-Was eine Wirtschaftsperiode netto in die Rücklage gebracht hat: die Umbuchungen auf die Rücklagenkonten, abzüglich der Umbuchungen von ihnen fort. Der eine Posten der Abrechnung ohne Kostenart — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen, und deshalb auf die Einheiten verteilt. Nach Miteigentumsanteil und nicht nach einem wählbaren Schlüssel: der Umlageschlüssel wird je Kostenart festgelegt, und dieser Posten hat keine. Sichtbar, sobald ein Rücklagenkonto geführt wird — auch mit null, denn eine ausgefallene Zuführung ist eine Nachricht.
+Der tatsächliche Nettobetrag, der in einer Wirtschaftsperiode in die Rücklage geflossen ist: neue Einzahlungen abzüglich Rückübertragungen. Er wird separat als Jahresbetrag erfasst und mit dem Abschluss eingefroren. Solange noch kein Jahresbetrag erfasst ist, bleibt für historische Perioden die bisherige Ableitung aus Umbuchungen lesbar; nach manueller Erfassung werden diese nicht zusätzlich angesetzt. Der eine Posten der Abrechnung ohne Kostenart — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen. Sein Umlageschlüssel wird je Periode ausdrücklich gewählt und kann wie bei Kosten nach den verfügbaren Schlüsselarten verteilt werden. Sichtbar, sobald ein Rücklagenkonto geführt wird.
 _Vermeiden_: Rücklagenzuführung, Ansparung, Einzahlung
 
 **Entnahme aus der Erhaltungsrücklage**:
@@ -107,7 +107,7 @@ Die Liste der Kostenarten, die das Programm zur Auswahl stellt, mit der Vorbeleg
 _Vermeiden_: Kostenartenstamm, Vorlage, Standardkostenarten
 
 **Umlageschlüssel**:
-Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Eine neue Verteilung braucht eine bewusste Auswahl; ohne sie bleibt sie unvollständig. Alte Bestände ohne eigene Festlegung behalten durch die Migration ihre frühere Miteigentumsanteil-Vorbelegung. Feste Eurobeträge werden je Einheit direkt übernommen; Verbrauchsmengen werden im Verhältnis ihres direkt erfassten Verbrauchs verteilt; feste Anteile bleiben alte proportionale Gewichte.
+Die Regel, nach der eine Kostenart oder die Zuführung zur Erhaltungsrücklage auf die Einheiten verteilt wird. Je Posten und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Eine neue Verteilung braucht eine bewusste Auswahl; ohne sie bleibt sie unvollständig. Alte Kostenbestände ohne eigene Festlegung behalten durch die Migration ihre frühere Miteigentumsanteil-Vorbelegung. Feste Eurobeträge werden je Einheit direkt übernommen; Verbrauchsmengen werden im Verhältnis ihres direkt erfassten Verbrauchs verteilt; feste Anteile bleiben alte proportionale Gewichte.
 _Vermeiden_: Verteilerschlüssel, Verteilung, Quote
 
 **Gewicht**:
@@ -163,7 +163,7 @@ Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zu
 _Vermeiden_: Position, Zeile, Kostenblock
 
 **Nachweis**:
-Woraus der Betrag eines **Postens** entstanden ist und wonach er verteilt wurde: die einzelnen Buchungen mit ihrem bekannten Zahlungstag, ihrer optionalen Beschreibung und dem Bankkonto — ohne Beschreibung erscheinen Kostenart und Zuordnungsjahr —, bei der Zuführung zur Erhaltungsrücklage die Umbuchungen, dazu das **Gewicht** je Einheit im Umlageschlüssel dieses Postens. Die Summe der aufgeführten Buchungen ist der Betrag des Postens, weil beide aus derselben Auswahl nach Zuordnungsjahr stammen und nicht aus zwei Abfragen, die dasselbe meinen sollen. Was nicht in den Betrag eingegangen ist, steht auch nicht darin, sonst ginge die Zahl nicht auf.
+Woraus der Betrag eines **Postens** entstanden ist und wonach er verteilt wurde: die einzelnen Buchungen mit ihrem bekannten Zahlungstag, ihrer optionalen Beschreibung und dem Bankkonto — ohne Beschreibung erscheinen Kostenart und Zuordnungsjahr —, beim Rücklagenposten entweder die historischen Umbuchungen oder der separat erfasste Nettobetrag. Der Nachweis nennt diese Herkunft; bei einem manuellen Jahresbetrag sind historische Umbuchungen nicht zusätzlich angesetzt. Dazu kommt das **Gewicht** je Einheit im Umlageschlüssel dieses Postens. Bei der alten Ableitung entspricht die Summe der aufgeführten Umbuchungen dem Postenbetrag. Was nicht in den Betrag eingegangen ist, steht auch nicht darin.
 
 Er wird mit der **Fassung** eingefroren und nicht bei jeder Rückfrage neu gesammelt (ADR-0009): eine wieder geöffnete und erneut abgeschlossene Periode hat andere Buchungen, und eine ältere Fassung, die mit ihnen erklärt würde, erklärte nicht ihre eigenen Zahlen. Eine Fassung aus der Zeit vor den Nachweisen hat keinen — sie bleibt lesbar, und dass der Weg zu ihren Buchungen fehlt, wird gesagt statt behauptet.
 _Vermeiden_: Beleg (das ist das Papier draußen), Herkunft, Drill-down, Protokoll

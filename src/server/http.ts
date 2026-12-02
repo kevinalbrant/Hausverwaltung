@@ -340,6 +340,28 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
   // Die Kennung ist die Kostenart: der Umlageschlüssel hängt an ihr und an dem
   // Jahr, das die Abfrage nennt. Fehlt das Jahr, geht das Fehlen als solches
   // weiter — was eine Wirtschaftsperiode ist, entscheidet die Anwendung.
+  'verteilung/ruecklage PUT': {
+    bedingung: 'mitKennung',
+    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
+      const jahr = jahrangabe(adresse)
+      anwendung.ruecklagenzufuehrungSchluesselFestlegen(
+        jahr,
+        (await liesJson(anfrage)) as UmlageschluesselEingabe,
+      )
+      sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
+    },
+  },
+
+  'ruecklagenzufuehrung PUT': {
+    bedingung: 'ohneKennung',
+    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
+      const jahr = jahrangabe(adresse)
+      const eingabe = (await liesJson(anfrage)) as { nettoZugefuehrtCent: number }
+      anwendung.ruecklagenzufuehrungFestlegen(jahr, eingabe.nettoZugefuehrtCent)
+      sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
+    },
+  },
+
   'verteilung PUT': {
     bedingung: 'mitKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse, kennung }) => {
