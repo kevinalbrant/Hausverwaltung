@@ -5,7 +5,7 @@
  */
 
 import type { Kostenart } from './kostenarten-begriffe.ts'
-import type { Schluesseltyp } from './verteilung-begriffe.ts'
+import type { Schluesseltyp, Verbrauchsangabe } from './verteilung-begriffe.ts'
 
 /**
  * Was einer Einheit in einer abgeschlossenen Periode an einer Kostenart
@@ -35,6 +35,8 @@ export type Einheitskostenanteil = {
    * Rechnung, die von ihr abweichen könnte.
    */
   readonly betragCent: number
+  /** Die eingefrorene Menge dieser Einheit samt Gesamtverbrauch und Maßeinheit. */
+  readonly verbrauch?: Verbrauchsangabe
 }
 
 /** Was einer Einheit über alle Kostenarten hinweg zugefallen ist. */

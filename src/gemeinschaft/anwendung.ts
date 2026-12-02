@@ -22,6 +22,7 @@ import type {
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
+  PersonenzahlAenderung,
   UmbuchungEingabe,
   UmlageschluesselEingabe,
   Verteilungsuebersicht,
@@ -35,6 +36,7 @@ import * as fassungen from './fassungen.ts'
 import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as jahreskontostaende from './jahreskontostaende.ts'
 import * as kostenarten from './kostenarten.ts'
+import * as personenzahlen from './personenzahlen.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umbuchungen from './umbuchungen.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
@@ -84,6 +86,7 @@ export {
   type Nachweisbewegung,
   type Oeffnung,
   type Personenzahl,
+  type PersonenzahlAenderung,
   type Planvorschuss,
   type Posten,
   type Postennachweis,
@@ -97,6 +100,10 @@ export {
   type Verteilungsanteil,
   type Verteilungsposten,
   type Verteilungsuebersicht,
+  type Verbrauchsangabe,
+  type Verbrauchsmasstab,
+  type Verbrauchsmenge,
+  type Verbrauchsverteilung,
   type Vollstaendigkeit,
   type Vollstaendigkeitsgrund,
   type Vorschuss,
@@ -105,6 +112,8 @@ export {
   type Vorschusszeile,
   type Wirtschaftsplan,
 } from './begriffe.ts'
+
+export type { PersonenzahlGewicht, PersonenzahlZeitraum } from './begriffe.ts'
 
 export type { Dokument } from '../dokumente/blatt.ts'
 
@@ -230,16 +239,18 @@ export type GemeinschaftAnwendung = {
   wirtschaftsperiodeAnlegen(jahr: number): void
   /**
    * Legt fest, wonach die Kosten einer Kostenart in dieser Periode verteilt
-   * werden. Ohne Festlegung gilt der Miteigentumsanteil; die Festlegung wirkt
-   * nur in ihrer eigenen Periode.
+   * werden. Die Auswahl und ihre nötigen Werte wirken nur in ihrer eigenen
+   * Periode; eine neue Kostenverteilung ohne Schlüssel bleibt unvollständig.
    */
   umlageschluesselFestlegen(
     jahr: number,
     kostenartId: number,
     eingabe: UmlageschluesselEingabe,
   ): void
-  /** Ersetzt die Personenzahlen der Periode vollständig. */
+  /** Schreibt einen alten Jahreswert aus dem bisherigen Erfassungsmodell. */
   personenzahlenFestlegen(jahr: number, personenzahlen: readonly Personenzahl[]): void
+  /** Erfasst oder berichtigt die Personenzahl einer Einheit ab einem Stichtag. */
+  personenzahlAenderungFestlegen(eingabe: PersonenzahlAenderung): void
   /**
    * Die Verteilung einer Periode, je Kostenart und je Einheit. Ohne Jahr die
    * jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
@@ -411,6 +422,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
     personenzahlenFestlegen: (jahr, eingabe) =>
       umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
+    personenzahlAenderungFestlegen: (eingabe) =>
+      personenzahlen.aenderungFestlegen(datenbank, eingabe),
     verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
 
     wirtschaftsplanFestlegen: (jahr, geplanteKosten) =>

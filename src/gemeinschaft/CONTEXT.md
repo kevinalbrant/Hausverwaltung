@@ -23,7 +23,7 @@ Die Angaben, unter denen die Gemeinschaft Geld empfängt: Kreditinstitut, IBAN u
 _Vermeiden_: Konto, Bankdaten, Zahlungsdaten
 
 **Miteigentumsanteil**:
-Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Voreingestellter Maßstab jeder Verteilung. Ganzzahlig, gemessen am **Gesamtwert der Miteigentumsanteile** — einem Stammdatum der Gemeinschaft, üblicherweise 1000. Weicht die Summe der Einheiten davon ab, weist das System das aus, ohne die Eingabe zu verhindern.
+Der Anteil einer Einheit am gemeinschaftlichen Eigentum. Für neue Verteilungen kein stiller Standard, sondern ein bewusst wählbarer Maßstab; alte Bestandsperioden behalten ihre übernommene MEA-Vorbelegung. Ganzzahlig, gemessen am **Gesamtwert der Miteigentumsanteile** — einem Stammdatum der Gemeinschaft, üblicherweise 1000. Weicht die Summe der Einheiten davon ab, weist das System das aus, ohne die Eingabe zu verhindern.
 _Vermeiden_: MEA (nur als Spaltenkopf), Quote, Anteil
 
 **Wohnfläche**:
@@ -107,18 +107,26 @@ Die Liste der Kostenarten, die das Programm zur Auswahl stellt, mit der Vorbeleg
 _Vermeiden_: Kostenartenstamm, Vorlage, Standardkostenarten
 
 **Umlageschlüssel**:
-Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Eine neue Verteilung braucht eine bewusste Auswahl; ohne sie bleibt sie unvollständig. Alte Bestände ohne eigene Festlegung behalten durch die Migration ihre frühere Miteigentumsanteil-Vorbelegung. Feste Eurobeträge werden je Einheit direkt übernommen; feste Anteile bleiben alte proportionale Gewichte.
+Die Regel, nach der die Kosten einer Kostenart auf die Einheiten verteilt werden. Je Kostenart und Wirtschaftsperiode festgelegt und mit deren Abschluss eingefroren. Eine neue Verteilung braucht eine bewusste Auswahl; ohne sie bleibt sie unvollständig. Alte Bestände ohne eigene Festlegung behalten durch die Migration ihre frühere Miteigentumsanteil-Vorbelegung. Feste Eurobeträge werden je Einheit direkt übernommen; Verbrauchsmengen werden im Verhältnis ihres direkt erfassten Verbrauchs verteilt; feste Anteile bleiben alte proportionale Gewichte.
 _Vermeiden_: Verteilerschlüssel, Verteilung, Quote
 
 **Gewicht**:
-Die Zahl, mit der eine Einheit an einer proportionalen Verteilung teilnimmt — je nach Umlageschlüssel ihr Miteigentumsanteil, ihre Wohnfläche, eine Eins, ihre Personenzahl oder ein alter fester Anteil. Feste Eurobeträge sind keine Gewichte: sie werden nicht proportional umgerechnet. Ist die Summe aller Gewichte null, wird nicht verteilt; der Betrag bleibt sichtbar unverteilt stehen, statt aus der Aufstellung zu verschwinden.
+Die Zahl, mit der eine Einheit an einer proportionalen Verteilung teilnimmt — je nach Umlageschlüssel ihr Miteigentumsanteil, ihre Wohnfläche, eine Eins, ihre Personentage, ihre Verbrauchsmenge oder ein alter fester Anteil. Feste Eurobeträge sind keine Gewichte: sie werden nicht proportional umgerechnet. Ist die Summe aller Gewichte null, wird nicht verteilt; der Betrag bleibt sichtbar unverteilt stehen, statt aus der Aufstellung zu verschwinden.
 _Vermeiden_: Faktor, Quote, Anteil (das ist das Ergebnis, nicht der Maßstab)
 
-**Personenzahl**:
-Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. Dieses Datum gehört der **Gemeinschaft**: sie braucht es für den gleichnamigen Umlageschlüssel und kennt dabei keine Mieter. Je Einheit und Periode erfasst, weil es sich mit den Jahren ändert und eine abgerechnete Periode davon nichts merken darf. Nicht erfasst heißt null und nicht eins — eine geratene Person verteilte Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
+**Verbrauchsmenge**:
+Die direkt erfasste Menge, die eine Einheit in einer Wirtschaftsperiode für eine Kostenart verbraucht hat. Sie ist kein Zählerstand: es werden weder Anfangs- und Endstände noch Geräte erfasst. Eine Verteilung verwendet für alle Einheiten dieselbe frei benannte Maßeinheit und Dezimalgenauigkeit. Eine nicht erfasste Menge ist etwas anderes als ausdrücklich null. Menge, Gesamtverbrauch und Maßeinheit werden mit der Fassung eingefroren.
+_Vermeiden_: Zählerstand, Ablesewert, Heizkostenberechnung
 
-Die Vermietung führt eine eigene, gleichnamige Zahl am Mietverhältnis. Das sind zwei Angaben und nicht eine: diese hier gilt für die ganze Periode, jene wechselt mit dem Mieter — bei einem Mieterwechsel im laufenden Jahr hat dieselbe Einheit dort zwei Zahlen und hier eine. Die Vermietung kann daraus einen **Personenzahlvorschlag** geben; übernommen wird er durch die verwaltende Person, nicht durch das System.
+**Personenzahl**:
+Wie viele Personen eine Einheit bewohnen. Dieses Datum gehört der **Gemeinschaft**: sie braucht es für den gleichnamigen Umlageschlüssel und kennt dabei keine Mieter. Eine Angabe gilt ab ihrem Stichtag einschließlich bis zur nächsten; sie kann über Jahresgrenzen fortgelten. Für die Verteilung wird sie mit den gültigen Tagen des Kalenderjahrs multipliziert und als **Personentage** gewichtet. Eine fehlende Ausgangsangabe bleibt unbekannt und wird nicht rückwärts aus einem späteren Wert ergänzt; ausdrücklich null ist dagegen eine vollständige Angabe. Mietverhältnis und aktivierter Vermietungsbereich sind dafür nicht nötig.
+
+Die Vermietung führt eine eigene, gleichnamige Zahl am Mietverhältnis. Das sind zwei Angaben und nicht eine: diese hier gilt je Einheit ab einem Stichtag, jene wechselt mit dem Mieter. Die Vermietung kann daraus einen **Personenzahlvorschlag** geben; gespeichert wird er erst nach ausdrücklicher Übernahme durch die verwaltende Person, nie von selbst.
 _Vermeiden_: Bewohnerzahl, Kopfzahl, Belegung
+
+**Personentage**:
+Die Personenzahl einer Einheit multipliziert mit den Tagen, an denen sie innerhalb der Wirtschaftsperiode gilt. Anfangs- und Endtage zählen mit; die Summe aller Abschnitte einer Einheit ist ihr Gewicht im Umlageschlüssel **Personenzahl**. Ein fehlender Abschnitt bleibt unbekannt und wird weder als null noch aus einem späteren Wert ergänzt.
+_Vermeiden_: Tagesdurchschnitt, Belegungstage
 
 **Wirtschaftsperiode**:
 Der Zeitraum, über den abgerechnet wird — das Kalenderjahr. Kann abgeschlossen und mit begründendem Kommentar wieder geöffnet werden.
@@ -169,7 +177,7 @@ Der Teil der Jahresabrechnung, der die Stände aller Bankkonten der Gemeinschaft
 _Vermeiden_: Vermögensstatus, Kontostände, Bilanz
 
 **Kostenanteile**:
-Was in einer abgeschlossenen Wirtschaftsperiode je Einheit auf jede **Kostenart** entfiel, mit deren **Umlagefähigkeit** — das eine, was die Gemeinschaft der Vermietung über ihre Zahlen sagt (ADR-0002). Es wird nicht gerechnet, sondern aus der geltenden **Fassung** gelesen: es sind dieselben Zahlen, die in der **Einzelabrechnung** stehen, und daran lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen. Aus einer offenen Periode gibt es sie nicht — der Aufruf ist ein Fehler und kein leeres Ergebnis. Die **Zuführung zur Erhaltungsrücklage** gehört nicht dazu: sie hat keine Kostenart und damit keine Umlagefähigkeit.
+Was in einer abgeschlossenen Wirtschaftsperiode je Einheit auf jede **Kostenart** entfiel, mit deren **Umlagefähigkeit** und gegebenenfalls der eingefrorenen Verbrauchsmenge und Maßeinheit — das eine, was die Gemeinschaft der Vermietung über ihre Zahlen sagt (ADR-0002). Es wird nicht gerechnet, sondern aus der geltenden **Fassung** gelesen: es sind dieselben Zahlen, die in der **Einzelabrechnung** stehen, und daran lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen. Aus einer offenen Periode gibt es sie nicht — der Aufruf ist ein Fehler und kein leeres Ergebnis. Die **Zuführung zur Erhaltungsrücklage** gehört nicht dazu: sie hat keine Kostenart und damit keine Umlagefähigkeit.
 _Vermeiden_: Mieterkosten, umlagefähige Kosten (das ist die Auswahl daraus, und sie trifft die Vermietung), Schnittstellendaten
 
 **Abrechnungsspitze**:

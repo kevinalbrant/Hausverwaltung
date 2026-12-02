@@ -176,6 +176,7 @@ function abrechnungenDerEinheit(
       schluessel: anteil.schluessel,
       einheitsbetragCent: anteil.betragCent,
       betragCent: verteilungen[position]?.[stelle] ?? 0,
+      ...(anteil.verbrauch === undefined ? {} : { verbrauch: anteil.verbrauch }),
     }))
 
     const betriebskostenCent = summe(positionen.map((eintrag) => eintrag.betragCent))

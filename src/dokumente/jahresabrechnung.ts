@@ -2,14 +2,16 @@ import {
   alsAbrechnungsspitze,
   alsEuro,
   alsTag,
-  alsSchluesselwort,
+  alsSchluesselwortFuerFassung,
+  alsVerbrauchsmasstab,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
   summe,
-  unverteiltWeilOhneGewicht,
+  unverteiltNachSchluessel,
 } from '../darstellung/format.ts'
 import {
   Eingabefehler,
+  type Abrechnungsposten,
   type Einzelabrechnung,
   type GemeinschaftStammdaten,
   type Gesamtposten,
@@ -185,11 +187,20 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
     zeilen: abrechnung.gesamtaufstellung.map((posten) => [
       { wert: posten.bezeichnung, nebenbei: postenhinweis(posten) },
       {
-        wert: alsSchluesselwort(posten.schluessel),
-        nebenbei:
+        wert: alsSchluesselwortFuerFassung(
+          posten.schluessel,
+          posten.nachweis?.personenzeiten !== undefined,
+        ),
+        nebenbei: [
+          posten.verbrauch === null || posten.verbrauch === undefined
+            ? undefined
+            : alsVerbrauchsmasstab(posten.verbrauch),
           posten.verteilbar || posten.betragCent === 0
             ? undefined
-            : unverteiltWeilOhneGewicht,
+            : unverteilbarkeit(posten),
+        ]
+          .filter((text): text is string => text !== undefined)
+          .join(' · ') || undefined,
       },
       { wert: alsEuro(posten.betragCent) },
     ]),
@@ -212,6 +223,14 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
           ],
     leer: 'Keine Kostenart erfasst.',
   })
+}
+
+/** Alte Fassungen ohne Zeitnachweis dürfen keine neue Rechenweise behaupten. */
+function unverteilbarkeit(posten: Abrechnungsposten): string {
+  if (posten.schluessel === 'personenzahl' && posten.nachweis?.personenzeiten === undefined) {
+    return 'Personenzahl im Jahreswert fehlt — dieser Betrag bleibt unverteilt.'
+  }
+  return unverteiltNachSchluessel(posten.schluessel)
 }
 
 /**
@@ -345,7 +364,13 @@ function eigenerAnteil(eintrag: Einzelabrechnung): string {
     titel: `Ihr Anteil — ${eintrag.einheit.bezeichnung}`,
     spalten: [{ kopf: 'Posten' }, { kopf: 'Ihr Anteil', zahl: true }],
     zeilen: eintrag.anteile.map((anteil) => [
-      { wert: anteil.bezeichnung },
+      {
+        wert: anteil.bezeichnung,
+        nebenbei:
+          anteil.verbrauch === null || anteil.verbrauch === undefined
+            ? undefined
+            : alsVerbrauchsmasstab(anteil.verbrauch),
+      },
       { wert: alsEuro(anteil.betragCent) },
     ]),
     fuss: [

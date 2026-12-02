@@ -10,7 +10,8 @@ import {
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
 import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
-import { personenzahlen } from './umlageschluessel.ts'
+import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
+import { personenzahlen as altePersonenzahlen } from './umlageschluessel.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
 import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
@@ -39,6 +40,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
       jahre,
       einheiten,
       personenzahlen: [],
+      personenzeiten: [],
       posten: [],
       summeCent: 0,
       verteiltCent: 0,
@@ -48,19 +50,24 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   }
   pruefeAngelegt(datenbank, gezeigt)
 
-  const erfasstePersonenzahlen = personenzahlen(datenbank, gezeigt)
+  const personenzeiten = personenzahlenFuerPeriode(datenbank, gezeigt, einheiten)
+  const jahreswerte = altePersonenzahlen(datenbank, gezeigt)
   // Was auf einen Posten entfällt, ist die Summe der Bewegungen, die ihn
   // ergeben — dieselben, die der Nachweis der Jahresabrechnung aufführt. Eine
   // eigene Summenabfrage daneben wäre eine zweite Bedingung dafür, was
   // dazugehört, und die beiden liefen irgendwann auseinander.
   const nachweise = nachweiseDerPeriode(datenbank, gezeigt)
   const nachEinheit = new Map(
-    erfasstePersonenzahlen.map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
+    personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
   )
 
   const posten = [
-    ...postenJeKostenart(datenbank, gezeigt, einheiten, (kostenart) =>
-      summeCent(nachweise.get(kostenart.id) ?? []),
+    ...postenJeKostenart(
+      datenbank,
+      gezeigt,
+      einheiten,
+      (kostenart) => summeCent(nachweise.get(kostenart.id) ?? []),
+      personenzeiten,
     ),
     ...zufuehrungsposten(datenbank, einheiten, nachEinheit, summeCent(nachweise.get(null) ?? [])),
   ]
@@ -69,7 +76,8 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
     jahr: gezeigt,
     jahre,
     einheiten,
-    personenzahlen: erfasstePersonenzahlen,
+    personenzahlen: jahreswerte,
+    personenzeiten,
     posten,
     summeCent: posten.reduce((bisher, eintrag) => bisher + eintrag.betragCent, 0),
     verteiltCent: posten.reduce((bisher, eintrag) => bisher + eintrag.zugeordnetCent, 0),
@@ -95,7 +103,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
 function zufuehrungsposten(
   datenbank: DatabaseSync,
   einheiten: readonly Einheit[],
-  personenzahlen: ReadonlyMap<number, number>,
+  personenzahlen: ReadonlyMap<number, number | null>,
   betragCent: number,
 ): readonly Verteilungsposten[] {
   if (!fuehrtErhaltungsruecklage(datenbank)) return []

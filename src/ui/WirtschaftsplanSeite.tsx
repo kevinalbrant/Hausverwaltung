@@ -5,10 +5,11 @@ import {
   alsEuro,
   alsRueckstand,
   alsSchluesselwort,
+  alsVerbrauchsmasstab,
   betragsklasse,
   postenschluessel,
   summe,
-  unverteiltWeilOhneGewicht,
+  unverteiltNachSchluessel,
 } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Wirtschaftsplanantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
@@ -183,6 +184,9 @@ function GeplanteKosten(eigenschaften: {
               <td>{eintrag.bezeichnung}</td>
               <td>
                 {alsSchluesselwort(eintrag.schluessel)}
+                {eintrag.verbrauch !== null && eintrag.verbrauch !== undefined && (
+                  <span className="nebenbei">{alsVerbrauchsmasstab(eintrag.verbrauch)}</span>
+                )}
                 {eintrag.schluessel === 'festeEurobetraege' && (
                   <span className="nebenbei">
                     {alsEuro(Math.abs(eintrag.zugeordnetCent))} zugeordnet
@@ -194,7 +198,7 @@ function GeplanteKosten(eigenschaften: {
                   eintrag.schluessel !== null &&
                   eintrag.schluessel !== 'festeEurobetraege' &&
                   eintrag.betragCent !== 0 && (
-                  <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
+                  <span className="nebenbei">{unverteiltNachSchluessel(eintrag.schluessel)}</span>
                 )}
               </td>
               <td className="zahl">{alsEuro(eintrag.betragCent)}</td>

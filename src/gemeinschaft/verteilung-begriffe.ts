@@ -10,8 +10,9 @@ import type { Kostenart } from './kostenarten-begriffe.ts'
 /**
  * Wonach die Kosten einer Kostenart auf die Einheiten verteilt werden.
  *
- * Die berechneten Schlüssel nutzen eine Eigenschaft der Einheit. Feste
- * Eurobeträge werden unverändert übernommen; `festeAnteile` bleibt der alte,
+ * Die berechneten Schlüssel nutzen eine Eigenschaft der Einheit.
+ * Verbrauchsmengen werden je Kostenart, Periode und Einheit erfasst; feste
+ * Eurobeträge werden unverändert übernommen. `festeAnteile` bleibt der alte,
  * proportionale Schlüssel für bestehende Daten.
  */
 export type Schluesseltyp =
@@ -19,6 +20,7 @@ export type Schluesseltyp =
   | 'wohnflaeche'
   | 'einheitenzahl'
   | 'personenzahl'
+  | 'verbrauch'
   | 'festeEurobetraege'
   | 'festeAnteile'
 
@@ -29,6 +31,7 @@ export const schluesseltypen: readonly Schluesseltyp[] = [
   'wohnflaeche',
   'einheitenzahl',
   'personenzahl',
+  'verbrauch',
   'festeEurobetraege',
   'festeAnteile',
   'miteigentumsanteil',
@@ -44,6 +47,37 @@ export type Einheitsgewicht = {
 export type FesterEurobetrag = {
   readonly einheitId: number
   readonly betragCent: number | null
+}
+
+/** Die direkt verbrauchte Menge einer Einheit; `null` ist noch nicht erfasst. */
+export type Verbrauchsmenge = {
+  readonly einheitId: number
+  readonly menge: string | null
+}
+
+/** Der gemeinsame Maßstab einer Verbrauchsverteilung. */
+export type Verbrauchsverteilung = {
+  readonly masseinheit: string
+  /** Eine gemeinsame Genauigkeit für alle Mengen, von null bis sechs Stellen. */
+  readonly dezimalstellen: number
+  readonly mengen: readonly Verbrauchsmenge[]
+}
+
+/** Eine unveränderliche Verbrauchsangabe, wie sie in Fassung und Leseschnittstelle reist. */
+export type Verbrauchsangabe = {
+  readonly masseinheit: string
+  readonly dezimalstellen: number
+  readonly menge: string | null
+  /** Gesamtmenge aller Einheiten, als eingefrorener Nenner der Verteilung. */
+  readonly gesamtmenge: string | null
+}
+
+/** Verbrauchsmaßstab eines Kostenpostens samt bekannter Gesamtmenge. */
+export type Verbrauchsmasstab = {
+  readonly masseinheit: string
+  readonly dezimalstellen: number
+  /** `null`, wenn mindestens eine Einheit noch keine Menge hat. */
+  readonly gesamtmenge: string | null
 }
 
 export type UmlageschluesselEingabe = {
@@ -63,23 +97,60 @@ export type UmlageschluesselEingabe = {
    * an die Gesamtkosten angepasst.
    */
   readonly festeEurobetraege?: readonly FesterEurobetrag[]
+  /** Nur bei `verbrauch`: eine gemeinsame Einheit, Genauigkeit und Mengen je Einheit. */
+  readonly verbrauch?: Verbrauchsverteilung
 }
 
-/** Wie viele Personen eine Einheit in einer Wirtschaftsperiode bewohnen. */
+/** Alter, je Wirtschaftsperiode erfasster Personenzahlwert aus Bestandsdaten. */
 export type Personenzahl = {
   readonly einheitId: number
   readonly anzahl: number
 }
 
+/** Die größte Zahl, deren Personentage in jedem Kalenderjahr sicher bleiben. */
+export const maximalePersonenzahl = Math.floor(Number.MAX_SAFE_INTEGER / 366)
+export const personenzahlZuGrossMeldung =
+  'Die Zahl ist zu groß, um Personentage zuverlässig zu berechnen.'
+
+/** Eine Personenzahl, die ab einem einschließlich geltenden Tag fortgilt. */
+export type PersonenzahlAenderung = Personenzahl & {
+  readonly gueltigAb: string
+}
+
+/** Ein Abschnitt der Personenzahl innerhalb einer Wirtschaftsperiode. */
+export type PersonenzahlZeitraum = {
+  /** Auf die Wirtschaftsperiode begrenzter Abschnitt, beide Tage einschließlich. */
+  readonly von: string
+  readonly bis: string
+  readonly tage: number
+  /** `null`, wenn für diesen Teil der Periode keine Angabe gilt. */
+  readonly anzahl: number | null
+  readonly personentage: number | null
+  /** Das ursprüngliche Gültigkeitsdatum, oder `null` für einen alten Jahreswert. */
+  readonly gueltigAb: string | null
+  readonly herkunft: 'zeitpunkt' | 'jahreswert' | 'fehlend'
+}
+
+/** Personentage je Einheit samt Zeiträumen, aus denen sie berechnet wurden. */
+export type PersonenzahlGewicht = {
+  readonly einheitId: number
+  /** `null`, wenn mindestens ein Tag der Wirtschaftsperiode nicht belegt ist. */
+  readonly personentage: number | null
+  readonly fehlendeTage: number
+  readonly zeitraeume: readonly PersonenzahlZeitraum[]
+}
+
 /** Was auf eine Einheit entfällt, und das Gewicht, aus dem es folgt. */
 export type Verteilungsanteil = {
   readonly einheitId: number
-  /** null bei festen Eurobeträgen und einem noch nicht gewählten Schlüssel. */
+  /** null bei festen Eurobeträgen, Verbrauch und einem noch nicht gewählten Schlüssel. */
   readonly gewicht: number | null
   /** Beträge bleiben numerisch; `betragErfasst` kennzeichnet eine leere Angabe. */
   readonly betragCent: number
   /** Unterscheidet ausdrücklich erfasste null Cent von einem fehlenden Betrag. */
   readonly betragErfasst: boolean
+  /** Nur beim Schlüssel `verbrauch`; die Menge bleibt neben dem Geldbetrag nachvollziehbar. */
+  readonly verbrauch?: Verbrauchsangabe | null
 }
 
 export type Vollstaendigkeitsgrund = {
@@ -89,11 +160,16 @@ export type Vollstaendigkeitsgrund = {
     | 'vorzeichen-falsch'
     | 'verteilungsdifferenz'
     | 'keine-verteilungsgrundlage'
+    | 'verbrauchsverteilung-fehlt'
+    | 'verbrauchsmengen-fehlen'
+    | 'keine-verbrauchsgrundlage'
+    | 'personenzeiten-fehlen'
   readonly bezeichnung: string
   readonly fehlendeEinheiten?: readonly string[]
   readonly betragCent?: number
   readonly zugeordnetCent?: number
   readonly offenCent?: number
+  readonly fehlendeTage?: number
 }
 
 /** Gemeinsamer Vollständigkeitsstatus für Verteilung, Abrechnung und Plan. */
@@ -158,6 +234,8 @@ export type Gesamtposten = Posten & {
    * stillschweigend in einer Aufstellung zu fehlen.
    */
   readonly verteilbar: boolean
+  /** Nur bei Verbrauch, sonst fehlt dieses Feld. */
+  readonly verbrauch?: Verbrauchsmasstab | null
 }
 
 export type Verteilungsposten = Gesamtposten & {
@@ -167,6 +245,8 @@ export type Verteilungsposten = Gesamtposten & {
   readonly zugeordnetCent: number
   /** Vorzeichenbehaftete Differenz zwischen Gesamtbetrag und Zuordnung. */
   readonly offenCent: number
+  /** Die Zeiträume hinter dem Personentagegewicht, nur bei diesem Schlüssel. */
+  readonly personenzeiten?: readonly PersonenzahlGewicht[]
 }
 
 export type Verteilungsuebersicht = {
@@ -176,8 +256,10 @@ export type Verteilungsuebersicht = {
   readonly jahre: readonly number[]
   /** Die Einheiten in stabiler Reihenfolge: sie ordnen jeden Posten. */
   readonly einheiten: readonly Einheit[]
-  /** Die erfassten Personenzahlen der Periode; eine fehlende Einheit steht auf null. */
+  /** Alte, periodenbezogene Werte aus Bestandsdaten, unverändert lesbar. */
   readonly personenzahlen: readonly Personenzahl[]
+  /** Personentage und ihre Zeiträume je Einheit, einschließlich offener Lücken. */
+  readonly personenzeiten: readonly PersonenzahlGewicht[]
   /**
    * Jede Kostenart als ein Posten — auch die, auf die nichts gebucht ist —,
    * und danach die Zuführung zur Erhaltungsrücklage, sobald ein Rücklagenkonto

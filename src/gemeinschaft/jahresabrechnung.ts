@@ -175,10 +175,9 @@ function berechne(
  * Der Posten ohne die Anteile, die die Einzelabrechnungen tragen — und dafür
  * mit dem Nachweis, aus dem sein Betrag folgt.
  *
- * Die Gewichte bleiben, wo die Anteile gehen: sie erklären nicht, was auf eine
- * Einheit entfiel, sondern warum. Sie stehen deshalb am Posten und nicht an der
- * Einzelabrechnung, die den Anteil einer einzelnen Einheit zeigt und das
- * Verhältnis der Einheiten untereinander gerade nicht.
+ * Gewichte stehen am Posten, weil sie das Verhältnis der Einheiten erklären.
+ * Bei Verbrauch werden stattdessen die Menge je Einheit und der Gesamtverbrauch
+ * am Posten und am Einzelanteil eingefroren.
  */
 function zuAbrechnungsposten(
   posten: Verteilungsposten,
@@ -190,15 +189,19 @@ function zuAbrechnungsposten(
     schluessel: posten.schluessel,
     betragCent: posten.betragCent,
     verteilbar: posten.verteilbar,
+    ...(posten.schluessel === 'verbrauch' ? { verbrauch: posten.verbrauch ?? null } : {}),
     nachweis: {
       bewegungen,
       gewichte:
-        posten.schluessel === 'festeEurobetraege'
+        posten.schluessel === 'festeEurobetraege' || posten.schluessel === 'verbrauch'
           ? []
           : posten.anteile.map((anteil) => ({
               einheitId: anteil.einheitId,
               gewicht: anteil.gewicht ?? 0,
             })),
+      ...(posten.schluessel === 'personenzahl'
+        ? { personenzeiten: posten.personenzeiten ?? [] }
+        : {}),
     },
   }
 }
@@ -209,12 +212,18 @@ function zuEinzelabrechnung(
   verteilung: Verteilungsuebersicht,
   vorschuesseCent: number,
 ): Einzelabrechnung {
-  const anteile = verteilung.posten.map((posten) => ({
-    kostenart: posten.kostenart,
-    bezeichnung: posten.bezeichnung,
-    betragCent: posten.anteile[stelle]?.betragCent ?? 0,
-    betragErfasst: posten.anteile[stelle]?.betragErfasst ?? false,
-  }))
+  const anteile = verteilung.posten.map((posten) => {
+    const verteilungsanteil = posten.anteile[stelle]
+    return {
+      kostenart: posten.kostenart,
+      bezeichnung: posten.bezeichnung,
+      betragCent: verteilungsanteil?.betragCent ?? 0,
+      betragErfasst: verteilungsanteil?.betragErfasst ?? false,
+      ...(posten.schluessel === 'verbrauch'
+        ? { verbrauch: verteilungsanteil?.verbrauch ?? null }
+        : {}),
+    }
+  })
   const kostenCent = summe(anteile.map((anteil) => anteil.betragCent))
 
   return {

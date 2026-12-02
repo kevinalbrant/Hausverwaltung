@@ -15,12 +15,16 @@ export {
   alsQuadratmeter,
   alsRueckstand,
   alsTag,
+  alsVerbrauchsmasstab,
+  alsVerbrauchsmenge,
   alsSchluesselwort,
+  alsSchluesselwortFuerFassung,
   alsZeitanteil,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
   schluesselwort,
   summe,
+  unverteiltNachSchluessel,
   unverteiltWeilOhneGewicht,
 } from '../darstellung/format.ts'
 

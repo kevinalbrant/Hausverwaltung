@@ -5,6 +5,7 @@ import {
   type Einheit,
   type Kostenart,
   type Posten,
+  type PersonenzahlGewicht,
   type Schluesseltyp,
   type Verteilungsposten,
 } from './begriffe.ts'
@@ -13,7 +14,8 @@ import {
   gespeicherteAnteile,
   gespeicherteEurobetraege,
   gespeicherteSchluessel,
-  personenzahlen,
+  gespeicherteVerbrauchsverteilungen,
+  alsVerbrauchsmenge,
 } from './umlageschluessel.ts'
 
 /**
@@ -40,10 +42,10 @@ import {
  * Eigenschaft der Einheit gerade das Gewicht ist, und die steht in den
  * Stammdaten.
  */
-export type Gewichtsquelle = (einheit: Einheit) => number
+export type Gewichtsquelle = (einheit: Einheit) => number | null
 
 export function gewichtsquellen(
-  personenzahlen: ReadonlyMap<number, number>,
+  personenzahlen: ReadonlyMap<number, number | null>,
   festeAnteile: ReadonlyMap<number, number> | undefined,
 ): Record<Schluesseltyp, Gewichtsquelle> {
   return {
@@ -52,7 +54,8 @@ export function gewichtsquellen(
     einheitenzahl: () => 1,
     // Nicht erfasst heißt null und nicht eins: eine geratene Person verteilte
     // Kosten auf jemanden, von dem niemand weiß, ob es ihn gibt.
-    personenzahl: (einheit) => personenzahlen.get(einheit.id) ?? 0,
+    personenzahl: (einheit) => personenzahlen.get(einheit.id) ?? null,
+    verbrauch: () => 0,
     festeAnteile: (einheit) => festeAnteile?.get(einheit.id) ?? 0,
     // Feste Eurobeträge verwenden keine Gewichte; der Eintrag hält die Zuordnung vollständig.
     festeEurobetraege: () => 0,
@@ -73,25 +76,78 @@ export function verteilePosten(
   einheiten: readonly Einheit[],
   quellen: Record<Schluesseltyp, Gewichtsquelle>,
   festeEurobetraege?: ReadonlyMap<number, number | null>,
+  verbrauch?: {
+    readonly masseinheit: string
+    readonly dezimalstellen: number
+    readonly mengen: ReadonlyMap<number, number | null>
+  },
+  personenzeiten?: readonly PersonenzahlGewicht[],
 ): Verteilungsposten {
-  const gewichte = schluessel === null ? einheiten.map(() => 0) : einheiten.map(quellen[schluessel])
+  const verbrauchsMengen =
+    schluessel === 'verbrauch'
+      ? einheiten.map((einheit) => verbrauch?.mengen.get(einheit.id) ?? null)
+      : null
+  const vollstaendigeVerbrauchsmengen =
+    verbrauchsMengen !== null && verbrauchsMengen.every((menge) => menge !== null)
+  const gesamtverbrauch =
+    vollstaendigeVerbrauchsmengen && verbrauchsMengen !== null
+      ? verbrauchsMengen.reduce((summe, menge) => summe + (menge ?? 0), 0)
+      : null
+  const gesamtmenge =
+    verbrauch === undefined || gesamtverbrauch === null
+      ? null
+      : alsVerbrauchsmenge(gesamtverbrauch, verbrauch.dezimalstellen)
+  const rohgewichte =
+    schluessel === null
+      ? einheiten.map(() => 0)
+      : schluessel === 'verbrauch'
+        ? verbrauchsMengen?.map((menge) => menge ?? 0) ?? einheiten.map(() => 0)
+        : einheiten.map(quellen[schluessel])
+  const gewichte = rohgewichte.map((gewicht) => gewicht ?? 0)
+  const personenzeitFehlt =
+    schluessel === 'personenzahl' && rohgewichte.some((gewicht) => gewicht === null)
+  const verteilbarNachVerbrauch =
+    schluessel === 'verbrauch' && betragCent !== 0
+      ? verbrauch !== undefined && vollstaendigeVerbrauchsmengen && (gesamtverbrauch ?? 0) > 0
+      : true
   const verteilt =
     schluessel === null
       ? null
       : schluessel === 'festeEurobetraege'
         ? einheiten.map((einheit) => festeEurobetraege?.get(einheit.id) ?? null)
-        : verteile(betragCent, gewichte)
+        : personenzeitFehlt
+          ? null
+        : schluessel === 'verbrauch' && betragCent === 0
+          ? einheiten.map(() => 0)
+          : schluessel === 'verbrauch' && !verteilbarNachVerbrauch
+            ? null
+            : verteile(betragCent, gewichte)
   const anteile = einheiten.map((einheit, stelle) => {
     const betrag = verteilt?.[stelle] ?? null
-    return {
+    const menge = verbrauchsMengen?.[stelle] ?? null
+    const anteil = {
       einheitId: einheit.id,
       gewicht:
-        schluessel === null || schluessel === 'festeEurobetraege'
+        schluessel === null || schluessel === 'festeEurobetraege' || schluessel === 'verbrauch'
           ? null
-          : (gewichte[stelle] ?? 0),
+          : (rohgewichte[stelle] ?? null),
       betragCent: betrag ?? 0,
       betragErfasst: betrag !== null,
     }
+    return schluessel === 'verbrauch'
+      ? {
+          ...anteil,
+          verbrauch:
+            verbrauch === undefined
+              ? null
+              : {
+                  masseinheit: verbrauch.masseinheit,
+                  dezimalstellen: verbrauch.dezimalstellen,
+                  menge: menge === null ? null : alsVerbrauchsmenge(menge, verbrauch.dezimalstellen),
+                  gesamtmenge,
+                },
+        }
+      : anteil
   })
   const zugeordnetCent = anteile.reduce(
     (summe, anteil) => summe + (anteil.betragErfasst ? anteil.betragCent : 0),
@@ -106,8 +162,25 @@ export function verteilePosten(
     zugeordnetCent,
     offenCent: betragCent - zugeordnetCent,
     verteilbar:
-      verteilt !== null &&
-      (schluessel !== 'festeEurobetraege' || anteile.every((anteil) => anteil.betragErfasst)),
+      schluessel === 'verbrauch'
+        ? betragCent === 0 || verteilbarNachVerbrauch
+        : schluessel === 'personenzahl' && betragCent === 0
+          ? true
+        : verteilt !== null &&
+          (schluessel !== 'festeEurobetraege' || anteile.every((anteil) => anteil.betragErfasst)),
+    ...(schluessel === 'verbrauch'
+      ? {
+          verbrauch:
+            verbrauch === undefined
+              ? null
+              : {
+                  masseinheit: verbrauch.masseinheit,
+                  dezimalstellen: verbrauch.dezimalstellen,
+                  gesamtmenge,
+                },
+        }
+      : {}),
+    ...(schluessel === 'personenzahl' ? { personenzeiten: personenzeiten ?? [] } : {}),
   }
 }
 
@@ -127,12 +200,14 @@ export function postenJeKostenart(
   jahr: number,
   einheiten: readonly Einheit[],
   betragJeKostenart: (kostenart: Kostenart) => number,
+  personenzeiten: readonly PersonenzahlGewicht[],
 ): readonly Verteilungsposten[] {
   const schluessel = gespeicherteSchluessel(datenbank, jahr)
   const anteile = gespeicherteAnteile(datenbank, jahr)
   const eurobetraege = gespeicherteEurobetraege(datenbank, jahr)
+  const verbrauch = gespeicherteVerbrauchsverteilungen(datenbank, jahr)
   const nachEinheit = new Map(
-    personenzahlen(datenbank, jahr).map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
+    personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
   )
 
   return kostenartenliste(datenbank).map((kostenart) =>
@@ -143,6 +218,8 @@ export function postenJeKostenart(
       einheiten,
       gewichtsquellen(nachEinheit, anteile.get(kostenart.id)),
       eurobetraege.get(kostenart.id),
+      verbrauch.get(kostenart.id),
+      personenzeiten,
     ),
   )
 }

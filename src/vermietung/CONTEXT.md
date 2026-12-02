@@ -57,7 +57,7 @@ Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähige
 _Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
 
 **Maßstab**:
-Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Sie hat **zwei** Teile, weil die Verteilung kaskadiert ist (ADR-0002): der **Umlageschlüssel** der Gemeinschaft sagt, wie aus deren Aufwand der **Einheitsbetrag** wurde, und er unterscheidet sich je Kostenart; die Tage des Nutzungszeitraums gegen die Tage der Periode — „181 von 365 Tagen" — sagen, welcher Teil davon in die Zeit dieses Mieters fällt. Der Umlageschlüssel wird dabei nur benannt und nicht angewandt: verteilt hat ihn die Gemeinschaft, und er kommt mit dem Einheitsbetrag aus der Fassung.
+Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Sie hat **zwei** Teile, weil die Verteilung kaskadiert ist (ADR-0002): der **Umlageschlüssel** der Gemeinschaft sagt, wie aus deren Aufwand der **Einheitsbetrag** wurde, und er unterscheidet sich je Kostenart; die Tage des Nutzungszeitraums gegen die Tage der Periode — „181 von 365 Tagen" — sagen, welcher Teil davon in die Zeit dieses Mieters fällt. Bei direkt verbrauchsabhängigen Positionen kommen die in der Gemeinschaftsfassung eingefrorene Menge dieser Einheit, die Gesamtmenge und die Maßeinheit als Herkunft hinzu. Sie sind keine Zählerstände und keine vollständige externe Heizkostenberechnung. Der Umlageschlüssel wird benannt und nicht angewandt: verteilt hat ihn die Gemeinschaft, und er kommt mit dem Einheitsbetrag aus der Fassung.
 _Vermeiden_: Verteilerschlüssel, Quote, Zeitanteil (das ist nur der zweite Teil)
 
 **Einheitsbetrag**:

@@ -11,6 +11,8 @@ import type {
   Einheitsgewicht,
   Gesamtposten,
   Posten,
+  PersonenzahlGewicht,
+  Verbrauchsangabe,
   Vollstaendigkeit,
 } from './verteilung-begriffe.ts'
 
@@ -19,6 +21,8 @@ export type Einzelanteil = Posten & {
   readonly betragCent: number
   /** Nur bei einem Entwurf false, solange der feste Eurobetrag noch fehlt. */
   readonly betragErfasst?: boolean
+  /** Die im Abschluss verwendete Menge dieser Einheit, falls nach Verbrauch verteilt wurde. */
+  readonly verbrauch?: Verbrauchsangabe | null
 }
 
 /**
@@ -74,10 +78,15 @@ export type Postennachweis = {
   readonly bewegungen: readonly Nachweisbewegung[]
   /**
    * Je Einheit ihr Gewicht im Umlageschlüssel dieses Postens, in der
-   * Reihenfolge der Einheiten. Der Schlüssel sagt, wonach verteilt wurde; erst
-   * die Gewichte sagen, warum auf diese Einheit dieser Anteil entfiel.
+   * Reihenfolge der Einheiten. Bei Personenzahl ist es die Summe der
+   * eingefrorenen Personentage; die zugrunde liegenden Zeiträume stehen
+   * daneben. Feste Eurobeträge und Verbrauchsmengen stehen nicht hier: Erstere
+   * sind kein Gewicht, letztere reisen mit Maßeinheit und Gesamtverbrauch am
+   * Posten und an jedem Einzelanteil.
    */
   readonly gewichte: readonly Einheitsgewicht[]
+  /** Die Berechnung der Personentage, eingefroren mit einer Verteilung nach Personen. */
+  readonly personenzeiten?: readonly PersonenzahlGewicht[]
 }
 
 /**

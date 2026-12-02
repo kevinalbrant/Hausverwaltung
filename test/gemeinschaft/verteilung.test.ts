@@ -308,6 +308,372 @@ test('feste Eurobeträge bleiben nach einem Neustart centgenau lesbar', () => {
   }
 })
 
+test('Verbrauch verteilt frei benannte Kostenarten mit Dezimalmengen', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2, 3].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Einheit ${nummer}`,
+      miteigentumsanteil: 100,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const wasser = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenwasser' })
+  const strom = anwendung.kostenartAnlegen({ bezeichnung: 'Allgemeinstrom' })
+  const gutschrift = anwendung.kostenartAnlegen({ bezeichnung: 'Stromgutschrift' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungErfassen({ jahr: 2026, betragCent: -800000, bankkontoId: bankkonto, kostenartId: wasser })
+  anwendung.buchungErfassen({ jahr: 2026, betragCent: -1001, bankkontoId: bankkonto, kostenartId: strom })
+  anwendung.buchungErfassen({ jahr: 2026, betragCent: 1, bankkontoId: bankkonto, kostenartId: gutschrift })
+
+  anwendung.umlageschluesselFestlegen(2026, wasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: einheiten.map((einheitId, stelle) => ({
+        einheitId,
+        menge: ['50', '75', '75'][stelle] ?? null,
+      })),
+    },
+  })
+  anwendung.umlageschluesselFestlegen(2026, strom, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'kWh',
+      dezimalstellen: 1,
+      mengen: einheiten.map((einheitId, stelle) => ({
+        einheitId,
+        menge: ['1,0', '2,0', '2,0'][stelle] ?? null,
+      })),
+    },
+  })
+  anwendung.umlageschluesselFestlegen(2026, gutschrift, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'kWh',
+      dezimalstellen: 0,
+      mengen: einheiten.map((einheitId) => ({ einheitId, menge: '1' })),
+    },
+  })
+
+  const verteilung = anwendung.verteilung(2026)
+  const wasserposten = verteilung.posten.find((posten) => posten.kostenart?.id === wasser)
+  const stromposten = verteilung.posten.find((posten) => posten.kostenart?.id === strom)
+
+  assert.deepEqual(wasserposten?.anteile.map((anteil) => anteil.betragCent), [-200000, -300000, -300000])
+  assert.deepEqual(wasserposten?.anteile.map((anteil) => anteil.verbrauch?.menge), ['50', '75', '75'])
+  assert.deepEqual(wasserposten?.verbrauch, {
+    masseinheit: 'm³',
+    dezimalstellen: 0,
+    gesamtmenge: '200',
+  })
+  assert.deepEqual(stromposten?.anteile.map((anteil) => anteil.betragCent), [-200, -401, -400])
+  assert.deepEqual(stromposten?.verbrauch, {
+    masseinheit: 'kWh',
+    dezimalstellen: 1,
+    gesamtmenge: '5,0',
+  })
+  assert.deepEqual(
+    verteilung.posten.find((posten) => posten.kostenart?.id === gutschrift)?.anteile.map((anteil) => anteil.betragCent),
+    [1, 0, 0],
+  )
+  assert.equal(verteilung.vollstaendigkeit.vollstaendig, true)
+
+  anwendung.wirtschaftsplanFestlegen(2026, [
+    { kostenartId: wasser, betragCent: 800000 },
+    { kostenartId: strom, betragCent: 1001 },
+  ])
+  const plan = anwendung.wirtschaftsplan(2026)
+  assert.deepEqual(
+    plan.posten.find((posten) => posten.kostenart?.id === wasser)?.anteile.map((anteil) => anteil.betragCent),
+    [200000, 300000, 300000],
+  )
+  assert.deepEqual(
+    plan.posten.find((posten) => posten.kostenart?.id === strom)?.anteile.map((anteil) => anteil.betragCent),
+    [200, 401, 400],
+  )
+})
+
+test('fehlende und ausdrückliche Nullmengen bleiben unterscheidbar', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2, 3].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Einheit ${nummer}`,
+      miteigentumsanteil: 100,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const gartenwasser = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenwasser' })
+  const strom = anwendung.kostenartAnlegen({ bezeichnung: 'Allgemeinstrom' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungErfassen({ jahr: 2026, betragCent: -100000, bankkontoId: bankkonto, kostenartId: gartenwasser })
+  anwendung.umlageschluesselFestlegen(2026, gartenwasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 2,
+      mengen: [
+        { einheitId: einheiten[0]!, menge: '0,00' },
+        { einheitId: einheiten[1]!, menge: null },
+      ],
+    },
+  })
+  anwendung.umlageschluesselFestlegen(2026, strom, { typ: 'verbrauch' })
+
+  const wasserposten = posten(anwendung, 2026, gartenwasser)
+  assert.deepEqual(wasserposten.anteile.map((anteil) => anteil.verbrauch?.menge), [
+    '0,00',
+    null,
+    null,
+  ])
+  assert.equal(wasserposten.verteilbar, false)
+  assert.equal(wasserposten.offenCent, -100000)
+  assert.ok(
+    anwendung.verteilung(2026).vollstaendigkeit.gruende.some(
+      (grund) => grund.code === 'verbrauchsmengen-fehlen',
+    ),
+  )
+  assert.equal(posten(anwendung, 2026, strom).verteilbar, true)
+  assert.ok(
+    !anwendung.verteilung(2026).vollstaendigkeit.gruende.some(
+      (grund) => grund.bezeichnung === 'Allgemeinstrom',
+    ),
+    'eine Kostenart ohne Kosten verlangt keine Verbrauchsangabe',
+  )
+
+  anwendung.umlageschluesselFestlegen(2026, gartenwasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 2,
+      mengen: einheiten.map((einheitId) => ({ einheitId, menge: '0,00' })),
+    },
+  })
+  assert.ok(
+    anwendung.verteilung(2026).vollstaendigkeit.gruende.some(
+      (grund) => grund.code === 'keine-verbrauchsgrundlage',
+    ),
+  )
+  assert.throws(
+    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+})
+
+test('große Dezimalmengen bleiben bis zur sicheren Integergrenze exakt', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Einheit ${nummer}`,
+      miteigentumsanteil: 500,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Fernwärme' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    betragCent: -123457,
+    bankkontoId: bankkonto,
+    kostenartId: kostenart,
+  })
+  anwendung.umlageschluesselFestlegen(2026, kostenart, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'MWh',
+      dezimalstellen: 6,
+      mengen: [
+        { einheitId: einheiten[0]!, menge: '9007199254.740991' },
+        { einheitId: einheiten[1]!, menge: '0' },
+      ],
+    },
+  })
+
+  const gueltig = posten(anwendung, 2026, kostenart)
+  assert.deepEqual(gueltig.anteile.map((anteil) => anteil.betragCent), [-123457, 0])
+  assert.equal(gueltig.verbrauch?.gesamtmenge, '9007199254,740991')
+
+  assert.throws(
+    () =>
+      anwendung.umlageschluesselFestlegen(2026, kostenart, {
+        typ: 'verbrauch',
+        verbrauch: {
+          masseinheit: 'MWh',
+          dezimalstellen: 6,
+          mengen: [
+            { einheitId: einheiten[0]!, menge: '9007199254.740990' },
+            { einheitId: einheiten[1]!, menge: '0.000002' },
+          ],
+        },
+      }),
+    (fehler: unknown) => fehler instanceof Eingabefehler,
+  )
+  assert.deepEqual(
+    posten(anwendung, 2026, kostenart).anteile.map((anteil) => anteil.verbrauch?.menge),
+    ['9007199254,740991', '0,000000'],
+  )
+})
+
+test('ungültige Verbrauchsmengen, Genauigkeiten und Einheiten werden abgewiesen', () => {
+  const anwendung = frischeAnwendung()
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Einheit ${nummer}`,
+      miteigentumsanteil: 500,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const kostenart = anwendung.kostenartAnlegen({ bezeichnung: 'Trinkwasser' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  const gueltig = {
+    typ: 'verbrauch' as const,
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 2,
+      mengen: einheiten.map((einheitId, stelle) => ({
+        einheitId,
+        menge: stelle === 0 ? '1,25' : '2,50',
+      })),
+    },
+  }
+  anwendung.umlageschluesselFestlegen(2026, kostenart, gueltig)
+
+  const ungueltig: readonly unknown[] = [
+    {
+      ...gueltig,
+      verbrauch: { ...gueltig.verbrauch, mengen: [{ einheitId: einheiten[0], menge: '-1' }] },
+    },
+    {
+      ...gueltig,
+      verbrauch: { ...gueltig.verbrauch, mengen: [{ einheitId: einheiten[0], menge: '1,251' }] },
+    },
+    {
+      ...gueltig,
+      verbrauch: {
+        ...gueltig.verbrauch,
+        mengen: [
+          { einheitId: einheiten[0], menge: '1,25', masseinheit: 'Liter' },
+          { einheitId: einheiten[1], menge: '2,50', masseinheit: 'm³' },
+        ],
+      },
+    },
+    {
+      ...gueltig,
+      verbrauch: {
+        ...gueltig.verbrauch,
+        mengen: [
+          { einheitId: einheiten[0], menge: '1,25' },
+          { einheitId: einheiten[0], menge: '2,50' },
+        ],
+      },
+    },
+    {
+      ...gueltig,
+      verbrauch: { ...gueltig.verbrauch, mengen: [{ einheitId: 999, menge: '1,25' }] },
+    },
+  ]
+  for (const eingabe of ungueltig) {
+    assert.throws(
+      () => anwendung.umlageschluesselFestlegen(2026, kostenart, eingabe as never),
+      (fehler: unknown) => fehler instanceof Eingabefehler,
+    )
+    assert.deepEqual(
+      posten(anwendung, 2026, kostenart).anteile.map((anteil) => anteil.verbrauch?.menge),
+      ['1,25', '2,50'],
+      'eine abgewiesene Eingabe verändert die zuletzt gespeicherten Werte nicht',
+    )
+  }
+})
+
+test('Verbrauch, Einheit und Kosten bleiben in einer abgeschlossenen Fassung eingefroren', () => {
+  const datei = frischeDatenbankdatei()
+  const anwendung = gemeinschaftAnwendung(datei)
+  const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  const einheiten = [1, 2, 3].map((nummer) =>
+    anwendung.einheitAnlegen({
+      bezeichnung: `Einheit ${nummer}`,
+      miteigentumsanteil: 100,
+      wohnflaecheQuadratdezimeter: 5000,
+      eigentuemerId: eigentuemer,
+    }),
+  )
+  const bankkonto = anwendung.bankkontoAnlegen(beispielBankkonto)
+  const wasser = anwendung.kostenartAnlegen({ bezeichnung: 'Gartenwasser' })
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  const buchungId = anwendung.buchungErfassen({
+    jahr: 2026,
+    betragCent: -800000,
+    bankkontoId: bankkonto,
+    kostenartId: wasser,
+  })
+  const ersteMengen = ['50', '75', '75']
+  anwendung.umlageschluesselFestlegen(2026, wasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: einheiten.map((einheitId, stelle) => ({ einheitId, menge: ersteMengen[stelle] ?? null })),
+    },
+  })
+  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
+  anwendung.schliessen()
+
+  const neustart = gemeinschaftAnwendung(datei)
+  try {
+    const wiederGelesen = posten(neustart, 2026, wasser)
+    assert.deepEqual(wiederGelesen.anteile.map((anteil) => anteil.verbrauch?.menge), ersteMengen)
+    assert.deepEqual(wiederGelesen.verbrauch, {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      gesamtmenge: '200',
+    })
+
+    neustart.wirtschaftsperiodeOeffnen(2026, 'Der Wasserbetrag wurde berichtigt.')
+    neustart.buchungAendern(buchungId, {
+      jahr: 2026,
+      betragCent: -400000,
+      bankkontoId: bankkonto,
+      kostenartId: wasser,
+    })
+    neustart.umlageschluesselFestlegen(2026, wasser, {
+      typ: 'verbrauch',
+      verbrauch: {
+        masseinheit: 'Liter',
+        dezimalstellen: 1,
+        mengen: [250, 750, 1000].map((menge, stelle) => ({
+          einheitId: einheiten[stelle] ?? 0,
+          menge: String(menge),
+        })),
+      },
+    })
+
+    const alt = neustart.jahresabrechnung(2026, 1)
+    assert.equal(alt.gesamtaufstellung.find((posten) => posten.kostenart?.id === wasser)?.betragCent, -800000)
+    assert.deepEqual(
+      alt.einzelabrechnungen.map((eintrag) => eintrag.anteile.find((anteil) => anteil.kostenart?.id === wasser)?.verbrauch?.menge),
+      ersteMengen,
+    )
+    assert.equal(neustart.wirtschaftsperiodeAbschliessen(2026), 2)
+    const aktuell = posten(neustart, 2026, wasser)
+    assert.deepEqual(aktuell.anteile.map((anteil) => anteil.betragCent), [-50000, -150000, -200000])
+    assert.equal(aktuell.verbrauch?.masseinheit, 'Liter')
+    assert.equal(aktuell.verbrauch?.gesamtmenge, '2000,0')
+  } finally {
+    neustart.schliessen()
+  }
+})
+
 test('ungültige feste Eurobeträge bleiben Eingabefehler und ersetzen keine gespeicherten Werte', () => {
   const anwendung = frischeAnwendung()
   const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
@@ -415,7 +781,7 @@ test('jeder Schlüsseltyp verteilt nach seinem eigenen Maß', () => {
 
   // Miteigentumsanteile 118/132/125/131/120/128/122/124 von 1000,
   // Wohnflächen 6840/7650/7245/7590/6955/7420/7070/7180 von 57950 Quadratdezimetern.
-  const erwartet: Record<Exclude<Schluesseltyp, 'festeEurobetraege'>, readonly number[]> = {
+  const erwartet: Record<Exclude<Schluesseltyp, 'festeEurobetraege' | 'verbrauch'>, readonly number[]> = {
     miteigentumsanteil: [-94400, -105600, -100000, -104800, -96000, -102400, -97600, -99200],
     wohnflaeche: [-94426, -105608, -100017, -104780, -96014, -102433, -97602, -99120],
     einheitenzahl: [-100000, -100000, -100000, -100000, -100000, -100000, -100000, -100000],
@@ -728,6 +1094,196 @@ test('Personenzahlen sind je Periode erfassbar und werden ersetzt', () => {
   assert.deepEqual(anwendung.verteilung(2026).personenzahlen, [
     { einheitId: einheiten[0] ?? 0, anzahl: 4 },
   ])
+})
+
+test('Personenzahlen gelten ab ihrem Stichtag und ergeben Personentage', () => {
+  const anwendung = frischeAnwendung()
+  const { einheiten, bankkonto, hausreinigung } = aufbau(anwendung)
+
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-06-01',
+    betragCent: -346900,
+    bankkontoId: bankkonto,
+    kostenartId: hausreinigung,
+    text: 'Treppenhausreinigung',
+  })
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
+
+  for (const einheitId of einheiten) {
+    anwendung.personenzahlAenderungFestlegen({ einheitId, gueltigAb: '2026-01-01', anzahl: 1 })
+  }
+  const ersteEinheit = einheiten[0] ?? 0
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: ersteEinheit,
+    gueltigAb: '2026-01-01',
+    anzahl: 2,
+  })
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: ersteEinheit,
+    gueltigAb: '2026-07-01',
+    anzahl: 2,
+  })
+  // Gleicher Stichtag berichtigt den Wert, statt eine zweite Zeitspanne anzulegen.
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: ersteEinheit,
+    gueltigAb: '2026-07-01',
+    anzahl: 3,
+  })
+
+  const uebersicht = anwendung.verteilung(2026)
+  const personentage = uebersicht.personenzeiten.find((eintrag) => eintrag.einheitId === ersteEinheit)
+
+  assert.equal(personentage?.personentage, 914)
+  assert.deepEqual(
+    personentage?.zeitraeume.map(({ anzahl, tage, personentage: summe }) => ({ anzahl, tage, summe })),
+    [
+      { anzahl: 2, tage: 181, summe: 362 },
+      { anzahl: 3, tage: 184, summe: 552 },
+    ],
+  )
+  assert.equal(uebersicht.posten.find((posten) => posten.kostenart?.id === hausreinigung)?.anteile[0]?.betragCent, -91400)
+  assert.equal(uebersicht.vollstaendigkeit.vollstaendig, true)
+})
+
+test('Fassungen halten Personentage und ihre Zeiträume unverändert fest', () => {
+  const anwendung = frischeAnwendung()
+  const { einheiten, hausreinigung, bankkonto } = aufbau(anwendung)
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-03-01',
+    betragCent: -346900,
+    bankkontoId: bankkonto,
+    kostenartId: hausreinigung,
+    text: 'Treppenhausreinigung',
+  })
+  for (const einheitId of einheiten) {
+    anwendung.personenzahlAenderungFestlegen({ einheitId, gueltigAb: '2026-01-01', anzahl: 1 })
+  }
+  const ersteEinheit = einheiten[0] ?? 0
+  anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-01-01', anzahl: 2 })
+  anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-07-01', anzahl: 3 })
+
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+  const erste = anwendung.jahresabrechnung(2026, 1).gesamtaufstellung.find(
+    (posten) => posten.kostenart?.id === hausreinigung,
+  )?.nachweis
+  const zeitraeume = erste?.personenzeiten?.find(
+    (eintrag) => eintrag.einheitId === ersteEinheit,
+  )?.zeitraeume
+
+  assert.equal(erste?.gewichte.find((eintrag) => eintrag.einheitId === ersteEinheit)?.gewicht, 914)
+  assert.deepEqual(
+    zeitraeume?.map(({ anzahl, tage, personentage }) => ({ anzahl, tage, personentage })),
+    [
+      { anzahl: 2, tage: 181, personentage: 362 },
+      { anzahl: 3, tage: 184, personentage: 552 },
+    ],
+  )
+
+  assert.throws(
+    () =>
+      anwendung.personenzahlAenderungFestlegen({
+        einheitId: ersteEinheit,
+        gueltigAb: '2026-07-01',
+        anzahl: 4,
+      }),
+    (fehler: unknown) => fehler instanceof Eingabefehler && fehler.message.includes('Fassung 1'),
+  )
+  anwendung.wirtschaftsperiodeOeffnen(2026, 'Personenzahl berichtigen')
+  anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-07-01', anzahl: 4 })
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  const alteFassung = anwendung.jahresabrechnung(2026, 1).gesamtaufstellung.find(
+    (posten) => posten.kostenart?.id === hausreinigung,
+  )?.nachweis?.gewichte.find((eintrag) => eintrag.einheitId === ersteEinheit)
+  const neueFassung = anwendung.jahresabrechnung(2026, 2).gesamtaufstellung.find(
+    (posten) => posten.kostenart?.id === hausreinigung,
+  )?.nachweis?.gewichte.find((eintrag) => eintrag.einheitId === ersteEinheit)
+
+  assert.equal(alteFassung?.gewicht, 914)
+  assert.equal(neueFassung?.gewicht, 1098)
+})
+
+test('Personentage zählen Schaltjahre, tragen Werte über Jahresgrenzen und erhalten echte Null', () => {
+  const anwendung = frischeAnwendung()
+  const einheiten = legeAchtEinheitenAn(anwendung)
+  anwendung.wirtschaftsperiodeAnlegen(2024)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+
+  for (const einheitId of einheiten) {
+    anwendung.personenzahlAenderungFestlegen({ einheitId, gueltigAb: '2024-01-01', anzahl: 1 })
+  }
+  const ersteEinheit = einheiten[0] ?? 0
+  const zweiteEinheit = einheiten[1] ?? 0
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: ersteEinheit,
+    gueltigAb: '2024-01-01',
+    anzahl: 2,
+  })
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: zweiteEinheit,
+    gueltigAb: '2024-01-01',
+    anzahl: 0,
+  })
+
+  const schaltjahr = anwendung.verteilung(2024).personenzeiten
+  const folgejahr = anwendung.verteilung(2025).personenzeiten
+
+  assert.equal(schaltjahr.find((eintrag) => eintrag.einheitId === ersteEinheit)?.personentage, 732)
+  assert.equal(schaltjahr.find((eintrag) => eintrag.einheitId === zweiteEinheit)?.personentage, 0)
+  assert.equal(folgejahr.find((eintrag) => eintrag.einheitId === ersteEinheit)?.personentage, 730)
+  assert.equal(folgejahr.find((eintrag) => eintrag.einheitId === zweiteEinheit)?.personentage, 0)
+})
+
+test('eine fehlende Ausgangsangabe bleibt offen und sperrt den Abschluss', () => {
+  const anwendung = frischeAnwendung()
+  const { einheiten, hausreinigung, bankkonto } = aufbau(anwendung)
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-03-01',
+    betragCent: -10000,
+    bankkontoId: bankkonto,
+    kostenartId: hausreinigung,
+    text: 'Treppenhausreinigung',
+  })
+
+  for (const einheitId of einheiten.slice(1)) {
+    anwendung.personenzahlAenderungFestlegen({ einheitId, gueltigAb: '2026-01-01', anzahl: 1 })
+  }
+  const ersteEinheit = einheiten[0] ?? 0
+  anwendung.personenzahlAenderungFestlegen({
+    einheitId: ersteEinheit,
+    gueltigAb: '2026-02-01',
+    anzahl: 1,
+  })
+
+  const verteilung = anwendung.verteilung(2026)
+  const personenzahl = verteilung.personenzeiten.find((eintrag) => eintrag.einheitId === ersteEinheit)
+  const grund = verteilung.vollstaendigkeit.gruende.find(
+    (eintrag) => eintrag.code === 'personenzeiten-fehlen',
+  )
+
+  assert.equal(personenzahl?.personentage, null)
+  assert.equal(personenzahl?.fehlendeTage, 31)
+  assert.equal(grund?.fehlendeTage, 31)
+  assert.equal(grund?.fehlendeEinheiten?.length, 1)
+  assert.throws(
+    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
+    (fehler: unknown) => fehler instanceof Eingabefehler && fehler.message.includes('Personenzahl fehlt'),
+  )
+})
+
+test('ohne Kosten verlangt der Personenzahlschlüssel keine vollständigen Zeiträume', () => {
+  const anwendung = frischeAnwendung()
+  const { hausreinigung } = aufbau(anwendung)
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
+
+  const verteilung = anwendung.verteilung(2026)
+  assert.equal(posten(anwendung, 2026, hausreinigung).verteilbar, true)
+  assert.equal(verteilung.vollstaendigkeit.vollstaendig, true)
 })
 
 test('unbrauchbare Festlegungen werden abgewiesen', () => {

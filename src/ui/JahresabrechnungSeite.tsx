@@ -14,10 +14,13 @@ import {
   alsTag,
   alsZeitpunkt,
   alsSchluesselwort,
+  alsSchluesselwortFuerFassung,
+  alsVerbrauchsmasstab,
+  alsVerbrauchsmenge,
   betragsklasse,
   postenschluessel,
   summe,
-  unverteiltWeilOhneGewicht,
+  unverteiltNachSchluessel,
 } from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
@@ -520,6 +523,9 @@ function Gesamtaufstellung(eigenschaften: {
               </td>
               <td>
                 {alsSchluesselwort(posten.schluessel)}
+                {posten.verbrauch !== null && posten.verbrauch !== undefined && (
+                  <span className="nebenbei">{alsVerbrauchsmasstab(posten.verbrauch)}</span>
+                )}
                 {posten.schluessel === null && (
                   <span className="nebenbei">Bitte bewusst einen Schlüssel auswählen.</span>
                 )}
@@ -527,7 +533,7 @@ function Gesamtaufstellung(eigenschaften: {
                   posten.schluessel !== null &&
                   posten.schluessel !== 'festeEurobetraege' &&
                   posten.betragCent !== 0 && (
-                  <span className="nebenbei">{unverteiltWeilOhneGewicht}</span>
+                  <span className="nebenbei">{unverteiltNachSchluessel(posten.schluessel)}</span>
                 )}
               </td>
               <td className="zahl">
@@ -738,6 +744,8 @@ function Nachweis(eigenschaften: {
   const { einzelabrechnungen, fassung } = eigenschaften.abrechnung
   const { posten } = eigenschaften
   const { nachweis } = posten
+  const personentageBelegt = nachweis?.personenzeiten !== undefined
+  const massstab = alsSchluesselwortFuerFassung(posten.schluessel, personentageBelegt)
   const gewichte = new Map(
     nachweis?.gewichte.map((eintrag) => [eintrag.einheitId, eintrag.gewicht]) ?? [],
   )
@@ -750,6 +758,7 @@ function Nachweis(eigenschaften: {
     gewicht: nachweis === null ? null : (gewichte.get(eintrag.einheit.id) ?? 0),
     betragCent: eintrag.anteile[eigenschaften.stelle]?.betragCent ?? 0,
     betragErfasst: eintrag.anteile[eigenschaften.stelle]?.betragErfasst !== false,
+    verbrauch: eintrag.anteile[eigenschaften.stelle]?.verbrauch ?? null,
   }))
 
   return (
@@ -828,13 +837,60 @@ function Nachweis(eigenschaften: {
         </>
       )}
 
+      {nachweis !== null && nachweis.personenzeiten !== undefined && (
+        <table>
+          <caption>Personentage nach Einheit — eingefroren in Fassung {fassung}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Einheit</th>
+              <th scope="col">Zeitraum</th>
+              <th scope="col" className="zahl">Personen</th>
+              <th scope="col" className="zahl">Tage</th>
+              <th scope="col" className="zahl">Personentage</th>
+              <th scope="col">Herkunft</th>
+            </tr>
+          </thead>
+          <tbody>
+            {nachweis.personenzeiten.flatMap((personenzahl) =>
+              personenzahl.zeitraeume.map((zeitraum) => (
+                <tr key={`${personenzahl.einheitId}-${zeitraum.von}-${zeitraum.bis}`}>
+                  <td>
+                    {einzelabrechnungen.find((eintrag) => eintrag.einheit.id === personenzahl.einheitId)
+                      ?.einheit.bezeichnung ?? personenzahl.einheitId}
+                  </td>
+                  <td>{alsTag(zeitraum.von)} bis {alsTag(zeitraum.bis)}</td>
+                  <td className="zahl">{zeitraum.anzahl ?? 'Keine Angabe'}</td>
+                  <td className="zahl">{zeitraum.tage}</td>
+                  <td className="zahl">{zeitraum.personentage ?? 'Nicht berechnet'}</td>
+                  <td>
+                    {zeitraum.herkunft === 'zeitpunkt' && zeitraum.gueltigAb !== null
+                      ? `Gültig ab ${alsTag(zeitraum.gueltigAb)}`
+                      : zeitraum.herkunft === 'jahreswert'
+                        ? `Jahreswert ${eigenschaften.abrechnung.jahr ?? ''}`
+                        : 'Keine Angabe'}
+                  </td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      )}
+
       <table>
-        <caption>Verteilt nach {alsSchluesselwort(posten.schluessel)}</caption>
+        <caption>Verteilt nach {massstab}</caption>
         <thead>
           <tr>
             <th scope="col">Einheit</th>
             <th scope="col" className="zahl">
-              {posten.schluessel === 'festeEurobetraege' ? 'Fester Eurobetrag' : 'Gewicht'}
+              {posten.schluessel === 'festeEurobetraege'
+                ? 'Fester Eurobetrag'
+                : posten.schluessel === 'verbrauch'
+                  ? 'Verbrauchsmenge'
+                  : posten.schluessel === 'personenzahl'
+                    ? personentageBelegt
+                      ? 'Personentage'
+                      : 'Personenzahl'
+                    : 'Gewicht'}
             </th>
             {posten.schluessel !== 'festeEurobetraege' && (
               <th scope="col" className="zahl">
@@ -852,9 +908,13 @@ function Nachweis(eigenschaften: {
                   ? zeile.betragErfasst
                     ? alsEuro(zeile.betragCent)
                     : '—'
+                  : posten.schluessel === 'verbrauch'
+                    ? zeile.verbrauch === null
+                      ? '—'
+                      : alsVerbrauchsmenge(zeile.verbrauch.menge, zeile.verbrauch.masseinheit)
                   : zeile.gewicht === null || posten.schluessel === null
                     ? '—'
-                    : alsGewicht(posten.schluessel, zeile.gewicht)}
+                    : alsGewicht(posten.schluessel, zeile.gewicht, personentageBelegt)}
               </td>
               {posten.schluessel !== 'festeEurobetraege' && (
                 <td className="zahl">
@@ -876,11 +936,21 @@ function Nachweis(eigenschaften: {
                         .map((zeile) => zeile.betragCent),
                     ),
                   )
+                : posten.schluessel === 'verbrauch'
+                  ? posten.verbrauch === null ||
+                    posten.verbrauch === undefined ||
+                    posten.verbrauch.gesamtmenge === null
+                    ? '—'
+                    : alsVerbrauchsmenge(
+                        posten.verbrauch.gesamtmenge,
+                        posten.verbrauch.masseinheit,
+                      )
                 : nachweis === null || posten.schluessel === null
                   ? '—'
                   : alsGewicht(
                       posten.schluessel,
                       summe(jeEinheit.map((zeile) => zeile.gewicht ?? 0)),
+                      personentageBelegt,
                     )}
             </td>
             {posten.schluessel !== 'festeEurobetraege' && (
@@ -903,7 +973,7 @@ function Nachweis(eigenschaften: {
         posten.schluessel !== 'festeEurobetraege' &&
         posten.betragCent !== 0 && (
         <p className="abweichung" role="status">
-          {unverteiltWeilOhneGewicht}
+          {unverteiltNachSchluessel(posten.schluessel)}
         </p>
       )}
     </>

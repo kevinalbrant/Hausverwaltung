@@ -1,4 +1,10 @@
-import { alsEuro, alsSchluesselwort, summe, unverteiltWeilOhneGewicht } from '../darstellung/format.ts'
+import {
+  alsEuro,
+  alsSchluesselwort,
+  alsVerbrauchsmasstab,
+  summe,
+  unverteiltNachSchluessel,
+} from '../darstellung/format.ts'
 import {
   Eingabefehler,
   type GemeinschaftStammdaten,
@@ -96,10 +102,16 @@ function geplanteKosten(plan: Wirtschaftsplan, jahr: number): string {
       { wert: posten.bezeichnung },
       {
         wert: alsSchluesselwort(posten.schluessel),
-        nebenbei:
+        nebenbei: [
+          posten.verbrauch === null || posten.verbrauch === undefined
+            ? undefined
+            : alsVerbrauchsmasstab(posten.verbrauch),
           posten.verteilbar || posten.betragCent === 0
             ? undefined
-            : unverteiltWeilOhneGewicht,
+            : unverteiltNachSchluessel(posten.schluessel),
+        ]
+          .filter((text): text is string => text !== undefined)
+          .join(' · ') || undefined,
       },
       { wert: alsEuro(posten.betragCent) },
     ]),
@@ -131,10 +143,19 @@ function eigenerVorschuss(plan: Wirtschaftsplan, eintrag: Planvorschuss): string
   return tabelle({
     titel: `Ihr Vorschuss — ${eintrag.einheit.bezeichnung}`,
     spalten: [{ kopf: 'Kostenart' }, { kopf: 'Ihr Anteil', zahl: true }],
-    zeilen: plan.posten.map((posten: Verteilungsposten) => [
-      { wert: posten.bezeichnung },
-      { wert: alsEuro(posten.anteile[stelle]?.betragCent ?? 0) },
-    ]),
+    zeilen: plan.posten.map((posten: Verteilungsposten) => {
+      const anteil = posten.anteile[stelle]
+      return [
+        {
+          wert: posten.bezeichnung,
+          nebenbei:
+            anteil?.verbrauch === null || anteil?.verbrauch === undefined
+              ? undefined
+              : alsVerbrauchsmasstab(anteil.verbrauch),
+        },
+        { wert: alsEuro(anteil?.betragCent ?? 0) },
+      ]
+    }),
     fuss: [[{ wert: 'Ihr Vorschuss im Jahr' }, { wert: alsEuro(eintrag.vorschussCent) }]],
     leer: 'Keine Kostenart erfasst.',
     ungeteilt: true,

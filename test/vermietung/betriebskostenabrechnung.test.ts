@@ -106,6 +106,54 @@ test('der Mieteranteil leitet sich aus dem Einheitsbetrag ab und nicht aus der G
   assert.equal(anteil?.betragCent, gartenpflege?.einheitsbetragCent)
 })
 
+test('die Vermietung liest eingefrorene Verbrauchsmenge und Maßeinheit der Gemeinschaft', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, einheitId, bankkontoId } = aufbau
+  gemeinschaft.stammdatenPflegen(beispielStammdaten)
+  const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
+  const wasser = gemeinschaft.kostenartAnlegen({
+    bezeichnung: 'Gartenwasser',
+    umlagefaehig: true,
+  })
+  gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    betragCent: -800000,
+    bankkontoId,
+    kostenartId: wasser,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, wasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: [50, 75, 75, 0, 0, 0, 0, 0].map((menge, stelle) => ({
+        einheitId: einheiten[stelle] ?? 0,
+        menge: String(menge),
+      })),
+    },
+  })
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
+    betragCent: 0,
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  const abrechnung = vermietung.betriebskostenabrechnung(id)
+  const gartenwasser = abrechnung.positionen.find((position) => position.bezeichnung === 'Gartenwasser')
+  assert.deepEqual(gartenwasser?.verbrauch, {
+    masseinheit: 'm³',
+    dezimalstellen: 0,
+    menge: '50',
+    gesamtmenge: '200',
+  })
+  assert.equal(gartenwasser?.schluessel, 'verbrauch')
+
+  const dokument = vermietung.betriebskostenabrechnungDokument(id)
+  assert.match(dokument.html, /Direktverbrauch der Einheit: 50 m³; Gesamtverbrauch: 200 m³/)
+  assert.match(dokument.html, /keine Zählerstände oder vollständige externe Heizkostenberechnung/)
+})
+
 test('nur umlagefähige Kostenarten gehen ein', () => {
   const aufbau = bestand()
   const { vermietung, einheitId } = aufbau

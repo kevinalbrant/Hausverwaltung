@@ -76,6 +76,32 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   assert.match(dokument.html, /600,00/)
 })
 
+test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betrag', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const einheiten = anwendung.verteilung(2027).einheiten
+  anwendung.umlageschluesselFestlegen(2027, teile.versicherung, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: [50, 75, 75].map((menge, stelle) => ({
+        einheitId: einheiten[stelle]!.id,
+        menge: String(menge),
+      })),
+    },
+  })
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 800000 },
+  ])
+
+  const dokument = anwendung.wirtschaftsplanDokument(teile.vera, 2027)
+
+  assert.match(dokument.html, /Gesamtverbrauch: 200 m³/)
+  assert.match(dokument.html, /Direktverbrauch der Einheit: 50 m³; Gesamtverbrauch: 200 m³/)
+  assert.match(dokument.html, /2\.000,00/)
+})
+
 test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)

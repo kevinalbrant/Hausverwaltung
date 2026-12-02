@@ -1,6 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import {
+  istSichereDezimalsumme,
+  leseDezimalmenge,
+  maximaleDezimalstellen,
+} from '../eingaben/dezimal.ts'
+import {
   Eingabefehler,
   pruefeForm,
   schluesseltypen,
@@ -9,6 +14,7 @@ import {
   type FesterEurobetrag,
   type Schluesseltyp,
   type UmlageschluesselEingabe,
+  type Verbrauchsverteilung,
 } from './begriffe.ts'
 import { pruefeOffen } from './fassungen.ts'
 import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
@@ -86,9 +92,13 @@ export function festlegen(
     pruefeKeineDoppeltenEinheiten(festeEurobetraege, 'Fester Eurobetrag')
   }
 
+  const verbrauch = eingabe.verbrauch
+  const skalierteMengen =
+    verbrauch === undefined ? undefined : pruefeVerbrauchsverteilung(verbrauch)
+
   // Periode und Kostenart sind hier bereits geprüft; ein Verweis ins Leere kann
-  // deshalb nur noch eine Einheit in einer der beiden Eingabelisten meinen.
-  schreibeInEinemZug(datenbank, 'Ein fester Betrag oder Anteil verweist auf eine unbekannte Einheit.', () => {
+  // deshalb nur noch eine Einheit in einer der Eingabelisten meinen.
+  schreibeInEinemZug(datenbank, 'Ein Betrag, Anteil oder Verbrauch verweist auf eine unbekannte Einheit.', () => {
     datenbank
       .prepare(
         `INSERT INTO umlageschluessel (jahr, kostenart_id, typ) VALUES (?, ?, ?)
@@ -112,30 +122,50 @@ export function festlegen(
       }
     }
 
-    if (festeEurobetraege === undefined) return
+    if (festeEurobetraege !== undefined) {
+      datenbank
+        .prepare('DELETE FROM fester_eurobetrag WHERE jahr = ? AND kostenart_id = ?')
+        .run(jahr, kostenartId)
+      for (const eintrag of festeEurobetraege) {
+        datenbank
+          .prepare(
+            `INSERT INTO fester_eurobetrag (jahr, kostenart_id, einheit_id, betrag_cent)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .run(jahr, kostenartId, eintrag.einheitId, eintrag.betragCent)
+      }
+    }
+
+    if (verbrauch === undefined || skalierteMengen === undefined) return
 
     datenbank
-      .prepare('DELETE FROM fester_eurobetrag WHERE jahr = ? AND kostenart_id = ?')
+      .prepare(
+        `INSERT INTO verbrauchsverteilung (jahr, kostenart_id, masseinheit, dezimalstellen)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT (jahr, kostenart_id) DO UPDATE SET
+           masseinheit = excluded.masseinheit,
+           dezimalstellen = excluded.dezimalstellen`,
+      )
+      .run(jahr, kostenartId, verbrauch.masseinheit.trim(), verbrauch.dezimalstellen)
+
+    datenbank
+      .prepare('DELETE FROM verbrauchsmenge WHERE jahr = ? AND kostenart_id = ?')
       .run(jahr, kostenartId)
-    for (const eintrag of festeEurobetraege) {
+    for (const [stelle, eintrag] of verbrauch.mengen.entries()) {
       datenbank
         .prepare(
-          `INSERT INTO fester_eurobetrag (jahr, kostenart_id, einheit_id, betrag_cent)
+          `INSERT INTO verbrauchsmenge (jahr, kostenart_id, einheit_id, menge)
            VALUES (?, ?, ?, ?)`,
         )
-        .run(jahr, kostenartId, eintrag.einheitId, eintrag.betragCent)
+        .run(jahr, kostenartId, eintrag.einheitId, skalierteMengen[stelle] ?? null)
     }
   })
 }
 
 /**
- * Ersetzt die Personenzahlen einer Periode vollständig. Sie stehen an der
- * Periode und nicht an der Einheit: wer 2026 zu zweit wohnt, wohnt 2027
- * vielleicht zu dritt, und eine abgerechnete Periode darf davon nichts merken.
- *
- * Was hier nicht steht, ist danach nicht erfasst — die Angabe ist eine Liste
- * und keine Folge von Einzeländerungen, weil sie im Formular auch als Liste
- * gepflegt wird.
+ * Schreibt den alten, periodenbezogenen Personenzahlbestand weiter. Die
+ * datierte Eingabe der Oberfläche liegt in `personenzahlen.ts`; dieser Pfad
+ * bleibt für bestehende Schnittstellen und unveränderte Jahreswerte erhalten.
  */
 export function personenzahlenFestlegen(
   datenbank: DatabaseSync,
@@ -175,8 +205,9 @@ export function personenzahlen(datenbank: DatabaseSync, jahr: number): readonly 
 }
 
 /**
- * Die festgelegten Schlüssel der Periode. Wer hier fehlt, hat keinen — dann
- * gilt die Vorbelegung, und zwar heute wie in fünf Jahren.
+ * Die ausdrücklich festgelegten Schlüssel der Periode. Eine fehlende Zeile
+ * heißt bei neuen Verteilungen „noch nicht ausgewählt“; migrierte
+ * Bestandsperioden haben ihre frühere MEA-Auswahl als eigene Zeile erhalten.
  */
 export function gespeicherteSchluessel(
   datenbank: DatabaseSync,
@@ -231,6 +262,61 @@ export function gespeicherteEurobetraege(
   return nachKostenart
 }
 
+/** Die Mengen der Periode als ganzzahlige Gewichte in ihrer gemeinsamen Genauigkeit. */
+export type GespeicherteVerbrauchsverteilung = {
+  readonly masseinheit: string
+  readonly dezimalstellen: number
+  /** Eine fehlende Tabellenzeile bedeutet eine nicht erfasste Menge. */
+  readonly mengen: ReadonlyMap<number, number | null>
+}
+
+export function gespeicherteVerbrauchsverteilungen(
+  datenbank: DatabaseSync,
+  jahr: number,
+): ReadonlyMap<number, GespeicherteVerbrauchsverteilung> {
+  const nachKostenart = new Map<number, {
+    masseinheit: string
+    dezimalstellen: number
+    mengen: Map<number, number | null>
+  }>()
+
+  for (const zeile of datenbank
+    .prepare(
+      'SELECT kostenart_id, masseinheit, dezimalstellen FROM verbrauchsverteilung WHERE jahr = ?',
+    )
+    .all(jahr)) {
+    nachKostenart.set(Number(zeile['kostenart_id']), {
+      masseinheit: String(zeile['masseinheit']),
+      dezimalstellen: Number(zeile['dezimalstellen']),
+      mengen: new Map(),
+    })
+  }
+
+  for (const zeile of datenbank
+    .prepare('SELECT kostenart_id, einheit_id, menge FROM verbrauchsmenge WHERE jahr = ?')
+    .all(jahr)) {
+    const verteilung = nachKostenart.get(Number(zeile['kostenart_id']))
+    if (verteilung === undefined) continue
+    const menge = zeile['menge']
+    verteilung.mengen.set(
+      Number(zeile['einheit_id']),
+      menge === null ? null : Number(menge),
+    )
+  }
+
+  return nachKostenart
+}
+
+/** Formatiert eine skalierte Ganzzahl exakt mit der gemeinsamen Genauigkeit. */
+export function alsVerbrauchsmenge(menge: number, dezimalstellen: number): string {
+  const zahl = BigInt(menge)
+  if (dezimalstellen === 0) return String(zahl)
+  const skala = 10n ** BigInt(dezimalstellen)
+  const ganz = zahl / skala
+  const nachkomma = String(zahl % skala).padStart(dezimalstellen, '0')
+  return `${ganz},${nachkomma}`
+}
+
 function pruefeKeineDoppeltenEinheiten(
   eintraege: readonly (Einheitsgewicht | FesterEurobetrag)[],
   was: string,
@@ -242,4 +328,72 @@ function pruefeKeineDoppeltenEinheiten(
     }
     einheiten.add(eintrag.einheitId)
   }
+}
+
+/** Prüft alle Verbräuche und liefert dieselben Mengen als exakt skalierte Integer. */
+function pruefeVerbrauchsverteilung(eingabe: Verbrauchsverteilung): readonly (number | null)[] {
+  if (typeof eingabe !== 'object' || eingabe === null) {
+    throw new Eingabefehler('Verbrauch: erwartet wird eine Einheit, Genauigkeit und Menge je Einheit.')
+  }
+  pruefeForm('Verbrauch', [
+    ['masseinheit', eingabe.masseinheit, 'name'],
+    ['dezimalstellen', eingabe.dezimalstellen, 'ganzzahlAbNull'],
+  ])
+  if (eingabe.masseinheit.trim().length > 40) {
+    throw new Eingabefehler('Verbrauch: die Maßeinheit darf höchstens 40 Zeichen lang sein.')
+  }
+  if (eingabe.dezimalstellen > maximaleDezimalstellen) {
+    throw new Eingabefehler(
+      `Verbrauch: höchstens ${maximaleDezimalstellen} Nachkommastellen sind zulässig.`,
+    )
+  }
+  if (!Array.isArray(eingabe.mengen)) {
+    throw new Eingabefehler('Verbrauch: erwartet wird eine Liste der Mengen je Einheit.')
+  }
+
+  const einheiten = new Set<number>()
+  const mengen = eingabe.mengen.map((eintrag) => {
+    if (typeof eintrag !== 'object' || eintrag === null) {
+      throw new Eingabefehler('Verbrauch: jeder Eintrag braucht eine Einheit und eine Menge.')
+    }
+    pruefeForm('Verbrauch', [['einheitId', eintrag?.einheitId, 'ganzzahlAbNull']])
+    const mitMasseinheit = eintrag as Verbrauchsverteilung['mengen'][number] & {
+      readonly masseinheit?: unknown
+    }
+    if (
+      mitMasseinheit.masseinheit !== undefined &&
+      mitMasseinheit.masseinheit !== eingabe.masseinheit
+    ) {
+      throw new Eingabefehler('Verbrauch: alle Einheiten einer Verteilung müssen dieselbe Maßeinheit haben.')
+    }
+    if (einheiten.has(eintrag.einheitId)) {
+      throw new Eingabefehler('Verbrauch: eine Einheit darf nur einmal vorkommen.')
+    }
+    einheiten.add(eintrag.einheitId)
+
+    if (eintrag.menge === null) return null
+    if (typeof eintrag.menge !== 'string') {
+      throw new Eingabefehler('Verbrauch: Mengen müssen als lesbare, nicht negative Dezimalzahlen eingegeben werden.')
+    }
+    const gelesen = leseDezimalmenge(eintrag.menge, eingabe.dezimalstellen)
+    if (gelesen.fehler === 'zu-genau') {
+      throw new Eingabefehler(
+        `Verbrauch: jede Menge muss nicht negativ sein und höchstens ${eingabe.dezimalstellen} Nachkommastellen haben.`,
+      )
+    }
+    if (gelesen.fehler === 'zu-gross') {
+      throw new Eingabefehler('Verbrauch: die Menge ist zu groß, um sie zuverlässig zu verteilen.')
+    }
+    if (gelesen.fehler !== null) {
+      throw new Eingabefehler(
+        'Verbrauch: Mengen müssen als lesbare, nicht negative Dezimalzahlen eingegeben werden.',
+      )
+    }
+    return gelesen.menge
+  })
+
+  if (!istSichereDezimalsumme(mengen)) {
+    throw new Eingabefehler('Verbrauch: die Summe der Mengen ist zu groß, um sie zuverlässig zu verteilen.')
+  }
+  return mengen
 }

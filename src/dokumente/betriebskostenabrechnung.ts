@@ -3,6 +3,7 @@ import {
   alsEuro,
   alsTag,
   alsZeitanteil,
+  alsVerbrauchsmasstab,
   schluesselwort,
 } from '../darstellung/format.ts'
 import { Eingabefehler } from '../eingaben/pruefung.ts'
@@ -116,7 +117,7 @@ function umlagefaehigeKosten(abrechnung: Betriebskostenabrechnung): string {
     abrechnung.periodentage,
   )
 
-  return tabelle({
+  const kosten = tabelle({
     titel: `Umlagefähige Betriebskosten ${abrechnung.jahr}`,
     spalten: [
       { kopf: 'Position' },
@@ -127,7 +128,15 @@ function umlagefaehigeKosten(abrechnung: Betriebskostenabrechnung): string {
     zeilen: abrechnung.positionen.map((position) => [
       { wert: position.bezeichnung },
       { wert: alsEuro(position.einheitsbetragCent) },
-      { wert: schluesselwort[position.schluessel], nebenbei: massstab },
+      {
+        wert: schluesselwort[position.schluessel],
+        nebenbei: [
+          position.verbrauch === undefined ? undefined : alsVerbrauchsmasstab(position.verbrauch),
+          massstab,
+        ]
+          .filter((text): text is string => text !== undefined)
+          .join(' · '),
+      },
       { wert: alsEuro(position.betragCent) },
     ]),
     fuss:
@@ -141,6 +150,10 @@ function umlagefaehigeKosten(abrechnung: Betriebskostenabrechnung): string {
           ],
     leer: 'Keine umlagefähige Kostenart in dieser Wirtschaftsperiode.',
   })
+
+  return abrechnung.positionen.some((position) => position.verbrauch !== undefined)
+    ? `${kosten}<p class="nebenbei">Direktverbrauchsmengen sind von der Gemeinschaft erfasste Mengen, keine Zählerstände oder vollständige externe Heizkostenberechnung.</p>`
+    : kosten
 }
 
 /**

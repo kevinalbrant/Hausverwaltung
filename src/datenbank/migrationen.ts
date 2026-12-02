@@ -747,4 +747,93 @@ export const migrationen: readonly Migration[] = [
         WHERE umlageschluessel.kostenart_id IS NULL;
     `,
   },
+  {
+    version: 23,
+    name: 'allgemeine-verbrauchsverteilung',
+    sql: `
+      -- Verbrauch ist ein eigener Schlüssel. Die Tabelle wird neu angelegt,
+      -- damit die bisherige Auswahl ihre alte Bedeutung behält.
+      CREATE TABLE umlageschluessel_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
+        typ TEXT NOT NULL CHECK (
+          typ IN (
+            'miteigentumsanteil', 'wohnflaeche', 'einheitenzahl', 'personenzahl',
+            'festeAnteile', 'festeEurobetraege', 'verbrauch'
+          )
+        ),
+        PRIMARY KEY (jahr, kostenart_id)
+      );
+      INSERT INTO umlageschluessel_neu (jahr, kostenart_id, typ)
+        SELECT jahr, kostenart_id, typ FROM umlageschluessel;
+
+      CREATE TABLE fester_anteil_neu (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        gewicht INTEGER NOT NULL CHECK (gewicht >= 0),
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel_neu (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+      INSERT INTO fester_anteil_neu (jahr, kostenart_id, einheit_id, gewicht)
+        SELECT jahr, kostenart_id, einheit_id, gewicht FROM fester_anteil;
+
+      CREATE TABLE fester_eurobetrag_neu (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        betrag_cent INTEGER,
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel_neu (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+      INSERT INTO fester_eurobetrag_neu (jahr, kostenart_id, einheit_id, betrag_cent)
+        SELECT jahr, kostenart_id, einheit_id, betrag_cent FROM fester_eurobetrag;
+
+      DROP TABLE fester_anteil;
+      DROP TABLE fester_eurobetrag;
+      DROP TABLE umlageschluessel;
+      ALTER TABLE umlageschluessel_neu RENAME TO umlageschluessel;
+      ALTER TABLE fester_anteil_neu RENAME TO fester_anteil;
+      ALTER TABLE fester_eurobetrag_neu RENAME TO fester_eurobetrag;
+
+      CREATE TABLE verbrauchsverteilung (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        masseinheit TEXT NOT NULL CHECK (length(trim(masseinheit)) > 0),
+        dezimalstellen INTEGER NOT NULL CHECK (dezimalstellen BETWEEN 0 AND 6),
+        PRIMARY KEY (jahr, kostenart_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES umlageschluessel (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+      CREATE TABLE verbrauchsmenge (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        menge INTEGER CHECK (menge IS NULL OR (typeof(menge) = 'integer' AND menge >= 0)),
+        PRIMARY KEY (jahr, kostenart_id, einheit_id),
+        FOREIGN KEY (jahr, kostenart_id) REFERENCES verbrauchsverteilung (jahr, kostenart_id)
+          ON DELETE CASCADE
+      );
+    `,
+  },
+  {
+    version: 24,
+    name: 'personenzahlen-mit-gueltigkeitsbeginn',
+    sql: `
+      -- Die Jahreswerte bleiben für alte Zeiträume und Fassungen erhalten.
+      -- Neue Angaben bilden eine Folge je Einheit: ein Eintrag gilt ab seinem
+      -- Tag einschließlich bis zum nächsten Eintrag, auch über Jahresgrenzen.
+      CREATE TABLE personenzahl_aenderung (
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        gueltig_ab TEXT NOT NULL,
+        anzahl INTEGER NOT NULL CHECK (anzahl >= 0),
+        PRIMARY KEY (einheit_id, gueltig_ab)
+      );
+
+      CREATE INDEX personenzahl_aenderung_gueltig_ab
+        ON personenzahl_aenderung (gueltig_ab);
+    `,
+  },
 ]

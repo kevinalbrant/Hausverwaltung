@@ -683,11 +683,13 @@ textarea {
   line-height: 1.5;
 }
 
-label.kurz input {
+label.kurz input,
+label.kurz select {
   max-width: 8rem;
 }
 
-label.mittel input {
+label.mittel input,
+label.mittel select {
   max-width: 15rem;
 }
 

@@ -46,6 +46,40 @@ test('bereits angewendete Migrationen laufen kein zweites Mal', () => {
   assert.doesNotThrow(() => oeffneDatenbank(datei, erweitert).close())
 })
 
+test('die Personentage-Migration erhält alte Jahreswerte und ergänzt eine eigene Stichtagstabelle', () => {
+  const datei = frischeDatenbankdatei()
+  const alterStand = oeffneDatenbank(
+    datei,
+    migrationen.filter((migration) => migration.version <= 23),
+  )
+  alterStand.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO einheit (id, bezeichnung, miteigentumsanteil, wohnflaeche_quadratdezimeter)
+      VALUES (1, 'Wohnung 1', 1000, 6840);
+    INSERT INTO eigentumszuordnung (einheit_id, ab_datum, eigentuemer_id)
+      VALUES (1, '0001-01-01', 1);
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2026);
+    INSERT INTO personenzahl (jahr, einheit_id, anzahl) VALUES (2026, 1, 2);
+  `)
+  alterStand.close()
+
+  const aktualisiert = oeffneDatenbank(datei)
+  try {
+    assert.deepEqual(
+      aktualisiert
+        .prepare('SELECT jahr, einheit_id, anzahl FROM personenzahl')
+        .all()
+        .map((zeile) => [Number(zeile['jahr']), Number(zeile['einheit_id']), Number(zeile['anzahl'])]),
+      [[2026, 1, 2]],
+    )
+    assert.deepEqual(aktualisiert.prepare('SELECT * FROM personenzahl_aenderung').all(), [])
+    assert.deepEqual(aktualisiert.prepare('PRAGMA foreign_key_check').all(), [])
+  } finally {
+    aktualisiert.close()
+  }
+})
+
 test('die Migration übernimmt das Jahresdatum aus dem alten Zahlungstag und lässt ihn stehen', () => {
   const datei = frischeDatenbankdatei()
   const alteVersion = oeffneDatenbank(datei, migrationen.slice(0, 20))
@@ -120,6 +154,52 @@ test('feste Eurobeträge bekommen einen eigenen Schlüssel und alte relative Gew
         ?.toString()
         .includes('festeEurobetraege'),
     )
+  } finally {
+    datenbank.close()
+  }
+})
+
+test('die Verbrauchsmigration erweitert die Schlüsselauswahl und erhält alte Beträge', () => {
+  const datei = frischeDatenbankdatei()
+  const stand22 = oeffneDatenbank(datei, migrationen.slice(0, 22))
+  stand22.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO einheit (id, bezeichnung, miteigentumsanteil, wohnflaeche_quadratdezimeter)
+      VALUES (1, 'Wohnung 1', 500, 5000), (2, 'Wohnung 2', 500, 5000);
+    INSERT INTO kostenart (id, bezeichnung, umlagefaehig)
+      VALUES (1, 'Alte Anteile', 1), (2, 'Alte Beträge', 1);
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2026);
+    INSERT INTO umlageschluessel (jahr, kostenart_id, typ)
+      VALUES (2026, 1, 'festeAnteile'), (2026, 2, 'festeEurobetraege');
+    INSERT INTO fester_anteil (jahr, kostenart_id, einheit_id, gewicht)
+      VALUES (2026, 1, 1, 73), (2026, 1, 2, 27);
+    INSERT INTO fester_eurobetrag (jahr, kostenart_id, einheit_id, betrag_cent)
+      VALUES (2026, 2, 1, -12500), (2026, 2, 2, -37500);
+  `)
+  stand22.close()
+
+  const datenbank = oeffneDatenbank(datei)
+  try {
+    assert.deepEqual(
+      datenbank
+        .prepare('SELECT kostenart_id, typ FROM umlageschluessel WHERE jahr = 2026 ORDER BY kostenart_id')
+        .all()
+        .map((zeile) => [Number(zeile['kostenart_id']), String(zeile['typ'])]),
+      [[1, 'festeAnteile'], [2, 'festeEurobetraege']],
+    )
+    assert.deepEqual(
+      datenbank
+        .prepare('SELECT kostenart_id, einheit_id, wert FROM (SELECT kostenart_id, einheit_id, gewicht AS wert FROM fester_anteil UNION ALL SELECT kostenart_id, einheit_id, betrag_cent AS wert FROM fester_eurobetrag) ORDER BY kostenart_id, einheit_id')
+        .all()
+        .map((zeile) => [Number(zeile['kostenart_id']), Number(zeile['einheit_id']), Number(zeile['wert'])]),
+      [[1, 1, 73], [1, 2, 27], [2, 1, -12500], [2, 2, -37500]],
+    )
+    assert.ok(
+      String(datenbank.prepare("SELECT sql FROM sqlite_schema WHERE name = 'umlageschluessel'").get()?.['sql'])
+        .includes("'verbrauch'"),
+    )
+    assert.deepEqual(datenbank.prepare('PRAGMA foreign_key_check').all(), [])
   } finally {
     datenbank.close()
   }

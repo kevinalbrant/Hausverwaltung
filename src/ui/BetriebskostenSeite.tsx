@@ -11,6 +11,7 @@ import {
   alsEuro,
   alsTag,
   alsZeitanteil,
+  alsVerbrauchsmasstab,
   betragsklasse,
   schluesselwort,
 } from './anzeige.ts'
@@ -248,6 +249,9 @@ function Abrechnungskarte(eigenschaften: {
               <td className="zahl">{alsEuro(position.einheitsbetragCent)}</td>
               <td>
                 {schluesselwort[position.schluessel]}
+                {position.verbrauch !== undefined && (
+                  <span className="nebenbei">{alsVerbrauchsmasstab(position.verbrauch)}</span>
+                )}
                 <span className="nebenbei">{massstab}</span>
               </td>
               <td className="zahl">{alsEuro(position.betragCent)}</td>

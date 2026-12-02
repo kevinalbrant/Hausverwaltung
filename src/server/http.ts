@@ -19,6 +19,7 @@ import {
   type JahreskontostandSpeicherung,
   type KostenartEingabe,
   type Personenzahl,
+  type PersonenzahlAenderung,
   type UmbuchungEingabe,
   type UmlageschluesselEingabe,
   type VorschussEingabe,
@@ -358,6 +359,19 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       const jahr = jahrangabe(adresse)
       anwendung.personenzahlenFestlegen(jahr, (await liesJson(anfrage)) as readonly Personenzahl[])
       sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
+    },
+  },
+
+  'personenzahlen POST': {
+    bedingung: 'ohneKennung',
+    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
+      const jahr = zahl(adresse, 'jahr')
+      const vorher = anwendung.verteilung(jahr)
+      if (vorher.jahr === null) {
+        throw new Eingabefehler('Noch keine Wirtschaftsperiode angelegt — Personenzahlen können noch nicht erfasst werden.')
+      }
+      anwendung.personenzahlAenderungFestlegen((await liesJson(anfrage)) as PersonenzahlAenderung)
+      sendeJson(antwort, 200, verteilungsstand(anwendung, vorher.jahr))
     },
   },
 

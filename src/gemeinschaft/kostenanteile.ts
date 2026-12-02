@@ -80,6 +80,9 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
                 kostenart: anteil.kostenart,
                 schluessel: schluessel.get(anteil.kostenart.id) ?? schluesselVorbelegung,
                 betragCent: anteil.betragCent,
+                ...(anteil.verbrauch === undefined || anteil.verbrauch === null
+                  ? {}
+                  : { verbrauch: anteil.verbrauch }),
               },
             ],
       ),

@@ -36,7 +36,8 @@ import {
  * Sie wächst mit den Aufgaben der Vermietung: die Einheiten und die
  * Wirtschaftsperioden, die deren Mietverhältnisse einordnen, und die
  * Kostenanteile je Einheit einer abgeschlossenen Periode, aus denen die
- * Betriebskostenabrechnung entsteht.
+ * Betriebskostenabrechnung entsteht. Bei Verbrauchspositionen reist die in der
+ * Fassung eingefrorene Einheitsmenge samt Gesamtmenge und Maßeinheit mit.
  */
 
 /**
@@ -52,6 +53,7 @@ export type {
   Einheitskostenanteile,
   Kostenanteile,
   Schluesseltyp,
+  Verbrauchsangabe,
 } from './begriffe.ts'
 
 /**

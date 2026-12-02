@@ -59,6 +59,75 @@ export function bestimmeVollstaendigkeit(
       continue
     }
 
+    if (eintrag.schluessel === 'verbrauch') {
+      // Bei null Euro muss es keine künstlichen Verbrauchsmengen geben. Bei
+      // echten Kosten dagegen sind fehlende Angaben kein stilles null.
+      if (eintrag.betragCent === 0) continue
+      if (eintrag.verbrauch === null || eintrag.verbrauch === undefined) {
+        gruende.push({ code: 'verbrauchsverteilung-fehlt', bezeichnung: eintrag.bezeichnung })
+        continue
+      }
+
+      const fehlendeEinheiten = eintrag.anteile
+        .filter(
+          (anteil) =>
+            anteil.verbrauch === null ||
+            anteil.verbrauch === undefined ||
+            anteil.verbrauch.menge === null,
+        )
+        .map((anteil) => bezeichnungJeEinheit.get(anteil.einheitId) ?? String(anteil.einheitId))
+      if (fehlendeEinheiten.length > 0) {
+        gruende.push({
+          code: 'verbrauchsmengen-fehlen',
+          bezeichnung: eintrag.bezeichnung,
+          fehlendeEinheiten,
+        })
+        continue
+      }
+
+      const gesamtmengeSkaliert = eintrag.anteile.reduce(
+        (summe, anteil) => summe + BigInt((anteil.verbrauch?.menge ?? '0').replace(',', '')),
+        0n,
+      )
+      if (gesamtmengeSkaliert === 0n) {
+        gruende.push({
+          code: 'keine-verbrauchsgrundlage',
+          bezeichnung: eintrag.bezeichnung,
+          betragCent: eintrag.betragCent,
+          zugeordnetCent: eintrag.zugeordnetCent,
+          offenCent: eintrag.offenCent,
+        })
+      }
+      continue
+    }
+
+    if (eintrag.schluessel === 'personenzahl') {
+      if (eintrag.betragCent === 0) continue
+      const fehlende = (eintrag.personenzeiten ?? []).filter(
+        (personenzahl) => personenzahl.personentage === null,
+      )
+      if (fehlende.length > 0) {
+        gruende.push({
+          code: 'personenzeiten-fehlen',
+          bezeichnung: eintrag.bezeichnung,
+          fehlendeEinheiten: fehlende.map(
+            (personenzahl) =>
+              bezeichnungJeEinheit.get(personenzahl.einheitId) ?? String(personenzahl.einheitId),
+          ),
+          fehlendeTage: fehlende.reduce((tage, personenzahl) => tage + personenzahl.fehlendeTage, 0),
+        })
+      } else if (!eintrag.verteilbar && eintrag.betragCent !== 0) {
+        gruende.push({
+          code: 'keine-verteilungsgrundlage',
+          bezeichnung: eintrag.bezeichnung,
+          betragCent: eintrag.betragCent,
+          zugeordnetCent: eintrag.zugeordnetCent,
+          offenCent: eintrag.offenCent,
+        })
+      }
+      continue
+    }
+
     if (!eintrag.verteilbar && eintrag.betragCent !== 0) {
       gruende.push({
         code: 'keine-verteilungsgrundlage',
@@ -96,5 +165,13 @@ function grundmeldung(grund: Vollstaendigkeitsgrund): string {
     }
     case 'keine-verteilungsgrundlage':
       return `${grund.bezeichnung}: Kein positiver Verteilungsmaßstab — ${alsEuro(Math.abs(grund.offenCent ?? 0))} bleiben offen.`
+    case 'verbrauchsverteilung-fehlt':
+      return `${grund.bezeichnung}: Maßeinheit und Verbrauchsmengen müssen erfasst werden.`
+    case 'verbrauchsmengen-fehlen':
+      return `${grund.bezeichnung}: Verbrauch fehlt für ${grund.fehlendeEinheiten?.join(', ') ?? 'mindestens eine Einheit'}.`
+    case 'keine-verbrauchsgrundlage':
+      return `${grund.bezeichnung}: Gesamtverbrauch ist null — ${alsEuro(Math.abs(grund.offenCent ?? 0))} bleiben offen.`
+    case 'personenzeiten-fehlen':
+      return `${grund.bezeichnung}: Personenzahl fehlt für ${grund.fehlendeEinheiten?.join(', ') ?? 'mindestens eine Einheit'} während ${grund.fehlendeTage ?? 0} Tagen der Wirtschaftsperiode.`
   }
 }

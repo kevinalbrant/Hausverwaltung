@@ -14,6 +14,7 @@ import {
 import { einheitenDerPeriode } from './einheiten.ts'
 import { geltendeFassung, pruefeOffen } from './fassungen.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
+import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
 import { postenJeKostenart } from './verteilungsposten.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { liste as periodenliste, pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
@@ -113,11 +114,13 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
   pruefeAngelegt(datenbank, gezeigt)
 
   const geplant = geplanteBetraege(datenbank, gezeigt)
+  const personenzeiten = personenzahlenFuerPeriode(datenbank, gezeigt, einheiten)
   const posten = postenJeKostenart(
     datenbank,
     gezeigt,
     einheiten,
     (kostenart) => geplant.get(kostenart.id) ?? 0,
+    personenzeiten,
   )
   const jeEinheit = vorschuesseJeEinheit(einheiten, posten)
 

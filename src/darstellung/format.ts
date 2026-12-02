@@ -19,6 +19,7 @@ export const schluesselwort: Record<Schluesseltyp, string> = {
   wohnflaeche: 'Wohnfläche',
   einheitenzahl: 'Einheitenzahl',
   personenzahl: 'Personenzahl',
+  verbrauch: 'Direktverbrauch',
   festeEurobetraege: 'Feste Eurobeträge',
   festeAnteile: 'Feste Anteile (proportional)',
 }
@@ -26,6 +27,19 @@ export const schluesselwort: Record<Schluesseltyp, string> = {
 /** Die neue Verteilung hat keinen stillen Schlüssel; der Entwurf bleibt lesbar. */
 export function alsSchluesselwort(schluessel: Schluesseltyp | null): string {
   return schluessel === null ? 'Noch auswählen' : schluesselwort[schluessel]
+}
+
+/** Die Beschriftung eines Umlageschlüssels, wie ihn die gelesene Fassung tatsächlich verwendete. */
+export function alsSchluesselwortFuerFassung(
+  schluessel: Schluesseltyp | null,
+  enthaeltPersonenzeiten: boolean,
+): string {
+  if (schluessel === 'personenzahl') {
+    return enthaeltPersonenzeiten
+      ? 'Personentage (Personenzahl)'
+      : 'Personenzahl (Jahreswert)'
+  }
+  return alsSchluesselwort(schluessel)
 }
 
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
@@ -45,11 +59,35 @@ export function alsQuadratmeter(quadratdezimeter: number): string {
  *
  * Die nackte Zahl genügte nicht: die Wohnfläche steht als Quadratdezimeter im
  * System, und „5000" neben einer Wohnung läse sich als Fläche, die es nicht
- * gibt. Die übrigen Schlüssel zählen, was sie zählen — Anteile, Einheiten,
- * Personen —, und tragen deshalb keine Maßangabe.
+ * gibt. Personentage bekommen nur dort ihre Einheit, wo die Fassung ihre
+ * Zeiträume mitgeschrieben hat; alte Fassungen behalten die Bedeutung ihres
+ * damaligen Jahresgewichts.
  */
-export function alsGewicht(schluessel: Schluesseltyp, gewicht: number): string {
-  return schluessel === 'wohnflaeche' ? alsQuadratmeter(gewicht) : String(gewicht)
+export function alsGewicht(
+  schluessel: Schluesseltyp,
+  gewicht: number,
+  istPersonentag = false,
+): string {
+  if (schluessel === 'wohnflaeche') return alsQuadratmeter(gewicht)
+  if (schluessel === 'personenzahl' && istPersonentag) return `${gewicht} Personentage`
+  return String(gewicht)
+}
+
+/** Die tatsächlich erfasste Verbrauchsmenge — ohne sie als Zählerstand auszugeben. */
+export function alsVerbrauchsmenge(menge: string | null, masseinheit: string): string {
+  return `${menge ?? 'nicht erfasst'} ${masseinheit}`
+}
+
+/** Einheit und Herkunft einer Verteilung nach direkt erfassten Mengen. */
+export function alsVerbrauchsmasstab(verbrauch: {
+  readonly menge?: string | null
+  readonly gesamtmenge: string | null
+  readonly masseinheit: string
+}): string {
+  const gesamt = verbrauch.gesamtmenge ?? 'nicht vollständig erfasst'
+  return verbrauch.menge === undefined
+    ? `Gesamtverbrauch: ${gesamt} ${verbrauch.masseinheit}`
+    : `Direktverbrauch der Einheit: ${alsVerbrauchsmenge(verbrauch.menge, verbrauch.masseinheit)}; Gesamtverbrauch: ${gesamt} ${verbrauch.masseinheit}`
 }
 
 /** Ein Betrag in Cent als Euro-Angabe. */
@@ -145,6 +183,17 @@ export function alsRueckstand(betragCent: number): string {
  */
 export const unverteiltWeilOhneGewicht =
   'Kein Gewicht erfasst — dieser Betrag bleibt unverteilt.'
+
+/** Die offene Verteilung in den Worten des gewählten Schlüssels. */
+export function unverteiltNachSchluessel(schluessel: Schluesseltyp | null): string {
+  if (schluessel === 'verbrauch') {
+    return 'Verbrauchsmengen fehlen oder die Gesamtmenge ist null — dieser Betrag bleibt unverteilt.'
+  }
+  if (schluessel === 'personenzahl') {
+    return 'Personentage fehlen oder ihre Summe ist null — dieser Betrag bleibt unverteilt.'
+  }
+  return unverteiltWeilOhneGewicht
+}
 
 /** Was eine Fußzeile zusammenzählt. */
 export function summe(betraege: readonly number[]): number {

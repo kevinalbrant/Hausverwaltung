@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 
 import type {
-  Personenzahl,
+  PersonenzahlAenderung,
+  PersonenzahlGewicht,
   Schluesseltyp,
   Verteilungsposten,
   Verteilungsuebersicht,
@@ -15,10 +16,12 @@ import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import {
   alsEuro,
   alsSchluesselwort,
+  alsVerbrauchsmenge,
   alsTag,
   postenschluessel,
   schluesselwort,
   summe,
+  unverteiltNachSchluessel,
 } from './anzeige.ts'
 import {
   jahrAbfrage,
@@ -28,8 +31,10 @@ import {
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EurobetraegeFormular } from './EurobetraegeFormular.tsx'
+import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
+import { Verbrauchsformular } from './Verbrauchsformular.tsx'
 import { PeriodeFormular } from './PeriodeFormular.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -39,6 +44,7 @@ type Bearbeitung =
   | { readonly art: 'personenzahlen' }
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
   | { readonly art: 'festeEurobetraege'; readonly posten: Verteilungsposten }
+  | { readonly art: 'verbrauch'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
   const {
@@ -131,22 +137,46 @@ export function VerteilungSeite() {
     if (gelungen) schliessen()
   }
 
-  async function personenzahlenSpeichern(anzahlen: ReadonlyMap<number, number>): Promise<void> {
-    const gelungen = await festlegen(anzahlen)
+  async function verbrauchSpeichern(
+    posten: Verteilungsposten,
+    masseinheit: string,
+    dezimalstellen: number,
+    mengen: ReadonlyMap<number, string | null>,
+  ): Promise<void> {
+    if (posten.kostenart === null) return
+    const kostenartId = posten.kostenart.id
+    const gelungen = await aendere(() =>
+      sendeAnfrage(`/api/verteilung/${kostenartId}${jahrAbfrage(uebersicht)}`, 'PUT', {
+        typ: 'verbrauch',
+        verbrauch: {
+          masseinheit,
+          dezimalstellen,
+          mengen: [...mengen].map(([einheitId, menge]) => ({ einheitId, menge })),
+        },
+      }),
+    )
     if (gelungen) schliessen()
   }
 
-  /**
-   * Das Festlegen selbst — ein gewöhnlicher Befehl der Gemeinschaft. Die
-   * Übernahme eines Vorschlags benutzt genau ihn und wird deshalb in einer
-   * abgeschlossenen Periode genauso abgewiesen wie jede andere Änderung.
-   */
-  function festlegen(anzahlen: ReadonlyMap<number, number>): Promise<boolean> {
-    const koerper: readonly Personenzahl[] = [...anzahlen].map(([einheitId, anzahl]) => ({
-      einheitId,
-      anzahl,
-    }))
-    return aendere(() => sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'PUT', koerper))
+  async function personenzahlAenderungSpeichern(
+    aenderung: PersonenzahlAenderung,
+    formularSchliessen: boolean,
+  ): Promise<void> {
+    const gelungen = await aendere(() =>
+      sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'POST', aenderung),
+    )
+    if (gelungen && formularSchliessen) schliessen()
+  }
+
+  function personenzahlVorschlagUebernehmen(einheitId: number, anzahl: number): void {
+    if (uebersicht?.jahr === null || uebersicht?.jahr === undefined) return
+    // Ein Mietvorschlag ist nur nach ausdrücklichem Klick eine Angabe der
+    // Gemeinschaft. Der Jahresbeginn ist sichtbar festgelegt; vorhandene
+    // manuelle Stichtagswerte werden sonst nie verändert.
+    void personenzahlAenderungSpeichern(
+      { einheitId, gueltigAb: `${uebersicht.jahr}-01-01`, anzahl },
+      false,
+    )
   }
 
   const kopf = (
@@ -166,10 +196,6 @@ export function VerteilungSeite() {
       </>
     )
   }
-
-  const personenzahlen = new Map(
-    uebersicht.personenzahlen.map((eintrag) => [eintrag.einheitId, eintrag.anzahl]),
-  )
 
   return (
     <>
@@ -217,36 +243,37 @@ export function VerteilungSeite() {
             waehlen={schluesselWaehlen}
             anteileAendern={(posten) => bearbeite({ art: 'festeAnteile', posten })}
             eurobetraegeAendern={(posten) => bearbeite({ art: 'festeEurobetraege', posten })}
+            verbrauchAendern={(posten) => bearbeite({ art: 'verbrauch', posten })}
           />
           <Anteile uebersicht={uebersicht} />
           <Personenzahlen
             uebersicht={uebersicht}
-            personenzahlen={personenzahlen}
             vorschlaege={vorschlaege}
             aendern={() => bearbeite({ art: 'personenzahlen' })}
-            uebernehmen={(einheitId, anzahl) =>
-              void festlegen(new Map(personenzahlen).set(einheitId, anzahl))
-            }
+            uebernehmen={personenzahlVorschlagUebernehmen}
           />
         </>
       )}
 
-      {bearbeitung !== null && (
+      {bearbeitung?.art === 'personenzahlen' && (
+        <section className="karte">
+          <h2>Personenzahl mit Stichtag erfassen</h2>
+          <PersonenzahlFormular
+            einheiten={uebersicht.einheiten}
+            jahr={uebersicht.jahr ?? new Date().getFullYear()}
+            speichern={(aenderung) => personenzahlAenderungSpeichern(aenderung, true)}
+            abbrechen={schliessen}
+            gesperrt={gesperrt}
+          />
+        </section>
+      )}
+
+      {bearbeitung !== null && bearbeitung.art !== 'personenzahlen' && (
         <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
           {bearbeitung.art === 'periode' && (
             <PeriodeFormular
               vorschlag={naechstesJahr(uebersicht)}
               speichern={periodeAnlegen}
-              abbrechen={schliessen}
-              gesperrt={gesperrt}
-            />
-          )}
-          {bearbeitung.art === 'personenzahlen' && (
-            <GewichteFormular
-              einheiten={uebersicht.einheiten}
-              werte={personenzahlen}
-              beschriftung="Personen"
-              speichern={personenzahlenSpeichern}
               abbrechen={schliessen}
               gesperrt={gesperrt}
             />
@@ -282,6 +309,24 @@ export function VerteilungSeite() {
               gesperrt={gesperrt}
             />
           )}
+          {bearbeitung.art === 'verbrauch' && (
+            <Verbrauchsformular
+              einheiten={uebersicht.einheiten}
+              masseinheit={bearbeitung.posten.verbrauch?.masseinheit ?? ''}
+              dezimalstellen={bearbeitung.posten.verbrauch?.dezimalstellen ?? 2}
+              werte={new Map(
+                bearbeitung.posten.anteile.map((anteil) => [
+                  anteil.einheitId,
+                  anteil.verbrauch?.menge ?? null,
+                ]),
+              )}
+              speichern={(masseinheit, dezimalstellen, mengen) =>
+                verbrauchSpeichern(bearbeitung.posten, masseinheit, dezimalstellen, mengen)
+              }
+              abbrechen={schliessen}
+              gesperrt={gesperrt}
+            />
+          )}
         </Dialog>
       )}
 
@@ -300,6 +345,7 @@ function Umlageschluessel(eigenschaften: {
   waehlen: (kostenartId: number, typ: Schluesseltyp) => void
   anteileAendern: (posten: Verteilungsposten) => void
   eurobetraegeAendern: (posten: Verteilungsposten) => void
+  verbrauchAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
 
@@ -372,11 +418,17 @@ function Umlageschluessel(eigenschaften: {
                     )}
                   </span>
                 )}
+                {posten.schluessel === 'verbrauch' && posten.verbrauch !== null && posten.verbrauch !== undefined && (
+                  <span className="nebenbei">
+                    Gesamtverbrauch: {posten.verbrauch.gesamtmenge ?? 'unvollständig'}{' '}
+                    {posten.verbrauch.masseinheit}
+                  </span>
+                )}
                 {!posten.verteilbar && posten.schluessel !== null && posten.schluessel !== 'festeEurobetraege' && (
                   <span className="nebenbei">
                     {posten.schluessel === 'personenzahl'
-                      ? 'Noch keine Personenzahl erfasst — der Betrag bleibt unverteilt.'
-                      : 'Noch kein Anteil größer als null — der Betrag bleibt unverteilt.'}
+                      ? 'Personentage fehlen oder ergeben keinen positiven Maßstab — der Betrag bleibt unverteilt.'
+                      : unverteiltNachSchluessel(posten.schluessel)}
                   </span>
                 )}
               </td>
@@ -400,6 +452,16 @@ function Umlageschluessel(eigenschaften: {
                     onClick={() => eigenschaften.eurobetraegeAendern(posten)}
                   >
                     Eurobeträge
+                  </button>
+                )}
+                {posten.schluessel === 'verbrauch' && (
+                  <button
+                    type="button"
+                    className="leise"
+                    disabled={uebersicht.abgeschlossen}
+                    onClick={() => eigenschaften.verbrauchAendern(posten)}
+                  >
+                    Verbrauchsmengen
                   </button>
                 )}
               </td>
@@ -455,11 +517,18 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
   // Betrag der einen an die Spalte der anderen.
   const jeEinheit = einheiten.map((einheit, stelle) => ({
     einheit,
-    zellen: posten.map((eintrag) => ({
-      schluessel: postenschluessel(eintrag),
-      betragCent: eintrag.anteile[stelle]?.betragCent ?? 0,
-      betragErfasst: eintrag.anteile[stelle]?.betragErfasst ?? false,
-    })),
+    zellen: posten.map((eintrag) => {
+      const anteil = eintrag.anteile[stelle]
+      return {
+        schluessel: postenschluessel(eintrag),
+        betragCent: anteil?.betragCent ?? 0,
+        betragErfasst: anteil?.betragErfasst ?? false,
+        verbrauch:
+          anteil?.verbrauch === null || anteil?.verbrauch === undefined
+            ? null
+            : alsVerbrauchsmenge(anteil.verbrauch.menge, anteil.verbrauch.masseinheit),
+      }
+    }),
   }))
 
   return (
@@ -485,6 +554,7 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
               {zellen.map((zelle) => (
                 <td key={zelle.schluessel} className="zahl">
                   {zelle.betragErfasst ? alsEuro(zelle.betragCent) : '—'}
+                  {zelle.verbrauch !== null && <span className="nebenbei">{zelle.verbrauch}</span>}
                 </td>
               ))}
               <td className="zahl">
@@ -519,21 +589,17 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
   )
 }
 
-/**
- * Die Personenzahlen der Periode. Sie stehen unter der Verteilung, weil sie nur
- * einen der fünf Schlüssel betreffen — aber sie stehen sichtbar da, denn ohne
- * sie verteilt dieser Schlüssel nichts.
- */
+/** Die zeitliche Angabe je Einheit und der daraus berechnete Maßstab der Periode. */
 function Personenzahlen(eigenschaften: {
   uebersicht: Verteilungsuebersicht
-  personenzahlen: ReadonlyMap<number, number>
   vorschlaege: readonly Personenzahlvorschlag[]
   aendern: () => void
   uebernehmen: (einheitId: number, anzahl: number) => void
 }) {
-  const { einheiten } = eigenschaften.uebersicht
-  if (einheiten.length === 0) return null
+  const { einheiten, jahr, personenzeiten } = eigenschaften.uebersicht
+  if (einheiten.length === 0 || jahr === null) return null
 
+  const personenzeitZu = new Map(personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag]))
   const vorschlagZu = new Map(
     eigenschaften.vorschlaege.map((vorschlag) => [vorschlag.einheitId, vorschlag]),
   )
@@ -541,46 +607,63 @@ function Personenzahlen(eigenschaften: {
   return (
     <div className="karte">
       <table>
+        <caption>Personenzahlen und Personentage {jahr}</caption>
         <thead>
           <tr>
             <th scope="col">Einheit</th>
-            <th scope="col" className="zahl">
-              Personen {eigenschaften.uebersicht.jahr}
-            </th>
+            <th scope="col">Zeiträume im Kalenderjahr</th>
+            <th scope="col" className="zahl">Personentage</th>
             <th scope="col">Aus den Mietverhältnissen</th>
-            <th scope="col">
-              <span className="nur-fuer-vorleser">Übernehmen</span>
-            </th>
+            <th scope="col"><span className="nur-fuer-vorleser">Aktion</span></th>
           </tr>
         </thead>
         <tbody>
           {einheiten.map((einheit) => {
-            const hinterlegt = eigenschaften.personenzahlen.get(einheit.id)
+            const personenzeit = personenzeitZu.get(einheit.id)
             const vorschlag = vorschlagZu.get(einheit.id)
-            const abweichend = vorschlag?.anzahl != null && vorschlag.anzahl !== hinterlegt
+            const durchgehendGleicheZahl =
+              personenzeit?.zeitraeume.length === 1 &&
+              personenzeit.zeitraeume[0]?.anzahl !== null
+            const bekannteJahreszahl = durchgehendGleicheZahl
+              ? (personenzeit.zeitraeume[0]?.anzahl ?? null)
+              : null
+            const abweichend = vorschlag?.anzahl != null && bekannteJahreszahl !== null && vorschlag.anzahl !== bekannteJahreszahl
+            const hatManuelleAngabe =
+              personenzeit?.zeitraeume.some((zeitraum) => zeitraum.herkunft !== 'fehlend') ?? false
+            const uebernahmeMoeglich =
+              vorschlag?.anzahl != null &&
+              personenzeit?.personentage === null &&
+              !hatManuelleAngabe
 
             return (
               <tr key={einheit.id}>
                 <td>{einheit.bezeichnung}</td>
-                <td className={abweichend ? 'zahl abweichung' : 'zahl'}>{hinterlegt ?? '—'}</td>
+                <td>
+                  <Personenzeitraeume gewicht={personenzeit} jahr={jahr} />
+                </td>
+                <td className={personenzeit?.personentage === null ? 'zahl abweichung' : 'zahl'}>
+                  {personenzeit?.personentage === null
+                    ? `Unvollständig — ${personenzeit.fehlendeTage} Tage ohne Angabe`
+                    : `${personenzeit?.personentage ?? 0}`}
+                </td>
                 <td>
                   <Vorschlagszelle vorschlag={vorschlag} />
                   {abweichend && (
                     <span className="nebenbei">
-                      Weicht von der hinterlegten Zahl ab. Was gilt, entscheiden Sie — die
-                      Software berichtigt es nicht von selbst.
+                      Weicht von der durchgehend geltenden Personenzahl ab. Ein Mietervorschlag ändert die
+                      manuelle Angabe nicht von selbst.
                     </span>
                   )}
                 </td>
                 <td>
-                  {vorschlag?.anzahl != null && abweichend && (
+                  {uebernahmeMoeglich && (
                     <button
                       type="button"
                       className="leise"
                       disabled={eigenschaften.uebersicht.abgeschlossen}
-                      onClick={() => eigenschaften.uebernehmen(einheit.id, vorschlag.anzahl ?? 0)}
+                      onClick={() => eigenschaften.uebernehmen(einheit.id, vorschlag?.anzahl ?? 0)}
                     >
-                      Übernehmen
+                      Ab 1. Januar übernehmen
                     </button>
                   )}
                 </td>
@@ -597,17 +680,47 @@ function Personenzahlen(eigenschaften: {
                 disabled={eigenschaften.uebersicht.abgeschlossen}
                 onClick={eigenschaften.aendern}
               >
-                Personenzahlen erfassen
+                Personenzahl mit Stichtag erfassen
               </button>
             </td>
-            <td colSpan={3} className="nebenbei">
-              Die Personenzahl der Gemeinschaft ist eine eigene Angabe und nicht die des
-              Mietverhältnisses. Übernommen wird sie durch Sie und nie von selbst.
+            <td colSpan={4} className="nebenbei">
+              Der Wert gilt ab dem Stichtag bis zur nächsten Änderung. Eine fehlende Ausgangsangabe
+              wird nicht aus einem späteren Wert ergänzt; <code>0</code> bleibt eine gültige Angabe.
+              Mieterdaten werden nur durch die sichtbare Übernahme ab 1. Januar gespeichert.
             </td>
           </tr>
         </tfoot>
       </table>
     </div>
+  )
+}
+
+function Personenzeitraeume(eigenschaften: {
+  gewicht: PersonenzahlGewicht | undefined
+  jahr: number
+}) {
+  if (eigenschaften.gewicht === undefined) return 'Keine Angaben'
+
+  return (
+    <ul>
+      {eigenschaften.gewicht.zeitraeume.map((zeitraum) => (
+        <li key={`${zeitraum.von}-${zeitraum.bis}`}>
+          {alsTag(zeitraum.von)} bis {alsTag(zeitraum.bis)}:{' '}
+          {zeitraum.anzahl === null
+            ? `keine Angabe für ${zeitraum.tage} Tage`
+            : `${zeitraum.anzahl} × ${zeitraum.tage} Tage = ${zeitraum.personentage} Personentage`}
+          <span className="nebenbei">
+            {zeitraum.herkunft === 'zeitpunkt' && zeitraum.gueltigAb !== null
+              ? `Gültig ab ${alsTag(zeitraum.gueltigAb)}`
+              : zeitraum.herkunft === 'jahreswert'
+                ? `Übernommener Jahreswert ${eigenschaften.jahr}`
+                : zeitraum.herkunft === 'fehlend'
+                  ? 'Kein Wert zurückgeschrieben'
+                  : undefined}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -646,9 +759,9 @@ function Vorschlagszelle(eigenschaften: { vorschlag: Personenzahlvorschlag | und
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
-  return bearbeitung.art === 'festeAnteile'
-    ? `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
-    : `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
+  if (bearbeitung.art === 'festeAnteile') return `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
+  if (bearbeitung.art === 'festeEurobetraege') return `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
+  return `Direktverbrauch: ${bearbeitung.posten.bezeichnung}`
 }
 
 /** Ein Vorschlag, der meistens stimmt: das Jahr nach der jüngsten Periode. */

@@ -7,9 +7,9 @@
  * Erläuterung der Begriffe: `CONTEXT.md`.
  */
 
-import type { Einheit, Schluesseltyp } from '../gemeinschaft/leseschnittstelle.ts'
+import type { Einheit, Schluesseltyp, Verbrauchsangabe } from '../gemeinschaft/leseschnittstelle.ts'
 
-export type { Einheit, Schluesseltyp } from '../gemeinschaft/leseschnittstelle.ts'
+export type { Einheit, Schluesseltyp, Verbrauchsangabe } from '../gemeinschaft/leseschnittstelle.ts'
 
 /**
  * Die Anschrift eines Mieters.
@@ -416,6 +416,8 @@ export type Abrechnungsposition = {
   readonly einheitsbetragCent: number
   /** Was davon auf den Nutzungszeitraum dieses Mietverhältnisses entfällt. */
   readonly betragCent: number
+  /** Die im Abschluss eingefrorene Einheitsmenge samt Gesamtverbrauch. */
+  readonly verbrauch?: Verbrauchsangabe
 }
 
 /**
