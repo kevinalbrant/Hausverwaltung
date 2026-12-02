@@ -71,7 +71,7 @@ Das Merkmal einer **Buchung**, ob sie in die Verteilung auf die Einheiten eingeh
 _Vermeiden_: umlagefähig (das ist das Merkmal der Kostenart), verteilungsrelevant, Umlagekennzeichen
 
 **Vorschuss**:
-Eine Geldbewegung zwischen einem Eigentümer und der Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Datum, Betrag und **Bankkonto** erfasst und zählt wie die **Umbuchung** auf den Kontostand — dasselbe Geld wird nicht zweimal eingetippt. Trägt weder Kostenart noch Umlagerelevanz: er ist kein Aufwand und kann deshalb nie in die Kostenverteilung geraten.
+Eine tatsächliche Geldbewegung zwischen einem Eigentümer und der Gemeinschaft, abgeleitet aus dem Wirtschaftsplan. Wird je Eigentümer mit Zuordnungsjahr, Betrag und **Bankkonto** erfasst; der bekannte tatsächliche Zahlungstag ist optional und darf in ein anderes Jahr fallen. Eine Änderung der Jahreszuordnung erfindet keinen Zahlungstag. Wo er bekannt ist, zählt er wie die **Umbuchung** zum Stand des Bankkontos — dasselbe Geld wird nicht zweimal eingetippt. Trägt weder Kostenart noch Umlagerelevanz: er ist kein Aufwand und kann deshalb nie in die Kostenverteilung geraten.
 
 Der Regelfall ist die laufende Zahlung an die Gemeinschaft. Die Gegenrichtung ist die **Erstattung** und wird als negativer Betrag erfasst; sie ist derselbe Vorgang mit umgekehrtem Vorzeichen und keine eigene Sache.
 _Vermeiden_: Hausgeld, Wohngeld, Beitrag, Miete
@@ -147,11 +147,11 @@ _Vermeiden_: Planbetrag, Ansatz, Budgetposition
 **Rückstand**:
 Was ein Eigentümer, gemessen am Wirtschaftsplan, noch nicht gezahlt hat: die Differenz zwischen seinem geplanten Vorschuss und dem, was von ihm tatsächlich eingegangen ist. Keine Buchung und keine Sollstellung (ADR-0001) — er wird gerechnet, sooft er gefragt wird, und jederzeit während der laufenden Periode. Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging; eine zeitanteilige Fälligkeit setzte einen Zahlungsplan voraus, den es hier nicht gibt. Angezeigt, nicht verfolgt: ein Mahnwesen ist ausdrücklich nicht Teil dieses Systems.
 
-Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt außen vor. Wer im März sein Guthaben des Vorjahres zurückbekommt und danach seinen vollen Vorschuss zahlt, hat nichts versäumt und darf hier nicht als säumig erscheinen. Die Abrechnungsspitze zählt beide Richtungen; nur diese Anzeige sieht weg, und sie sagt es dazu.
+Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt außen vor. Wer im März sein Guthaben des Vorjahres zurückbekommt und danach seinen vollen Vorschuss zahlt, hat nichts versäumt und darf hier nicht als säumig erscheinen. Der Zahlungssaldo zählt beide Richtungen; nur diese Anzeige sieht weg, und sie sagt es dazu.
 _Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:
-Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Die tatsächlichen Kontoauszugswerte werden unabhängig erfasst.
+Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein tatsächlicher Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Die tatsächlichen Kontoauszugswerte werden unabhängig erfasst. Der Vergleich der Kosten mit den tatsächlich erfassten Zahlungen heißt **Zahlungssaldo**; er ist keine beschlossene Abrechnungsspitze.
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:
@@ -169,7 +169,7 @@ Er wird mit der **Fassung** eingefroren und nicht bei jeder Rückfrage neu gesam
 _Vermeiden_: Beleg (das ist das Papier draußen), Herkunft, Drill-down, Protokoll
 
 **Einzelabrechnung**:
-Der Teil der Jahresabrechnung, der einer Einheit gehört: ihre Anteile an jeder Kostenart, die für sie geleisteten Vorschüsse und die daraus folgende Abrechnungsspitze. Je Einheit eine — und nicht je Eigentümer, auch wenn ihm mehrere gehören.
+Der Teil der Jahresabrechnung, der einer Einheit gehört: ihre Anteile an jeder Kostenart, die für sie geleisteten Vorschüsse und der daraus folgende Zahlungssaldo. Je Einheit eine — und nicht je Eigentümer, auch wenn ihm mehrere gehören.
 _Vermeiden_: Einzelaufstellung, Abrechnung des Eigentümers, Teilabrechnung
 
 **Vermögensübersicht**:
@@ -180,9 +180,9 @@ _Vermeiden_: Vermögensstatus, Kontostände, Bilanz
 Was in einer abgeschlossenen Wirtschaftsperiode je Einheit auf jede **Kostenart** entfiel, mit deren **Umlagefähigkeit** und gegebenenfalls der eingefrorenen Verbrauchsmenge und Maßeinheit — das eine, was die Gemeinschaft der Vermietung über ihre Zahlen sagt (ADR-0002). Es wird nicht gerechnet, sondern aus der geltenden **Fassung** gelesen: es sind dieselben Zahlen, die in der **Einzelabrechnung** stehen, und daran lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen. Aus einer offenen Periode gibt es sie nicht — der Aufruf ist ein Fehler und kein leeres Ergebnis. Die **Zuführung zur Erhaltungsrücklage** gehört nicht dazu: sie hat keine Kostenart und damit keine Umlagefähigkeit.
 _Vermeiden_: Mieterkosten, umlagefähige Kosten (das ist die Auswahl daraus, und sie trifft die Vermietung), Schnittstellendaten
 
-**Abrechnungsspitze**:
-Die Differenz zwischen den auf eine Einheit verteilten Kosten und den in der Periode tatsächlich geleisteten Vorschüssen. Ergibt Nachzahlung oder Guthaben.
-_Vermeiden_: Saldo, Restbetrag, Differenz
+**Zahlungssaldo**:
+Der Unterschied zwischen den Kosten einer Einheit und den tatsächlich erfassten, ihr zugerechneten Zahlungen. Ein positiver Wert bedeutet, dass die Zahlungen die Kosten übersteigen; ein negativer Wert zeigt Kosten, die durch die erfassten Zahlungen nicht gedeckt sind. Er behauptet weder eine beschlossene Forderung noch einen Rückzahlungsbeschluss.
+_Vermeiden_: Abrechnungsspitze, Nachzahlung, Guthaben
 
 **Fassung**:
 Ein abgeschlossener, unveränderlicher Stand einer Jahresabrechnung, fortlaufend nummeriert. Ein erneuter Abschluss nach dem Öffnen erzeugt eine neue Fassung. Friert die Zahlen ein, nicht das Layout.
@@ -203,7 +203,7 @@ Ein erzeugtes Blatt, das die Gemeinschaft verlässt oder in ihre Unterlagen geht
 _Vermeiden_: Ausdruck, Report, Formular, Vorlage
 
 **Gesamtabrechnung**:
-Das Dokument für die eigenen Unterlagen: die **Gesamtaufstellung** der Periode, alle Einheiten mit Kosten, Vorschüssen und Abrechnungsspitze nebeneinander, dazu die **Vermögensübersicht**. Nicht zu verwechseln mit der Gesamtaufstellung, die nur eine seiner Tabellen ist.
+Das Dokument für die eigenen Unterlagen: die **Gesamtaufstellung** der Periode, alle Einheiten mit Kosten, tatsächlich geleisteten Vorschüssen und Zahlungssaldo nebeneinander, dazu die **Vermögensübersicht**. Nicht zu verwechseln mit der Gesamtaufstellung, die nur eine seiner Tabellen ist.
 _Vermeiden_: Gesamtaufstellung (das ist der Teil), Hausabrechnung, Sammelabrechnung
 
 **Einzelabrechnung als Dokument**:

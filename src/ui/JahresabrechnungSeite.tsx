@@ -8,7 +8,6 @@ import type {
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import {
-  alsAbrechnungsspitze,
   alsEuro,
   alsGewicht,
   alsTag,
@@ -578,7 +577,7 @@ function Gesamtaufstellung(eigenschaften: {
 /**
  * Je Einheit eine Einzelabrechnung, in zwei Tabellen.
  *
- * Zuerst das Ergebnis — Kosten, Vorschüsse, Abrechnungsspitze —, darunter die
+ * Zuerst das Ergebnis — Kosten, geleistete Vorschüsse, Zahlungssaldo —, darunter die
  * Aufschlüsselung, aus der es folgt. Beides in einer Tabelle stand hier schon:
  * sie wird mit jeder Kostenart um eine Spalte breiter, und ausgerechnet die,
  * um derentwillen die Seite geöffnet wird, schob sich als erste aus dem Bild.
@@ -612,6 +611,11 @@ function Einzelabrechnungen(eigenschaften: {
   return (
     <>
       <div className="karte">
+        <p className="nebenbei">
+          Der Zahlungssaldo vergleicht die Kosten mit tatsächlich erfassten Zahlungen. Ein positiver
+          Wert bedeutet, dass die Zahlungen die Kosten übersteigen; ein negativer Wert zeigt Kosten,
+          die durch die erfassten Zahlungen nicht gedeckt sind.
+        </p>
         <table>
           <caption>Einzelabrechnungen {jahr}</caption>
           <thead>
@@ -621,10 +625,10 @@ function Einzelabrechnungen(eigenschaften: {
                 Kosten
               </th>
               <th scope="col" className="zahl">
-                Vorschüsse
+                Geleistete Vorschüsse
               </th>
               <th scope="col" className="zahl">
-                Abrechnungsspitze
+                Zahlungssaldo
               </th>
             </tr>
           </thead>
@@ -637,8 +641,8 @@ function Einzelabrechnungen(eigenschaften: {
                 </td>
                 <td className="zahl">{alsEuro(eintrag.kostenCent)}</td>
                 <td className="zahl">{alsEuro(eintrag.vorschuesseCent)}</td>
-                <td className={`zahl ${betragsklasse(eintrag.abrechnungsspitzeCent)}`}>
-                  {alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent)}
+                <td className={`zahl ${betragsklasse(eintrag.zahlungssaldoCent)}`}>
+                  {alsEuro(eintrag.zahlungssaldoCent)}
                 </td>
               </tr>
             ))}
@@ -649,11 +653,9 @@ function Einzelabrechnungen(eigenschaften: {
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.kostenCent))}</td>
               <td className="zahl">{alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.vorschuesseCent))}</td>
               <td
-                className={`zahl ${betragsklasse(spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent))}`}
+                className={`zahl ${betragsklasse(spalte(einzelabrechnungen, (eintrag) => eintrag.zahlungssaldoCent))}`}
               >
-                {alsAbrechnungsspitze(
-                  spalte(einzelabrechnungen, (eintrag) => eintrag.abrechnungsspitzeCent),
-                )}
+                {alsEuro(spalte(einzelabrechnungen, (eintrag) => eintrag.zahlungssaldoCent))}
               </td>
             </tr>
           </tfoot>

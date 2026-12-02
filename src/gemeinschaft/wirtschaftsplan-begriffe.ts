@@ -48,14 +48,15 @@ export type Rueckstandszeile = {
   /**
    * Was er in der Periode tatsächlich gezahlt hat — nur die Zuflüsse. Eine
    * **Erstattung** bleibt außen vor: wer sein Guthaben zurückbekommt und danach
-   * voll zahlt, hat nichts versäumt. Die Vorschussübersicht und die
-   * Abrechnungsspitze zählen dagegen beide Richtungen.
+   * voll zahlt, hat nichts versäumt. Die Vorschussübersicht und der
+   * Zahlungssaldo zählen dagegen beide Richtungen.
    */
   readonly gezahltCent: number
   /**
    * Gezahlt minus geplant: negativ ist ein Rückstand, positiv eine
    * Vorauszahlung. Nicht umgekehrt, damit die Zahl dasselbe Vorzeichen trägt
-   * wie die Abrechnungsspitze — dort heißt negativ ebenfalls „schuldet noch".
+   * wie der Zahlungssaldo: negativ heißt, dass die erfassten Zahlungen die
+   * Kosten nicht decken.
    */
   readonly differenzCent: number
 }

@@ -42,9 +42,11 @@ export function VorschuesseSeite() {
   }
 
   function loeschen(vorschuss: Vorschuss, name: string): void {
+    const tag =
+      vorschuss.datum === null ? 'ohne bekannten Zahlungstag' : `vom ${alsTag(vorschuss.datum)}`
     if (
       !confirm(
-        `Den Vorschuss von ${name} vom ${alsTag(vorschuss.datum)} über ${alsEuro(vorschuss.betragCent)} löschen?`,
+        `Den Vorschuss von ${name} ${tag} über ${alsEuro(vorschuss.betragCent)} löschen?`,
       )
     ) {
       return
@@ -57,7 +59,7 @@ export function VorschuesseSeite() {
   const kopf = (
     <Seitenkopf
       titel="Vorschüsse"
-      erklaerung="Was die Eigentümer im Lauf der Wirtschaftsperiode tatsächlich gezahlt haben — die Gegenseite der verteilten Kosten."
+      erklaerung="Tatsächlich geleistete Zahlungen der Eigentümer. Das Zuordnungsjahr bestimmt, zu welcher Jahresabrechnung sie zählen; ein bekannter Zahlungstag bleibt zusätzliche Information."
     />
   )
 
@@ -90,8 +92,8 @@ export function VorschuesseSeite() {
 
       {uebersicht.jahr === null ? (
         <p role="status">
-          Noch keine Wirtschaftsperiode angelegt. Ein Vorschuss zählt in die Periode, in die sein
-          Zahlungsdatum fällt — legen Sie im Bereich Verteilung zuerst eine an.
+          Noch keine Wirtschaftsperiode angelegt. Legen Sie im Bereich Verteilung zuerst ein
+          Zuordnungsjahr an.
         </p>
       ) : (
         <>
@@ -139,6 +141,7 @@ export function VorschuesseSeite() {
             vorschuss={bearbeitung.vorschuss}
             eigentuemer={uebersicht.jeEigentuemer.map((zeile) => zeile.eigentuemer)}
             bankkonten={uebersicht.bankkonten}
+            jahre={uebersicht.jahre}
             jahr={uebersicht.jahr}
             speichern={(eingabe) => speichern(bearbeitung.vorschuss?.id ?? null, eingabe)}
             abbrechen={schliessen}
@@ -171,7 +174,7 @@ function JeEigentuemer(eigenschaften: { uebersicht: Vorschussuebersicht }) {
           <tr>
             <th scope="col">Eigentümer</th>
             <th scope="col" className="zahl">
-              Gezahlt {jahr}
+              Nettozahlungen {jahr}
             </th>
           </tr>
         </thead>
@@ -193,7 +196,7 @@ function JeEigentuemer(eigenschaften: { uebersicht: Vorschussuebersicht }) {
         {jeEigentuemer.length > 0 && (
           <tfoot>
             <tr>
-              <td>Summe der Vorschüsse</td>
+              <td>Nettozahlungen insgesamt</td>
               <td className="zahl">{alsEuro(summeCent)}</td>
             </tr>
           </tfoot>
@@ -204,10 +207,11 @@ function JeEigentuemer(eigenschaften: { uebersicht: Vorschussuebersicht }) {
 }
 
 /**
- * Die einzelnen Vorschüsse der Periode, nach Zahlungsdatum geordnet.
+ * Die einzelnen Vorschüsse des Zuordnungsjahrs, nach bekanntem Zahlungstag geordnet.
  *
  * Die Auskunft bündelt sie je Eigentümer, weil dessen Summe daran hängt; wer
- * einen einzelnen sucht, sucht ihn nach dem Tag, an dem er einging.
+ * einen einzelnen sucht, sucht ihn nach dem Tag, an dem er einging — sofern er
+ * bekannt ist.
  */
 function Einzelvorschuesse(eigenschaften: {
   uebersicht: Vorschussuebersicht
@@ -223,7 +227,9 @@ function Einzelvorschuesse(eigenschaften: {
     )
     .sort(
       (einer, anderer) =>
-        einer.vorschuss.datum.localeCompare(anderer.vorschuss.datum) ||
+        (einer.vorschuss.datum ?? '9999-12-31').localeCompare(
+          anderer.vorschuss.datum ?? '9999-12-31',
+        ) ||
         einer.vorschuss.id - anderer.vorschuss.id,
     )
 
@@ -232,7 +238,8 @@ function Einzelvorschuesse(eigenschaften: {
       <table>
         <thead>
           <tr>
-            <th scope="col">Datum</th>
+            <th scope="col">Zuordnungsjahr</th>
+            <th scope="col">Zahlungstag</th>
             <th scope="col">Eigentümer</th>
             <th scope="col">Bankkonto</th>
             <th scope="col" className="zahl">
@@ -246,7 +253,8 @@ function Einzelvorschuesse(eigenschaften: {
         <tbody>
           {geordnet.map(({ vorschuss, name }) => (
             <tr key={vorschuss.id}>
-              <td>{alsTag(vorschuss.datum)}</td>
+              <td>{vorschuss.zuordnungsjahr}</td>
+              <td>{vorschuss.datum === null ? '—' : alsTag(vorschuss.datum)}</td>
               <td>{name}</td>
               <td>{kontoname.get(vorschuss.bankkontoId) ?? '—'}</td>
               <td className="zahl">{alsEuro(vorschuss.betragCent)}</td>
@@ -270,7 +278,7 @@ function Einzelvorschuesse(eigenschaften: {
           ))}
           {geordnet.length === 0 && (
             <tr>
-              <td colSpan={5} className="leer">
+              <td colSpan={6} className="leer">
                 Für {eigenschaften.uebersicht.jahr} ist noch kein Vorschuss erfasst.
               </td>
             </tr>

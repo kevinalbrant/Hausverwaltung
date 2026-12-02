@@ -63,14 +63,14 @@ export function pruefeOffen(datenbank: DatabaseSync, jahr: number, was: string):
 }
 
 /**
- * Dasselbe für einen Vorgang, dessen Periode an seinem Datum hängt — eine
- * Umbuchung oder ein Vorschuss. Kostenbuchungen prüfen stattdessen ihr
- * ausdrückliches Zuordnungsjahr.
+ * Dasselbe für eine Umbuchung, deren Periode an ihrem Datum hängt.
+ * Kostenbuchungen und Vorschüsse prüfen stattdessen ihr ausdrückliches
+ * Zuordnungsjahr.
  *
- * Beim Ändern ist das zweimal zu fragen: für den Tag, an dem der Vorgang steht,
- * und für den, an den er soll. Sonst ließe sich eine Buchung aus einer
- * abgeschlossenen Periode heraus- oder in sie hineindatieren, und die Fassung
- * hätte einen Stand festgehalten, den ihre Periode nicht mehr hat.
+ * Beim Ändern ist das zweimal zu fragen: für den Tag, an dem die Umbuchung
+ * steht, und für den, an den sie soll. Sonst ließe sich eine Umbuchung aus
+ * einer abgeschlossenen Periode heraus- oder in sie hineindatieren, und die
+ * Fassung hätte einen Stand festgehalten, den ihre Periode nicht mehr hat.
  */
 export function pruefeOffenAm(datenbank: DatabaseSync, datum: string, was: string): void {
   pruefeOffen(datenbank, Number(datum.slice(0, 4)), was)
@@ -211,8 +211,25 @@ export function zahlen(
  * Fassung mit fremden Zahlen (ADR-0009).
  */
 function vollstaendig(zahlen: Abrechnungszahlen): Abrechnungszahlen {
+  const einzelabrechnungen = zahlen.einzelabrechnungen.map((eintrag) => {
+    // Frühere Fassungen nannten denselben aus tatsächlich geleisteten
+    // Vorschüssen errechneten Betrag „Abrechnungsspitze“. Die gespeicherte
+    // Zahl bleibt gleich; nur die fachlich zutreffende Bezeichnung ändert sich.
+    const historischeZeile = eintrag as typeof eintrag & {
+      readonly abrechnungsspitzeCent?: number
+      readonly zahlungssaldoCent?: number
+    }
+    const { abrechnungsspitzeCent, ...rest } = historischeZeile
+    return {
+      ...rest,
+      zahlungssaldoCent:
+        historischeZeile.zahlungssaldoCent ?? abrechnungsspitzeCent ?? 0,
+    }
+  })
+
   return {
     ...zahlen,
+    einzelabrechnungen,
     // Ältere Fassungen haben keine unabhängig erfassten Kontoauszugswerte.
     // Sie bleiben ausdrücklich historisch nicht vorhanden statt Werte aus dem
     // heutigen Bestand zu übernehmen.

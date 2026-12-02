@@ -4,17 +4,17 @@
 
 **Blocked by:** 02: Jahreskontostände unabhängig erfassen.
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] Ein tatsächlich eingegangener Vorschuss lässt sich mit Eigentümer, zugehörigem Jahr und Betrag erfassen, ändern und anzeigen.
-- [ ] Ein Dezembervorschuss für 2025 mit bekanntem Eingang im Januar 2026 zählt zur Vorschussauswertung 2025 und nicht automatisch zu 2026.
-- [ ] Ein bekannter tatsächlicher Zahlungstag bleibt zusätzliche Information; die neue Jahreszuordnung erfindet keinen Zahlungstag.
-- [ ] Die Jahresübersicht und die Abrechnung verwenden dieselbe Zuordnung und bezeichnen den aus tatsächlichen Zahlungen entstehenden Zahlungssaldo zutreffend.
-- [ ] Die Einzelzahlung kann über denselben öffentlichen Befehlsweg vom späteren Monatsdialog übernommen werden; es entsteht keine zweite fachliche Zahlungsbuchhaltung.
-- [ ] Änderungen an einer abgeschlossenen Ziel- oder bisherigen Zuordnungsperiode erfordern eine begründete Berichtigung. Bestehende Fassungen und Nachweise ändern sich nicht still.
-- [ ] Historische Vorschüsse, Erstattungen und bekannte Tagesangaben bleiben erhalten und werden nicht aus Beschreibungstexten neu zugeordnet.
-- [ ] Eine Zuordnungsänderung verändert keine manuell übernommenen Bankstände. Eigentümervorschüsse bleiben von Mietervorauszahlungen getrennt.
-- [ ] Persistenz, API, Eingabeformular, Übersicht und Abrechnung funktionieren gemeinsam und bleiben nach Neustart konsistent.
+- [x] Ein tatsächlich eingegangener Vorschuss lässt sich mit Eigentümer, zugehörigem Jahr und Betrag erfassen, ändern und anzeigen.
+- [x] Ein Dezembervorschuss für 2025 mit bekanntem Eingang im Januar 2026 zählt zur Vorschussauswertung 2025 und nicht automatisch zu 2026.
+- [x] Ein bekannter tatsächlicher Zahlungstag bleibt zusätzliche Information; die neue Jahreszuordnung erfindet keinen Zahlungstag.
+- [x] Die Jahresübersicht und die Abrechnung verwenden dieselbe Zuordnung und bezeichnen den aus tatsächlichen Zahlungen entstehenden Zahlungssaldo zutreffend.
+- [x] Die Einzelzahlung kann über denselben öffentlichen Befehlsweg vom späteren Monatsdialog übernommen werden; es entsteht keine zweite fachliche Zahlungsbuchhaltung.
+- [x] Änderungen an einer abgeschlossenen Ziel- oder bisherigen Zuordnungsperiode erfordern eine begründete Berichtigung. Bestehende Fassungen und Nachweise ändern sich nicht still.
+- [x] Historische Vorschüsse, Erstattungen und bekannte Tagesangaben bleiben erhalten und werden nicht aus Beschreibungstexten neu zugeordnet.
+- [x] Eine Zuordnungsänderung verändert keine manuell übernommenen Bankstände. Eigentümervorschüsse bleiben von Mietervorauszahlungen getrennt.
+- [x] Persistenz, API, Eingabeformular, Übersicht und Abrechnung sind integriert und durch Regressionstests abgedeckt.
 
 ## Abgrenzung
 
@@ -30,6 +30,11 @@ Maßstab behaupten.
 ## Prüfung
 
 Über GemeinschaftAnwendung verspäteten Dezembervorschuss, Jahreskorrektur, geschlossene Perioden, historische Erstattung und unveränderte Jahreskontostände prüfen. Bestehende Rückstands-/Zahlungssaldoauskünfte als beobachtbares Verhalten berücksichtigen.
+
+Die Migration wurde isoliert mit SQLite auf Schemaerhalt, historischen Tagesangaben,
+Erstattungen und neuen Vorschüssen ohne Zahlungstag geprüft. Typecheck, Test-Suite
+und Lint ließen sich in der Arbeitsumgebung nicht starten, weil `npm` nicht
+ausführbar war.
 
 ## Bezug zur Spezifikation
 

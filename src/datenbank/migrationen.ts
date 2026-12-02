@@ -836,4 +836,38 @@ export const migrationen: readonly Migration[] = [
         ON personenzahl_aenderung (gueltig_ab);
     `,
   },
+  {
+    version: 25,
+    name: 'vorschuesse-mit-zuordnungsjahr',
+    sql: `
+      -- Das Zuordnungsjahr sagt, wofür die Zahlung bestimmt ist; der bekannte
+      -- tatsächliche Eingangstag bleibt eine zusätzliche Angabe. Bei früheren
+      -- Vorschüssen übernehmen wir die bisherige Zuordnung aus dem Tag, ohne
+      -- Beschreibungstexte auszuwerten oder historische Angaben zu ändern.
+      --
+      -- Die Tabelle zieht um, damit neue Vorschüsse keinen erfundenen
+      -- Zahlungstag brauchen. Konten- und Erstattungsangaben bleiben erhalten.
+      CREATE TABLE vorschuss_neu (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        zuordnungsjahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        datum TEXT,
+        betrag_cent INTEGER NOT NULL,
+        eigentuemer_id INTEGER NOT NULL REFERENCES eigentuemer (id),
+        bankkonto_id INTEGER NOT NULL REFERENCES bankkonto (id)
+      );
+
+      INSERT INTO vorschuss_neu (
+        id, zuordnungsjahr, datum, betrag_cent, eigentuemer_id, bankkonto_id
+      )
+      SELECT id, CAST(substr(datum, 1, 4) AS INTEGER), datum, betrag_cent,
+             eigentuemer_id, bankkonto_id
+      FROM vorschuss;
+
+      DROP TABLE vorschuss;
+      ALTER TABLE vorschuss_neu RENAME TO vorschuss;
+      CREATE INDEX vorschuss_zuordnungsjahr ON vorschuss (zuordnungsjahr);
+      CREATE INDEX vorschuss_datum ON vorschuss (datum);
+      CREATE INDEX vorschuss_bankkonto ON vorschuss (bankkonto_id);
+    `,
+  },
 ]

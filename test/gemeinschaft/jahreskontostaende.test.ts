@@ -93,6 +93,7 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
     text: 'Versicherung, Jahr berichtigt',
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2025,
     datum: '2025-04-01',
     betragCent: 40000,
     eigentuemerId,
@@ -114,6 +115,43 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
   } finally {
     wiedereroeffnet.schliessen()
   }
+})
+
+test('eine Vorschussjahrkorrektur verändert keine übernommenen Jahresbestände', () => {
+  const anwendung = frischeAnwendung()
+  const bankkontoId = aufbau(anwendung)
+  const eigentuemerId = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+
+  speichereJahreskontostand(anwendung, 2025, bankkontoId, {
+    anfangsbestandCent: 400000,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: 500000,
+  })
+  speichereJahreskontostand(anwendung, 2026, bankkontoId, {
+    anfangsbestandCent: 500000,
+    anfangsbestandHerkunft: 'vorjahresendstand',
+    endbestandCent: 525000,
+  })
+
+  const id = anwendung.vorschussErfassen({
+    zuordnungsjahr: 2025,
+    datum: '2026-01-03',
+    betragCent: 25000,
+    eigentuemerId,
+    bankkontoId,
+  })
+  anwendung.vorschussAendern(id, {
+    zuordnungsjahr: 2026,
+    datum: '2026-01-03',
+    betragCent: 25000,
+    eigentuemerId,
+    bankkontoId,
+  })
+
+  assert.equal(jahresbestande(anwendung, 2025)[0]?.endbestandCent, 500000)
+  assert.equal(jahresbestande(anwendung, 2026)[0]?.anfangsbestandCent, 500000)
+  assert.equal(jahresbestande(anwendung, 2026)[0]?.endbestandCent, 525000)
 })
 
 test('der Vorjahresendstand ist ein änderbarer Vorschlag mit sichtbarer Abweichung', () => {

@@ -137,7 +137,7 @@ const leereZahlen: Abrechnungszahlen = {
  *
  * Neu ist hier allein die Gegenüberstellung: die Zusammenfassung der Anteile je
  * Einheit, die Aufteilung des Vorschusses eines Eigentümers auf dessen
- * Einheiten und die daraus folgende Abrechnungsspitze.
+ * Einheiten und der aus tatsächlichen Zahlungen folgende Zahlungssaldo.
  */
 function berechne(
   datenbank: DatabaseSync,
@@ -231,9 +231,9 @@ function zuEinzelabrechnung(
     anteile,
     kostenCent,
     vorschuesseCent,
-    // Kosten sind negativ, Vorschüsse positiv: die Summe ist damit schon die
-    // Differenz, die die Abrechnungsspitze meint.
-    abrechnungsspitzeCent: vorschuesseCent + kostenCent,
+    // Kosten sind negativ, Vorschüsse positiv: ihre Summe ist der
+    // Zahlungssaldo aus der tatsächlich erfassten Zahlung.
+    zahlungssaldoCent: vorschuesseCent + kostenCent,
   }
 }
 
@@ -251,7 +251,7 @@ function kostenJeEinheit(verteilung: Verteilungsuebersicht): ReadonlyMap<number,
  * Teilt die Zahlungen jedes Eigentümers auf dessen Einheiten auf.
  *
  * Ein Vorschuss hängt am Eigentümer: wem zwei Wohnungen gehören, überweist
- * einen Betrag. Die Abrechnungsspitze ist aber die einer Einheit — also muss
+ * einen Betrag. Der Zahlungssaldo ist aber der einer Einheit — also muss
  * die eine Zahlung geteilt werden, und zwar so, dass keine Einheit als
  * säumig dasteht, für die längst gezahlt wurde.
  *

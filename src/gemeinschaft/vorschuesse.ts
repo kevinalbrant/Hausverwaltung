@@ -11,10 +11,8 @@ import {
   type Vorschusszeile,
 } from './begriffe.ts'
 import { eigentuemerliste } from './einheiten.ts'
-import { pruefeOffenAm } from './fassungen.ts'
+import { pruefeOffen } from './fassungen.ts'
 import {
-  grenzen,
-  istAngelegt,
   liste as periodenliste,
   pruefeGeldbewegungstag,
   pruefeAngelegt,
@@ -23,24 +21,29 @@ import {
 /**
  * Erfasst, was ein Eigentümer tatsächlich gezahlt hat.
  *
- * Eine Sollstellung entsteht daraus nicht: die Jahresabrechnung ist eine
- * Ist-Rechnung nach Zufluss und Abfluss (ADR-0001). Auch die Periode wird nicht
- * mitgeschrieben — sie folgt aus dem Zahlungsdatum und würde als zweite Angabe
- * nur von ihm abweichen können.
+ * Eine Sollstellung entsteht daraus nicht. Das Zuordnungsjahr sagt, für welche
+ * Periode die Zahlung bestimmt ist; ein bekannter tatsächlicher Eingangstag
+ * bleibt getrennt davon erhalten.
  *
  * Der Vorschuss trägt das Bankkonto, auf dem die Zahlung einging, und zählt auf
  * dessen Stand (ADR-0011) — eine Buchung erzeugt er dabei nicht.
  */
 export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): number {
   pruefeVorschuss(datenbank, eingabe)
-  pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
+  pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
 
   const ergebnis = datenbank
     .prepare(
-      `INSERT INTO vorschuss (datum, betrag_cent, eigentuemer_id, bankkonto_id)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO vorschuss (zuordnungsjahr, datum, betrag_cent, eigentuemer_id, bankkonto_id)
+       VALUES (?, ?, ?, ?, ?)`,
     )
-    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, eingabe.bankkontoId)
+    .run(
+      eingabe.zuordnungsjahr,
+      eingabe.datum,
+      eingabe.betragCent,
+      eingabe.eigentuemerId,
+      eingabe.bankkontoId,
+    )
 
   return Number(ergebnis.lastInsertRowid)
 }
@@ -54,33 +57,41 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussE
   pruefeKennung(id)
   pruefeVorschuss(datenbank, eingabe)
 
-  // Beide Tage, wie bei einer Buchung: der bisherige und der künftige.
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Vorschuss')
-  pruefeOffenAm(datenbank, eingabe.datum, 'Vorschuss')
+  // Beide Zuordnungsjahre: eine abgeschlossene Quell- oder Zielperiode darf
+  // sich nicht durch eine Verschiebung der Zahlung still verändern.
+  pruefeOffen(datenbank, bisherigesZuordnungsjahr(datenbank, id), 'Vorschuss')
+  pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
 
   datenbank
     .prepare(
       `UPDATE vorschuss
-       SET datum = ?, betrag_cent = ?, eigentuemer_id = ?, bankkonto_id = ?
+       SET zuordnungsjahr = ?, datum = ?, betrag_cent = ?, eigentuemer_id = ?, bankkonto_id = ?
        WHERE id = ?`,
     )
-    .run(eingabe.datum, eingabe.betragCent, eingabe.eigentuemerId, eingabe.bankkontoId, id)
+    .run(
+      eingabe.zuordnungsjahr,
+      eingabe.datum,
+      eingabe.betragCent,
+      eingabe.eigentuemerId,
+      eingabe.bankkontoId,
+      id,
+    )
 }
 
 /** Löscht einen Vorschuss. Ein Tippfehler soll kein Ereignis sein. */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Vorschuss')
+  pruefeOffen(datenbank, bisherigesZuordnungsjahr(datenbank, id), 'Vorschuss')
 
   datenbank.prepare('DELETE FROM vorschuss WHERE id = ?').run(id)
 }
 
-/** Der Tag, an dem der Vorschuss bisher steht — und damit seine Periode. */
-function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
-  const zeile = datenbank.prepare('SELECT datum FROM vorschuss WHERE id = ?').get(id)
+/** Das Jahr, dem der Vorschuss bisher zugeordnet ist. */
+function bisherigesZuordnungsjahr(datenbank: DatabaseSync, id: number): number {
+  const zeile = datenbank.prepare('SELECT zuordnungsjahr FROM vorschuss WHERE id = ?').get(id)
   if (zeile === undefined) throw new Eingabefehler(`Unbekannter Vorschuss: ${id}`)
 
-  return String(zeile['datum'])
+  return Number(zeile['zuordnungsjahr'])
 }
 
 /**
@@ -146,17 +157,18 @@ function nachEigentuemer(
   return gebuendelt
 }
 
-/** Die Zahlungen, deren Datum in die Periode fällt — deren Grenzen einschließlich. */
+/** Die Zahlungen, die der Periode zugeordnet sind. */
 function lies(datenbank: DatabaseSync, jahr: number): readonly Vorschuss[] {
   return datenbank
     .prepare(
-      `SELECT id, datum, betrag_cent, eigentuemer_id, bankkonto_id
-       FROM vorschuss WHERE datum >= ? AND datum <= ? ORDER BY datum, id`,
+      `SELECT id, zuordnungsjahr, datum, betrag_cent, eigentuemer_id, bankkonto_id
+       FROM vorschuss WHERE zuordnungsjahr = ? ORDER BY datum, id`,
     )
-    .all(...grenzen(jahr))
+    .all(jahr)
     .map((zeile) => ({
       id: Number(zeile['id']),
-      datum: String(zeile['datum']),
+      zuordnungsjahr: Number(zeile['zuordnungsjahr']),
+      datum: zeile['datum'] === null ? null : String(zeile['datum']),
       betragCent: Number(zeile['betrag_cent']),
       eigentuemerId: Number(zeile['eigentuemer_id']),
       bankkontoId: Number(zeile['bankkonto_id']),
@@ -169,25 +181,18 @@ function pruefeKennung(id: number): void {
 
 function pruefeVorschuss(datenbank: DatabaseSync, eingabe: VorschussEingabe): void {
   pruefeForm('Vorschuss', [
-    ['datum', eingabe?.datum, 'datum'],
+    ['zuordnungsjahr', eingabe?.zuordnungsjahr, 'ganzzahlAbNull'],
     // Mit Vorzeichen: ein negativer Betrag ist die Erstattung eines Guthabens
     // an den Eigentümer und derselbe Vorgang in der Gegenrichtung.
     ['betragCent', eingabe?.betragCent, 'ganzzahl'],
     ['eigentuemerId', eingabe?.eigentuemerId, 'ganzzahlAbNull'],
     ['bankkontoId', eingabe?.bankkontoId, 'ganzzahlAbNull'],
   ])
-  pruefeGeldbewegungstag('Vorschuss', eingabe.datum)
+  pruefeAngelegt(datenbank, eingabe.zuordnungsjahr)
 
-  // Jede Auskunft über Vorschüsse ist die einer Periode. Ein Zahlungsdatum
-  // außerhalb jeder angelegten Periode ergäbe deshalb einen Vorschuss, den
-  // danach keine Aufstellung mehr zeigt und niemand mehr ändern oder löschen
-  // könnte — ein stiller Verlust und genau das, wogegen dieses Programm gebaut
-  // ist.
-  const jahr = Number(eingabe.datum.slice(0, 4))
-  if (!istAngelegt(datenbank, jahr)) {
-    throw new Eingabefehler(
-      `Vorschuss: der ${eingabe.datum} fällt in keine angelegte Wirtschaftsperiode. Legen Sie ${jahr} zuerst an.`,
-    )
+  if (eingabe.datum !== null) {
+    pruefeForm('Vorschuss', [['datum', eingabe.datum, 'datum']])
+    pruefeGeldbewegungstag('Vorschuss', eingabe.datum)
   }
 
   const eigentuemer = datenbank

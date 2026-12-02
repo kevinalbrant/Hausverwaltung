@@ -122,10 +122,11 @@ export type Einzelabrechnung = {
    */
   readonly vorschuesseCent: number
   /**
-   * Vorschüsse und Kosten zusammengenommen, aus Sicht der Einheit: negativ
-   * heißt Nachzahlung, positiv Guthaben.
+   * Was von den tatsächlich geleisteten Vorschüssen nach Verrechnung mit den
+   * Kosten übrigbleibt. Es ist ein Zahlungssaldo und keine beschlossene
+   * Abrechnungsspitze.
    */
-  readonly abrechnungsspitzeCent: number
+  readonly zahlungssaldoCent: number
 }
 
 /** Was die Gemeinschaft am Ende der Periode auf ihren Konten hat. */

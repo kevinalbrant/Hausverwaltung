@@ -57,6 +57,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     text: 'Gebäudeversicherung 2026',
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-05',
     betragCent: 40000,
     eigentuemerId: vera,
@@ -132,6 +133,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
     text: 'Kleinkram',
   })
   const vorschuss = anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-02-01',
     betragCent: 1000,
     eigentuemerId: teile.hendrik,
@@ -164,6 +166,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   assert.throws(() => anwendung.buchungLoeschen(buchung), Eingabefehler)
 
   const vorschusseingabe = {
+    zuordnungsjahr: 2026,
     datum: '2026-02-01',
     betragCent: 2000,
     eigentuemerId: teile.hendrik,

@@ -407,6 +407,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
   const zweitkonto = anwendung.bankkontoAnlegen({ ...beispielBankkonto, bezeichnung: 'Zweit' })
   const tag = '0001-01-01'
+  anwendung.wirtschaftsperiodeAnlegen(2026)
 
   assert.throws(
     () =>
@@ -434,6 +435,7 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   assert.throws(
     () =>
       anwendung.vorschussErfassen({
+        zuordnungsjahr: 2026,
         datum: tag,
         betragCent: 100,
         eigentuemerId: eigentuemer,
@@ -443,7 +445,6 @@ test('der erste Januar des Jahres eins ist der Eigentumszuordnung vorbehalten', 
   )
 
   // Beim Ändern ebenso; ein anderer weit entfernter Tag bleibt erfassbar.
-  anwendung.wirtschaftsperiodeAnlegen(2026)
   const id = anwendung.buchungErfassen({
     jahr: 2026,
     datum: '2026-03-01',

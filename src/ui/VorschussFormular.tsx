@@ -6,7 +6,6 @@ import type {
   Vorschuss,
   VorschussEingabe,
 } from '../gemeinschaft/anwendung.ts'
-import { heute } from './anzeige.ts'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
 
@@ -28,10 +27,10 @@ export function VorschussFormular(eigenschaften: {
   vorschuss: Vorschuss | null
   eigentuemer: readonly Eigentuemer[]
   bankkonten: readonly Bankkonto[]
+  jahre: readonly number[]
   /**
-   * Die gezeigte Periode. Sie belegt das Datum vor, wenn ein anderes Jahr
-   * abgerechnet wird als das laufende — sonst landete jede Nacherfassung
-   * versehentlich im heutigen Jahr und damit in der falschen Periode.
+   * Das Jahr, das die Jahresübersicht gerade zeigt. Es wird für eine neue
+   * Zahlung vorbelegt; das Formular lässt die Zuordnung bewusst ändern.
    */
   jahr: number | null
   speichern: (eingabe: VorschussEingabe) => Promise<void>
@@ -40,7 +39,10 @@ export function VorschussFormular(eigenschaften: {
 }) {
   const { vorschuss, eigentuemer, bankkonten } = eigenschaften
 
-  const [datum, setDatum] = useState(vorschuss?.datum ?? erstesFeldDatum(eigenschaften.jahr))
+  const [zuordnungsjahr, setZuordnungsjahr] = useState(
+    vorschuss?.zuordnungsjahr ?? eigenschaften.jahr ?? 0,
+  )
+  const [datum, setDatum] = useState(vorschuss?.datum ?? '')
   const [art, setArt] = useState<Art>(
     vorschuss !== null && vorschuss.betragCent < 0 ? 'erstattung' : 'zahlung',
   )
@@ -56,7 +58,7 @@ export function VorschussFormular(eigenschaften: {
   )
 
   const vollstaendig =
-    betragCent !== null && datum !== '' && eigentuemer.length > 0 && bankkonten.length > 0
+    betragCent !== null && zuordnungsjahr !== 0 && eigentuemer.length > 0 && bankkonten.length > 0
 
   return (
     <div className="speicherflaeche">
@@ -65,7 +67,8 @@ export function VorschussFormular(eigenschaften: {
           ereignis.preventDefault()
           if (betragCent === null) return
           void eigenschaften.speichern({
-            datum,
+            zuordnungsjahr,
+            datum: datum === '' ? null : datum,
             betragCent: art === 'erstattung' ? -betragCent : betragCent,
             eigentuemerId,
             bankkontoId,
@@ -87,8 +90,22 @@ export function VorschussFormular(eigenschaften: {
             </select>
           </label>
 
+          <label>
+            Zuordnungsjahr
+            <select
+              value={zuordnungsjahr}
+              onChange={(ereignis) => setZuordnungsjahr(Number(ereignis.target.value))}
+            >
+              {eigenschaften.jahre.map((jahr) => (
+                <option key={jahr} value={jahr}>
+                  {jahr}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <Feld
-            beschriftung="Zahlungsdatum"
+            beschriftung="Tatsächlicher Zahlungstag (optional)"
             wert={datum}
             aendern={setDatum}
             art="datum"
@@ -125,11 +142,11 @@ export function VorschussFormular(eigenschaften: {
           </label>
 
           <p className="nebenbei">
-            Der Vorschuss zählt in die Wirtschaftsperiode, in die sein Zahlungsdatum fällt, und ändert
-            den Stand des gewählten Bankkontos — eine zusätzliche Buchung braucht es dafür nicht. Eine
-            Erstattung ist die Rückzahlung eines Guthabens: sie mindert den Kontostand und das, was in
-            ihrer Periode von diesem Eigentümer eingegangen ist. Die Rückstandsanzeige des
-            Wirtschaftsplans lässt sie aus.
+            Das Zuordnungsjahr bestimmt, zu welcher Jahresabrechnung die Zahlung gehört. Ein bekannter
+            tatsächlicher Zahlungstag bleibt zusätzliche Information und kann in ein anderes Jahr
+            fallen; ein unbekannter Tag bleibt leer. Die Zahlung verändert den Stand des gewählten
+            Bankkontos, eine zusätzliche Buchung braucht es nicht. Eine Erstattung mindert den
+            Zahlungssaldo, die Rückstandsanzeige des Wirtschaftsplans lässt sie aus.
           </p>
 
           {bankkonten.length === 0 && (
@@ -156,15 +173,4 @@ export function VorschussFormular(eigenschaften: {
       {eigenschaften.gesperrt && <Ladezeichen />}
     </div>
   )
-}
-
-/**
- * Das vorgeschlagene Datum: heute, solange die gezeigte Periode das laufende
- * Jahr ist — sonst deren erster Tag. Wer 2025 nacherfasst, soll nicht bei jeder
- * Zahlung das Jahr zurückstellen müssen und dabei einmal vergessen, es zu tun.
- */
-function erstesFeldDatum(jahr: number | null): string {
-  const heutigerTag = heute()
-  if (jahr === null || heutigerTag.startsWith(String(jahr))) return heutigerTag
-  return `${jahr}-01-01`
 }

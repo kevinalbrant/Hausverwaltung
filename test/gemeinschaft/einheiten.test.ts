@@ -267,6 +267,7 @@ test('was verweist, verhindert das Löschen — und die Einheit bleibt ganz', ()
   assert.throws(() => anwendung.eigentuemerLoeschen(eigentuemer), /verweist/)
 
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-03',
     betragCent: 24000,
     eigentuemerId: eigentuemer,

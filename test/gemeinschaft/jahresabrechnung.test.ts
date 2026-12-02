@@ -111,12 +111,14 @@ function bestand(anwendung: GemeinschaftAnwendung, teile: ReturnType<typeof aufb
   })
 
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-05',
     betragCent: 100000,
     eigentuemerId: teile.vera,
     bankkontoId: teile.giro,
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-05',
     betragCent: 45000,
     eigentuemerId: teile.hendrik,
@@ -193,7 +195,7 @@ test('je Einheit gibt es eine Einzelabrechnung mit den Anteilen je Kostenart', (
   assert.equal(fuer(abrechnung.einzelabrechnungen, dritte).kostenCent, -75000)
 })
 
-test('die Einzelabrechnung weist Vorschüsse und Abrechnungsspitze aus', () => {
+test('die Einzelabrechnung weist geleistete Vorschüsse und Zahlungssaldo aus', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   bestand(anwendung, teile)
@@ -203,18 +205,47 @@ test('die Einzelabrechnung weist Vorschüsse und Abrechnungsspitze aus', () => {
 
   // Hendrik gehört nur die zweite Einheit; seine 450 Euro stehen dort ganz.
   assert.equal(fuer(abrechnung.einzelabrechnungen, zweite).vorschuesseCent, 45000)
-  // Er hat 425 Euro Kosten getragen und 450 gezahlt: 25 Euro Guthaben.
-  assert.equal(fuer(abrechnung.einzelabrechnungen, zweite).abrechnungsspitzeCent, 2500)
+  // Er hat 425 Euro Kosten getragen und 450 gezahlt: 25 Euro Zahlungsüberschuss.
+  assert.equal(fuer(abrechnung.einzelabrechnungen, zweite).zahlungssaldoCent, 2500)
 
   // Veras eine Zahlung über 1000 Euro teilt sich im Verhältnis der Kosten
   // ihrer beiden Einheiten — 325 zu 750 Euro.
   assert.equal(fuer(abrechnung.einzelabrechnungen, erste).vorschuesseCent, 30233)
   assert.equal(fuer(abrechnung.einzelabrechnungen, dritte).vorschuesseCent, 69767)
-  assert.equal(fuer(abrechnung.einzelabrechnungen, erste).abrechnungsspitzeCent, -2267)
-  assert.equal(fuer(abrechnung.einzelabrechnungen, dritte).abrechnungsspitzeCent, -5233)
+  assert.equal(fuer(abrechnung.einzelabrechnungen, erste).zahlungssaldoCent, -2267)
+  assert.equal(fuer(abrechnung.einzelabrechnungen, dritte).zahlungssaldoCent, -5233)
 
   assert.equal(abrechnung.vorschuesseCent, 145000)
   assert.equal(abrechnung.nichtZugeordneteVorschuesseCent, 0)
+})
+
+test('Jahresübersicht und Jahresabrechnung verwenden dasselbe Vorschussjahr', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  bestand(anwendung, teile)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+  anwendung.vorschussErfassen({
+    zuordnungsjahr: 2025,
+    datum: '2026-01-03',
+    betragCent: 25000,
+    eigentuemerId: teile.vera,
+    bankkontoId: teile.giro,
+  })
+
+  assert.equal(anwendung.vorschuesse(2025).summeCent, 25000)
+  assert.equal(anwendung.vorschuesse(2026).summeCent, 145000)
+
+  const abrechnung2025 = anwendung.jahresabrechnung(2025)
+  const abrechnung2026 = anwendung.jahresabrechnung(2026)
+  assert.equal(abrechnung2025.vorschuesseCent, 25000)
+  assert.equal(abrechnung2026.vorschuesseCent, 145000)
+  assert.equal(
+    abrechnung2025.einzelabrechnungen.reduce(
+      (summe, eintrag) => summe + eintrag.zahlungssaldoCent,
+      0,
+    ),
+    25000,
+  )
 })
 
 test('die Summe aller Einzelabrechnungen entspricht exakt der verteilten Gesamtsumme', () => {
@@ -329,6 +360,7 @@ test('ein Vorschuss, dem keine Einheit gegenübersteht, wird ausgewiesen statt v
     anschrift: { strasse: 'Kurze Straße 12', plz: '30159', ort: 'Hannover' },
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-02-01',
     betragCent: 7000,
     eigentuemerId: ohneEinheit,
@@ -352,6 +384,7 @@ test('ohne verteilte Kosten teilt sich ein Vorschuss nach Miteigentumsanteil', (
   // kein Verhältnis, in dem sich Veras Zahlung teilen ließe — der
   // Miteigentumsanteil ist dann der Maßstab, nach dem sie ohnehin bemessen war.
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-05',
     betragCent: 70000,
     eigentuemerId: teile.vera,
@@ -401,7 +434,7 @@ test('ein unbekanntes Jahr wird abgewiesen', () => {
   )
 })
 
-test('eine Erstattung mindert die Abrechnungsspitze und teilt sich wie jeder Vorschuss', () => {
+test('eine Erstattung mindert den Zahlungssaldo und teilt sich wie jeder Vorschuss', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   bestand(anwendung, teile)
@@ -413,6 +446,7 @@ test('eine Erstattung mindert die Abrechnungsspitze und teilt sich wie jeder Vor
   // ADR-0006 auf ihre beiden Einheiten wie jeder Vorschuss — nach den Kosten,
   // die auf sie entfielen —, nur mit umgekehrtem Vorzeichen.
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-03-15',
     betragCent: -32500,
     eigentuemerId: teile.vera,
@@ -433,7 +467,7 @@ test('eine Erstattung mindert die Abrechnungsspitze und teilt sich wie jeder Vor
 
   // Und die Spitze fällt um genau das, was der Einheit weniger angerechnet wird.
   assert.equal(
-    fuer(abrechnung.einzelabrechnungen, erste).abrechnungsspitzeCent,
-    fuer(ohneErstattung.einzelabrechnungen, erste).abrechnungsspitzeCent - 9826,
+    fuer(abrechnung.einzelabrechnungen, erste).zahlungssaldoCent,
+    fuer(ohneErstattung.einzelabrechnungen, erste).zahlungssaldoCent - 9826,
   )
 })

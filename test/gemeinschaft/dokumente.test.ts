@@ -67,6 +67,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     text: 'Gebäudeversicherung 2026',
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2026,
     datum: '2026-01-05',
     betragCent: 30000,
     eigentuemerId: vera,

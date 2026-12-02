@@ -69,7 +69,7 @@ Der Teil des **Einheitsbetrags**, der auf einen Nutzungszeitraum entfällt — t
 _Vermeiden_: Umlage, Zeitanteil, Mietanteil
 
 **Saldo**:
-Was am Ende einer Betriebskostenabrechnung steht: Vorauszahlungen und Kosten zusammengenommen. Negativ heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie bei der Abrechnungsspitze der Gemeinschaft, damit dieselbe Zahl auf beiden Ebenen dasselbe bedeutet. Die **Vorauszahlung** eines Zeitraums wird dabei aus dem monatlichen Betrag abgeleitet und nicht aus erfassten Zahlungen: ein voller Monat zählt voll, ein angebrochener tagesanteilig, und Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat, erscheint hier deshalb als jemand, der gezahlt hat.
+Was am Ende einer Betriebskostenabrechnung steht: Vorauszahlungen und Kosten zusammengenommen. Negativ heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie beim Zahlungssaldo der Gemeinschaft. Die **Vorauszahlung** eines Zeitraums wird dabei aus dem monatlichen Betrag abgeleitet und nicht aus erfassten Zahlungen: ein voller Monat zählt voll, ein angebrochener tagesanteilig, und Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat, erscheint hier deshalb als jemand, der gezahlt hat.
 _Vermeiden_: Abrechnungsspitze (das ist dieselbe Größe gegenüber einem Eigentümer), Differenz, Nachforderung
 
 **Heizkostenbetrag**:

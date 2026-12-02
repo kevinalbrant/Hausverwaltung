@@ -8,12 +8,17 @@ import type { Eigentuemer } from './einheiten-begriffe.ts'
 
 export type VorschussEingabe = {
   /**
-   * Der Tag des Zahlungseingangs als `JJJJ-MM-TT`. Er allein entscheidet, in
-   * welche Wirtschaftsperiode der Vorschuss zählt — die Jahresabrechnung ist
-   * eine Ist-Rechnung nach Zufluss und Abfluss. Er muss deshalb in eine
-   * angelegte Periode fallen.
+   * Das Jahr, für das die Zahlung bestimmt ist. Es entscheidet, in welche
+   * Wirtschaftsperiode der Vorschuss zählt und kann vom Jahr des Zahlungstags
+   * abweichen.
    */
-  readonly datum: string
+  readonly zuordnungsjahr: number
+  /**
+   * Der bekannte tatsächliche Tag des Zahlungseingangs als `JJJJ-MM-TT`.
+   * `null`, wenn der Tag nicht bekannt ist; aus dem Zuordnungsjahr wird keiner
+   * abgeleitet.
+   */
+  readonly datum: string | null
   /**
    * Ganzzahlig in Cent, mit Vorzeichen: positiv fließt der Gemeinschaft zu.
    * Ein negativer Betrag ist eine **Erstattung** — die Rückzahlung eines
@@ -43,7 +48,7 @@ export type Vorschuss = VorschussEingabe & {
 /** Was ein Eigentümer in der gezeigten Periode gezahlt hat. */
 export type Vorschusszeile = {
   readonly eigentuemer: Eigentuemer
-  /** Die einzelnen Zahlungen, nach Datum und darin nach Erfassung geordnet. */
+  /** Die einzelnen Zahlungen; bekannte Zahlungstage zuerst, darin nach Erfassung geordnet. */
   readonly vorschuesse: readonly Vorschuss[]
   readonly summeCent: number
 }

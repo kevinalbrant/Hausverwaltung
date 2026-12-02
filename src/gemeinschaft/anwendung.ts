@@ -278,14 +278,15 @@ export type GemeinschaftAnwendung = {
 
   /**
    * Erfasst, was ein Eigentümer tatsächlich gezahlt hat, und gibt die Kennung
-   * zurück. In welche Periode der Vorschuss zählt, sagt sein Zahlungsdatum.
+   * zurück. Das Zuordnungsjahr entscheidet, in welche Periode die Zahlung
+   * eingeht; ihr bekannter tatsächlicher Zahlungstag ist optional.
    */
   vorschussErfassen(eingabe: VorschussEingabe): number
   vorschussAendern(id: number, eingabe: VorschussEingabe): void
   vorschussLoeschen(id: number): void
   /**
-   * Die Vorschüsse einer Periode, je Eigentümer und in Summe. Ohne Jahr die
-   * jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
+   * Die dem Jahr zugeordneten Vorschüsse, je Eigentümer und in Summe. Ohne
+   * Jahr die jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
    */
   vorschuesse(jahr?: number): Vorschussuebersicht
 

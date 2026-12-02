@@ -173,7 +173,7 @@ function vorschuesseJeEinheit(
  * Gezählt wird nur, was **zur** Gemeinschaft floss: eine Erstattung bleibt
  * außen vor. Diese Aufstellung gibt es allein, um Säumigkeit zu zeigen, und wer
  * im März sein Guthaben zurückbekommt und danach seinen vollen Vorschuss zahlt,
- * hat nichts versäumt. Die Vorschussübersicht und die Abrechnungsspitze zählen
+ * hat nichts versäumt. Die Vorschussübersicht und der Zahlungssaldo zählen
  * dagegen beide Richtungen — deshalb weicht diese Zahl von jenen ab, und die
  * Anzeige sagt es dazu.
  */
@@ -198,7 +198,7 @@ function rueckstaende(
       geplantCent,
       gezahltCent,
       // Gezahlt minus geplant: negativ heißt Rückstand — dasselbe Vorzeichen
-      // wie bei der Abrechnungsspitze, damit beide Zahlen gleich zu lesen sind.
+      // wie beim Zahlungssaldo, damit beide Zahlen gleich zu lesen sind.
       differenzCent: gezahltCent - geplantCent,
     }
   })

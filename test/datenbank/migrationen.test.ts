@@ -243,6 +243,37 @@ test('die Migration weist vorhandenen Vorschüssen das erste Bankkonto zu', () =
   }
 })
 
+test('die Vorschussmigration übernimmt bisherige Jahreszuordnung und Zahlungstage', () => {
+  const datei = frischeDatenbankdatei()
+  const alt = oeffneDatenbank(datei, migrationen.slice(0, 24))
+  alt.exec(`
+    INSERT INTO eigentuemer (id, name, strasse, plz, ort)
+      VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
+    INSERT INTO bankkonto (id, bezeichnung, zweck)
+      VALUES (1, 'Girokonto', 'bewirtschaftung');
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2025), (2026);
+    INSERT INTO vorschuss (id, datum, betrag_cent, eigentuemer_id, bankkonto_id)
+      VALUES (1, '2026-01-03', 24000, 1, 1), (2, '2025-03-15', -34000, 1, 1);
+  `)
+  alt.close()
+
+  const anwendung = gemeinschaftAnwendung(datei)
+  try {
+    const nach2025 = anwendung.vorschuesse(2025).jeEigentuemer[0]?.vorschuesse ?? []
+    const nach2026 = anwendung.vorschuesse(2026).jeEigentuemer[0]?.vorschuesse ?? []
+    assert.deepEqual(
+      nach2025.map(({ datum, betragCent, zuordnungsjahr }) => ({ datum, betragCent, zuordnungsjahr })),
+      [{ datum: '2025-03-15', betragCent: -34000, zuordnungsjahr: 2025 }],
+    )
+    assert.deepEqual(
+      nach2026.map(({ datum, betragCent, zuordnungsjahr }) => ({ datum, betragCent, zuordnungsjahr })),
+      [{ datum: '2026-01-03', betragCent: 24000, zuordnungsjahr: 2026 }],
+    )
+  } finally {
+    anwendung.schliessen()
+  }
+})
+
 test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', () => {
   const datei = frischeDatenbankdatei()
   const alterStand = oeffneDatenbank(datei, migrationen.slice(0, 19))

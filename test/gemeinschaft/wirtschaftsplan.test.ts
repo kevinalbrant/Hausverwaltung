@@ -191,18 +191,21 @@ test('die Übersicht stellt je Eigentümer den Plan den Zahlungseingängen gegen
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 30000,
     eigentuemerId: teile.vera,
     bankkontoId: teile.giro,
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-02-05',
     betragCent: 10000,
     eigentuemerId: teile.vera,
     bankkontoId: teile.giro,
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 50000,
     eigentuemerId: teile.marlene,
@@ -247,6 +250,7 @@ test('der Rückstand ist während der laufenden Periode abrufbar', () => {
   )
 
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-03-01',
     betragCent: 48000,
     eigentuemerId: teile.vera,
@@ -267,6 +271,7 @@ test('ein Eigentümer ohne Einheit fällt mit seiner Zahlung auf', () => {
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 5000,
     eigentuemerId: ohneEinheit,
@@ -294,6 +299,7 @@ test('ein noch nicht befüllter Wirtschaftsplan behauptet nicht fälschlich „k
   // Kostenarten, damit auch der geplante Vorschuss jedes Eigentümers 0 Cent
   // beträgt — obwohl beide eine Einheit besitzen.
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 10000,
     eigentuemerId: teile.vera,
@@ -316,6 +322,7 @@ test('ein Eigentümer ohne Einheit trägt hatEinheit: false', () => {
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 5000,
     eigentuemerId: ohneEinheit,
@@ -337,6 +344,7 @@ test('wer seine Einheit im Lauf der Periode verkauft, trägt für diese Periode 
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-01-05',
     betragCent: 10000,
     eigentuemerId: teile.vera,
@@ -465,7 +473,7 @@ test('ein erfasster Plan überdauert einen Neustart', () => {
   }
 })
 
-test('der Rückstand lässt Erstattungen aus, die Abrechnungsspitze zählt sie', () => {
+test('der Rückstand lässt Erstattungen aus, der Zahlungssaldo zählt sie', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
 
@@ -476,12 +484,14 @@ test('der Rückstand lässt Erstattungen aus, die Abrechnungsspitze zählt sie',
   // Vera bekommt im März das Guthaben des Vorjahres zurück und zahlt danach
   // ihre vollen 400 € — versäumt hat sie damit nichts.
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-03-01',
     betragCent: -15000,
     eigentuemerId: teile.vera,
     bankkontoId: teile.giro,
   })
   anwendung.vorschussErfassen({
+    zuordnungsjahr: 2027,
     datum: '2027-04-01',
     betragCent: 40000,
     eigentuemerId: teile.vera,
@@ -498,6 +508,6 @@ test('der Rückstand lässt Erstattungen aus, die Abrechnungsspitze zählt sie',
   )
 
   // Die Vorschussübersicht zählt dagegen beide Richtungen — sie ist die
-  // Grundlage der Abrechnungsspitze und darf nichts auslassen.
+  // Grundlage des Zahlungssaldos und darf nichts auslassen.
   assert.equal(anwendung.vorschuesse(2027).summeCent, 25000)
 })

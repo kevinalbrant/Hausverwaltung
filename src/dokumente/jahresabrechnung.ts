@@ -1,5 +1,4 @@
 import {
-  alsAbrechnungsspitze,
   alsEuro,
   alsTag,
   alsSchluesselwortFuerFassung,
@@ -121,6 +120,7 @@ export function einzelabrechnung(
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
         gesamtaufstellung(abrechnung, grund.jahr),
+        zahlungssaldoHinweis(),
         ...eigene.map((eintrag) => eigenerAnteil(eintrag)),
         ...(eigene.length > 1 ? [zusammen(eigene)] : []),
         ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
@@ -314,7 +314,8 @@ function einheitenuebersicht(abrechnung: Jahresabrechnung, jahr: number): string
 }
 
 /**
- * Einheiten nebeneinander: Kosten, Vorschüsse und Abrechnungsspitze je Zeile.
+ * Einheiten nebeneinander: Kosten, tatsächlich geleistete Vorschüsse und
+ * Zahlungssaldo je Zeile.
  *
  * Dieselbe Tabelle trägt die Gesamtabrechnung — dort alle Einheiten — und die
  * Einzelabrechnung eines Eigentümers mit mehreren — dort seine. Nur der
@@ -330,13 +331,13 @@ function gegenueberstellung(eigenschaften: {
 }): string {
   const { titel, eintraege, mitEigentuemer, summenwort, leer } = eigenschaften
 
-  return tabelle({
+  return zahlungssaldoHinweis() + tabelle({
     titel,
     spalten: [
       { kopf: 'Einheit' },
       { kopf: 'Kosten', zahl: true },
-      { kopf: 'Vorschüsse', zahl: true },
-      { kopf: 'Abrechnungsspitze', zahl: true },
+      { kopf: 'Geleistete Vorschüsse', zahl: true },
+      { kopf: 'Zahlungssaldo', zahl: true },
     ],
     zeilen: eintraege.map((eintrag) => [
       {
@@ -345,7 +346,7 @@ function gegenueberstellung(eigenschaften: {
       },
       { wert: alsEuro(eintrag.kostenCent) },
       { wert: alsEuro(eintrag.vorschuesseCent) },
-      { wert: alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent) },
+      { wert: alsEuro(eintrag.zahlungssaldoCent) },
     ]),
     fuss: eintraege.length === 0 ? [] : [summenzeile(summenwort, eintraege)],
     ...(leer === undefined ? {} : { leer }),
@@ -353,6 +354,11 @@ function gegenueberstellung(eigenschaften: {
     // aller acht auf der Gesamtabrechnung muss umbrechen dürfen.
     ungeteilt: !mitEigentuemer,
   })
+}
+
+/** Die Jahresabrechnung zeigt einen Zahlungssaldo aus Ist-Zahlungen, keine Forderung. */
+function zahlungssaldoHinweis(): string {
+  return '<p class="nebenbei">Der Zahlungssaldo vergleicht die Kosten mit tatsächlich erfassten Zahlungen. Ein positiver Wert bedeutet, dass die Zahlungen die Kosten übersteigen; ein negativer Wert zeigt Kosten, die durch die erfassten Zahlungen nicht gedeckt sind.</p>'
 }
 
 /**
@@ -375,10 +381,10 @@ function eigenerAnteil(eintrag: Einzelabrechnung): string {
     ]),
     fuss: [
       [{ wert: 'Ihre Kosten' }, { wert: alsEuro(eintrag.kostenCent) }],
-      [{ wert: 'Ihre Vorschüsse' }, { wert: alsEuro(eintrag.vorschuesseCent) }],
+      [{ wert: 'Ihre geleisteten Vorschüsse' }, { wert: alsEuro(eintrag.vorschuesseCent) }],
       [
-        { wert: 'Abrechnungsspitze' },
-        { wert: alsAbrechnungsspitze(eintrag.abrechnungsspitzeCent) },
+        { wert: 'Zahlungssaldo' },
+        { wert: alsEuro(eintrag.zahlungssaldoCent) },
       ],
     ],
     leer: 'Keine Kostenart erfasst.',
@@ -405,9 +411,7 @@ function summenzeile(wort: string, eintraege: readonly Einzelabrechnung[]): read
     { wert: wort },
     { wert: alsEuro(summe(eintraege.map((eintrag) => eintrag.kostenCent))) },
     { wert: alsEuro(summe(eintraege.map((eintrag) => eintrag.vorschuesseCent))) },
-    // Mit Wort und nicht bloß mit Vorzeichen, wie die Zeilen darüber: die
-    // Summenzeile einer Spalte muss sich lesen wie die Spalte.
-    { wert: alsAbrechnungsspitze(summe(eintraege.map((eintrag) => eintrag.abrechnungsspitzeCent))) },
+    { wert: alsEuro(summe(eintraege.map((eintrag) => eintrag.zahlungssaldoCent))) },
   ]
 }
 

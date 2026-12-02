@@ -482,8 +482,8 @@ export type Betriebskostenabrechnung = {
   readonly vorauszahlungenCent: number
   /**
    * Vorauszahlungen und Kosten zusammengenommen, aus Sicht des Mieters: negativ
-   * heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie bei der
-   * Abrechnungsspitze der Jahresabrechnung.
+   * heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie beim
+   * Zahlungssaldo der Jahresabrechnung.
    */
   readonly saldoCent: number
 }
