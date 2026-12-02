@@ -51,7 +51,7 @@ export function anlegen(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe
          kaltmiete_monatlich_cent
        ) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, 0), CASE WHEN ? IS NULL THEN 0 ELSE 1 END, ?, ?, COALESCE(?, 0))`,
     )
-    .run(...werte(eingabe))
+    .run(...mietverhaeltnisSqlWerte(eingabe))
 
   return Number(ergebnis.lastInsertRowid)
 }
@@ -81,7 +81,7 @@ export function aendern(
            kaltmiete_monatlich_cent = COALESCE(?, kaltmiete_monatlich_cent)
        WHERE id = ?`,
     )
-    .run(...werte(eingabe), id)
+    .run(...mietverhaeltnisSqlWerte(eingabe), id)
 
   if (ergebnis.changes === 0) throw new Eingabefehler(`Unbekanntes Mietverhältnis: ${id}`)
 }
@@ -241,7 +241,7 @@ function alle(datenbank: DatabaseSync): readonly Mietverhaeltnis[] {
 }
 
 /** Die Spaltenwerte in der Reihenfolge, in der beide Anweisungen sie erwarten. */
-function werte(eingabe: MietverhaeltnisEingabe): readonly (string | number | null)[] {
+function mietverhaeltnisSqlWerte(eingabe: MietverhaeltnisEingabe): readonly (string | number | null)[] {
   const personenzahl = eingabe.personenzahl ?? null
   return [
     eingabe.einheitId,

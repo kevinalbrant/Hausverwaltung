@@ -79,6 +79,9 @@ test('der Vermietungsbereich lässt sich über die API dauerhaft aus- und einsch
   assert.equal(anfang.status, 200)
   assert.deepEqual(JSON.parse(anfang.text), { aktiviert: false })
 
+  const ungueltig = await rufeApi('PUT', '/api/einstellungen/vermietung', { aktiviert: 'ja' })
+  assert.equal(ungueltig.status, 400)
+
   const eingeschaltet = await rufeApi('PUT', '/api/einstellungen/vermietung', { aktiviert: true })
   assert.equal(eingeschaltet.status, 200)
   assert.deepEqual(JSON.parse(eingeschaltet.text), { aktiviert: true })
