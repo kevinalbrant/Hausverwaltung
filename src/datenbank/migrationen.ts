@@ -912,7 +912,7 @@ export const migrationen: readonly Migration[] = [
       -- Der vom bisherigen Buchungsmodell abgeleitete Wert bleibt für
       -- historische Perioden lesbar. Ein manueller Jahresbetrag übersteuert
       -- ihn, statt zusätzlich zu den Umbuchungen gezählt zu werden.
-      CREATE TABLE ruecklagenzufuehrung (
+      CREATE TABLE jahresbetrag_erhaltungsruecklage (
         jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
         netto_cent INTEGER NOT NULL CHECK (typeof(netto_cent) = 'integer')
       );
@@ -920,7 +920,7 @@ export const migrationen: readonly Migration[] = [
       -- Die Zuführung hat keine Kostenart. Sie erhält deshalb eigene
       -- periodenbezogene Schlüssel- und Gewichtstabellen, verwendet in der
       -- Rechnung aber denselben fachlichen Verteilungsweg.
-      CREATE TABLE ruecklagenzufuehrung_umlageschluessel (
+      CREATE TABLE erhaltungsruecklage_umlageschluessel (
         jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
         typ TEXT NOT NULL CHECK (
           typ IN (
@@ -930,27 +930,27 @@ export const migrationen: readonly Migration[] = [
         )
       );
 
-      CREATE TABLE ruecklagenzufuehrung_fester_anteil (
+      CREATE TABLE erhaltungsruecklage_fester_anteil (
         jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
         einheit_id INTEGER NOT NULL REFERENCES einheit (id),
         gewicht INTEGER NOT NULL CHECK (typeof(gewicht) = 'integer' AND gewicht >= 0),
         PRIMARY KEY (jahr, einheit_id)
       );
 
-      CREATE TABLE ruecklagenzufuehrung_fester_eurobetrag (
+      CREATE TABLE erhaltungsruecklage_fester_eurobetrag (
         jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
         einheit_id INTEGER NOT NULL REFERENCES einheit (id),
         betrag_cent INTEGER CHECK (betrag_cent IS NULL OR typeof(betrag_cent) = 'integer'),
         PRIMARY KEY (jahr, einheit_id)
       );
 
-      CREATE TABLE ruecklagenzufuehrung_verbrauchsverteilung (
+      CREATE TABLE erhaltungsruecklage_verbrauchsverteilung (
         jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
         masseinheit TEXT NOT NULL,
         dezimalstellen INTEGER NOT NULL CHECK (dezimalstellen BETWEEN 0 AND 6)
       );
 
-      CREATE TABLE ruecklagenzufuehrung_verbrauchsmenge (
+      CREATE TABLE erhaltungsruecklage_verbrauchsmenge (
         jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
         einheit_id INTEGER NOT NULL REFERENCES einheit (id),
         menge INTEGER CHECK (menge IS NULL OR (typeof(menge) = 'integer' AND menge >= 0)),

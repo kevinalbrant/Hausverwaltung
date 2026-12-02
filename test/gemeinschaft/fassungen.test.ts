@@ -143,7 +143,7 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
   })
-  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
+  anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   const umbuchung = anwendung.umbuchungErfassen({
     datum: '2026-06-01',
     betragCent: 5000,

@@ -52,7 +52,7 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   anwendung.wirtschaftsperiodeAnlegen(2026)
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, dach, { typ: 'miteigentumsanteil' })
-  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
+  anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
     jahr: 2026,
     datum: '2026-03-01',

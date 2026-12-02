@@ -344,7 +344,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     bedingung: 'mitKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse }) => {
       const jahr = jahrangabe(adresse)
-      anwendung.ruecklagenzufuehrungSchluesselFestlegen(
+      anwendung.erhaltungsruecklageSchluesselFestlegen(
         jahr,
         (await liesJson(anfrage)) as UmlageschluesselEingabe,
       )
@@ -352,12 +352,12 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
-  'ruecklagenzufuehrung PUT': {
+  'jahresbetrag-erhaltungsruecklage PUT': {
     bedingung: 'ohneKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse }) => {
       const jahr = jahrangabe(adresse)
       const eingabe = (await liesJson(anfrage)) as { nettoZugefuehrtCent: number }
-      anwendung.ruecklagenzufuehrungFestlegen(jahr, eingabe.nettoZugefuehrtCent)
+      anwendung.jahresbetragErhaltungsruecklageFestlegen(jahr, eingabe.nettoZugefuehrtCent)
       sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
     },
   },

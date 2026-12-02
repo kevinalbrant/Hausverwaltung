@@ -66,17 +66,17 @@ export function festlegen(
  * eine Kostenart fest. Der eigene Speicherplatz folgt daraus, dass der Posten
  * keine Kostenart hat.
  */
-export function ruecklagenzufuehrungFestlegen(
+export function erhaltungsruecklageSchluesselFestlegen(
   datenbank: DatabaseSync,
   jahr: number,
   eingabe: UmlageschluesselEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Umlageschlüssel der Rücklagenzuführung')
+  pruefeOffen(datenbank, jahr, 'Schlüssel der Erhaltungsrücklage')
 
   if (!fuehrtErhaltungsruecklage(datenbank)) {
     throw new Eingabefehler(
-      'Umlageschlüssel der Rücklagenzuführung: zuerst ein Rücklagenkonto anlegen.',
+      'Schlüssel der Erhaltungsrücklage: zuerst ein Rücklagenkonto anlegen.',
     )
   }
 
@@ -154,11 +154,11 @@ function speichereSchluessel(
   const sonderposten = kostenartId === null
   const tabellen = sonderposten
     ? {
-        schluessel: 'ruecklagenzufuehrung_umlageschluessel',
-        anteile: 'ruecklagenzufuehrung_fester_anteil',
-        eurobetraege: 'ruecklagenzufuehrung_fester_eurobetrag',
-        verbrauch: 'ruecklagenzufuehrung_verbrauchsverteilung',
-        mengen: 'ruecklagenzufuehrung_verbrauchsmenge',
+        schluessel: 'erhaltungsruecklage_umlageschluessel',
+        anteile: 'erhaltungsruecklage_fester_anteil',
+        eurobetraege: 'erhaltungsruecklage_fester_eurobetrag',
+        verbrauch: 'erhaltungsruecklage_verbrauchsverteilung',
+        mengen: 'erhaltungsruecklage_verbrauchsmenge',
       }
     : {
         schluessel: 'umlageschluessel',
@@ -287,7 +287,7 @@ export function personenzahlen(datenbank: DatabaseSync, jahr: number): readonly 
  * heißt bei neuen Verteilungen „noch nicht ausgewählt“; migrierte
  * Bestandsperioden haben ihre frühere MEA-Auswahl als eigene Zeile erhalten.
  */
-type GespeicherteRuecklagenverteilung = {
+type GespeicherteErhaltungsruecklageVerteilung = {
   readonly schluessel: Schluesseltyp | null
   readonly festeAnteile: ReadonlyMap<number, number>
   readonly festeEurobetraege: ReadonlyMap<number, number | null>
@@ -295,16 +295,16 @@ type GespeicherteRuecklagenverteilung = {
 }
 
 /** Der Schlüssel und die dazugehörigen Werte des Rücklagenpostens. */
-export function gespeicherteRuecklagenverteilung(
+export function gespeicherteErhaltungsruecklageVerteilung(
   datenbank: DatabaseSync,
   jahr: number,
-): GespeicherteRuecklagenverteilung {
+): GespeicherteErhaltungsruecklageVerteilung {
   const schluessel = datenbank
-    .prepare('SELECT typ FROM ruecklagenzufuehrung_umlageschluessel WHERE jahr = ?')
+    .prepare('SELECT typ FROM erhaltungsruecklage_umlageschluessel WHERE jahr = ?')
     .get(jahr)
   const festeAnteile = new Map<number, number>()
   for (const zeile of datenbank
-    .prepare('SELECT einheit_id, gewicht FROM ruecklagenzufuehrung_fester_anteil WHERE jahr = ?')
+    .prepare('SELECT einheit_id, gewicht FROM erhaltungsruecklage_fester_anteil WHERE jahr = ?')
     .all(jahr)) {
     festeAnteile.set(Number(zeile['einheit_id']), Number(zeile['gewicht']))
   }
@@ -312,7 +312,7 @@ export function gespeicherteRuecklagenverteilung(
   const festeEurobetraege = new Map<number, number | null>()
   for (const zeile of datenbank
     .prepare(
-      'SELECT einheit_id, betrag_cent FROM ruecklagenzufuehrung_fester_eurobetrag WHERE jahr = ?',
+      'SELECT einheit_id, betrag_cent FROM erhaltungsruecklage_fester_eurobetrag WHERE jahr = ?',
     )
     .all(jahr)) {
     const betrag = zeile['betrag_cent']
@@ -324,14 +324,14 @@ export function gespeicherteRuecklagenverteilung(
 
   const verbrauchZeile = datenbank
     .prepare(
-      'SELECT masseinheit, dezimalstellen FROM ruecklagenzufuehrung_verbrauchsverteilung WHERE jahr = ?',
+      'SELECT masseinheit, dezimalstellen FROM erhaltungsruecklage_verbrauchsverteilung WHERE jahr = ?',
     )
     .get(jahr)
   let verbrauch: GespeicherteVerbrauchsverteilung | undefined
   if (verbrauchZeile !== undefined) {
     const mengen = new Map<number, number | null>()
     for (const zeile of datenbank
-      .prepare('SELECT einheit_id, menge FROM ruecklagenzufuehrung_verbrauchsmenge WHERE jahr = ?')
+      .prepare('SELECT einheit_id, menge FROM erhaltungsruecklage_verbrauchsmenge WHERE jahr = ?')
       .all(jahr)) {
       const menge = zeile['menge']
       mengen.set(Number(zeile['einheit_id']), menge === null ? null : Number(menge))

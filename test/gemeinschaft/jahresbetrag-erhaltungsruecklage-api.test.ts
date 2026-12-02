@@ -62,7 +62,7 @@ test('die API erfasst den Jahresbetrag und den ausdrücklich gewählten Rücklag
 
   const betragAntwort = await rufeApi(
     'PUT',
-    '/api/ruecklagenzufuehrung?jahr=2026',
+    '/api/jahresbetrag-erhaltungsruecklage?jahr=2026',
     { nettoZugefuehrtCent: 250000 },
   )
   const betragErgebnis = JSON.parse(betragAntwort.text) as {

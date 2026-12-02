@@ -4,7 +4,7 @@ import { Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Erfasst den Nettozufluss des Jahres unabhängig von den Kontoständen. */
-export function RuecklagenzufuehrungFormular(eigenschaften: {
+export function JahresbetragErhaltungsruecklageFormular(eigenschaften: {
   wert: number | null
   speichern: (nettoZugefuehrtCent: number) => Promise<void>
   abbrechen: () => void

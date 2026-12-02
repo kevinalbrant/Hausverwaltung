@@ -72,7 +72,7 @@ export type Postennachweis = {
   readonly nettoZugefuehrtCent?: number
   /**
    * Die Bewegungen, die den Betrag ergeben, nach Datum geordnet. Bei einer
-   * historischen Rücklagenzuführung und bei Kostenarten ist ihre Summe der
+   * historischen Umbuchungsableitung und bei Kostenarten ist ihre Summe der
    * Betrag des Postens. Ein manuell erfasster Jahresbetrag hat stattdessen eine
    * eigene Herkunft und keine zusätzlichen Umbuchungszeilen.
    *

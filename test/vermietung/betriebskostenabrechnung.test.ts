@@ -177,7 +177,7 @@ test('die Zuführung zur Erhaltungsrücklage bleibt außen vor', () => {
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
   })
-  gemeinschaft.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
+  gemeinschaft.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   gemeinschaft.umbuchungErfassen({
     datum: '2026-03-01',
     betragCent: 400000,

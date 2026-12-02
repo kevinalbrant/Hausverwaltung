@@ -31,7 +31,7 @@ import {
 import { Dialog } from './Dialog.tsx'
 import { EurobetraegeFormular } from './EurobetraegeFormular.tsx'
 import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
-import { RuecklagenzufuehrungFormular } from './RuecklagenzufuehrungFormular.tsx'
+import { JahresbetragErhaltungsruecklageFormular } from './JahresbetragErhaltungsruecklageFormular.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { Verbrauchsformular } from './Verbrauchsformular.tsx'
@@ -45,7 +45,7 @@ type Bearbeitung =
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
   | { readonly art: 'festeEurobetraege'; readonly posten: Verteilungsposten }
   | { readonly art: 'verbrauch'; readonly posten: Verteilungsposten }
-  | { readonly art: 'ruecklagenzufuehrung'; readonly posten: Verteilungsposten }
+  | { readonly art: 'jahresbetragErhaltungsruecklage'; readonly posten: Verteilungsposten }
 
 export function VerteilungSeite() {
   const {
@@ -92,7 +92,7 @@ export function VerteilungSeite() {
     }
   }
 
-  /** Der Schlüssel für Kostenposten und Rücklagenzuführung wird je Periode ausdrücklich gewählt. */
+  /** Der Schlüssel für Kostenposten und die Zuführung zur Erhaltungsrücklage wird je Periode ausdrücklich gewählt. */
   function schluesselWaehlen(posten: Verteilungsposten, typ: Schluesseltyp): void {
     void aendere(() =>
       sendeAnfrage(
@@ -163,10 +163,10 @@ export function VerteilungSeite() {
     if (gelungen) schliessen()
   }
 
-  async function ruecklagenzufuehrungSpeichern(nettoZugefuehrtCent: number): Promise<void> {
+  async function jahresbetragErhaltungsruecklageSpeichern(nettoZugefuehrtCent: number): Promise<void> {
     const gelungen = await aendere(() =>
       sendeAnfrage(
-        '/api/ruecklagenzufuehrung' + jahrAbfrage(uebersicht),
+        '/api/jahresbetrag-erhaltungsruecklage' + jahrAbfrage(uebersicht),
         'PUT',
         { nettoZugefuehrtCent },
       ),
@@ -260,7 +260,7 @@ export function VerteilungSeite() {
             anteileAendern={(posten) => bearbeite({ art: 'festeAnteile', posten })}
             eurobetraegeAendern={(posten) => bearbeite({ art: 'festeEurobetraege', posten })}
             verbrauchAendern={(posten) => bearbeite({ art: 'verbrauch', posten })}
-            ruecklagenzufuehrungAendern={(posten) => bearbeite({ art: 'ruecklagenzufuehrung', posten })}
+            jahresbetragErhaltungsruecklageAendern={(posten) => bearbeite({ art: 'jahresbetragErhaltungsruecklage', posten })}
           />
           <Anteile uebersicht={uebersicht} />
           <Personenzahlen
@@ -326,14 +326,14 @@ export function VerteilungSeite() {
               gesperrt={gesperrt}
             />
           )}
-          {bearbeitung.art === 'ruecklagenzufuehrung' && (
-            <RuecklagenzufuehrungFormular
+          {bearbeitung.art === 'jahresbetragErhaltungsruecklage' && (
+            <JahresbetragErhaltungsruecklageFormular
               wert={
                 bearbeitung.posten.herkunft === 'jahresbetrag'
                   ? bearbeitung.posten.nettoZugefuehrtCent ?? null
                   : null
               }
-              speichern={ruecklagenzufuehrungSpeichern}
+              speichern={jahresbetragErhaltungsruecklageSpeichern}
               abbrechen={schliessen}
               gesperrt={gesperrt}
             />
@@ -375,7 +375,7 @@ function Umlageschluessel(eigenschaften: {
   anteileAendern: (posten: Verteilungsposten) => void
   eurobetraegeAendern: (posten: Verteilungsposten) => void
   verbrauchAendern: (posten: Verteilungsposten) => void
-  ruecklagenzufuehrungAendern: (posten: Verteilungsposten) => void
+  jahresbetragErhaltungsruecklageAendern: (posten: Verteilungsposten) => void
 }) {
   const { uebersicht } = eigenschaften
 
@@ -465,7 +465,7 @@ function Umlageschluessel(eigenschaften: {
                     type="button"
                     className="leise"
                     disabled={uebersicht.abgeschlossen}
-                    onClick={() => eigenschaften.ruecklagenzufuehrungAendern(posten)}
+                    onClick={() => eigenschaften.jahresbetragErhaltungsruecklageAendern(posten)}
                   >
                     {posten.herkunft === 'jahresbetrag' ? 'Jahresbetrag ändern' : 'Jahresbetrag erfassen'}
                   </button>
@@ -803,7 +803,7 @@ function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
   if (bearbeitung.art === 'festeAnteile') return `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
   if (bearbeitung.art === 'festeEurobetraege') return `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
-  if (bearbeitung.art === 'ruecklagenzufuehrung') return 'Jahresbetrag der Rücklagenzuführung'
+  if (bearbeitung.art === 'jahresbetragErhaltungsruecklage') return 'Jahresbetrag zur Erhaltungsrücklage'
   return `Direktverbrauch: ${bearbeitung.posten.bezeichnung}`
 }
 

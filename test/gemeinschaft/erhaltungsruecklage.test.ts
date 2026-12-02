@@ -8,7 +8,7 @@ import {
   type GemeinschaftAnwendung,
   type Jahresabrechnung,
 } from '../../src/gemeinschaft/anwendung.ts'
-import { beispielEigentuemer, frischeAnwendung } from '../hilfen/anwendung.ts'
+import { beispielEigentuemer, beispielStammdaten, frischeAnwendung } from '../hilfen/anwendung.ts'
 
 /**
  * Zwei Einheiten mit den Miteigentumsanteilen 400 und 600, zwei Bankkonten und
@@ -59,7 +59,7 @@ function aufbau(anwendung: GemeinschaftAnwendung, ruecklagenSchluesselFestlegen 
 
   if (ruecklagenSchluesselFestlegen) {
     for (const jahr of [2026, 2027]) {
-      anwendung.ruecklagenzufuehrungSchluesselFestlegen(jahr, { typ: 'miteigentumsanteil' })
+      anwendung.erhaltungsruecklageSchluesselFestlegen(jahr, { typ: 'miteigentumsanteil' })
     }
   }
 
@@ -498,6 +498,7 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung, false)
   const [erste, zweite] = teile.einheiten
+  anwendung.stammdatenPflegen(beispielStammdaten)
 
   anwendung.umbuchungErfassen({
     datum: '2026-03-01',
@@ -520,9 +521,11 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
   assert.throws(() => anwendung.wirtschaftsperiodeAbschliessen(2026), Eingabefehler)
 
+  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
+
   const ruecklagenstand = stand(anwendung, teile.ruecklage)
-  anwendung.ruecklagenzufuehrungFestlegen(2026, 100000)
-  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, { typ: 'einheitenzahl' })
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 100000)
+  anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'einheitenzahl' })
 
   // Zinsen und eine spätere Rückübertragung ändern den manuell festgehaltenen
   // Betrag nicht und werden ihm auch nicht ein zweites Mal zugeschlagen.
@@ -562,9 +565,9 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), erste, zufuehrungErhaltungsruecklage), -50000)
   assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), zweite, zufuehrungErhaltungsruecklage), -50000)
 
-  assert.throws(() => anwendung.ruecklagenzufuehrungFestlegen(2026, 200000), Eingabefehler)
+  assert.throws(() => anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 200000), Eingabefehler)
   anwendung.wirtschaftsperiodeOeffnen(2026, 'Der Jahresbetrag wurde berichtigt.')
-  anwendung.ruecklagenzufuehrungFestlegen(2026, 120000)
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 120000)
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   assert.equal(
@@ -577,13 +580,13 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   )
 })
 
-test('die Rücklagenzuführung kann wie Kosten mit festen Eurobeträgen vollständig verteilt werden', () => {
+test('der Jahresbetrag der Erhaltungsrücklage kann vollständig mit festen Eurobeträgen verteilt werden', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   const [erste, zweite] = teile.einheiten
 
-  anwendung.ruecklagenzufuehrungFestlegen(2026, 100000)
-  anwendung.ruecklagenzufuehrungSchluesselFestlegen(2026, {
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 100000)
+  anwendung.erhaltungsruecklageSchluesselFestlegen(2026, {
     typ: 'festeEurobetraege',
     festeEurobetraege: [
       { einheitId: erste, betragCent: -40000 },
@@ -597,5 +600,35 @@ test('die Rücklagenzuführung kann wie Kosten mit festen Eurobeträgen vollstä
   assert.equal(zufuehrung.schluessel, 'festeEurobetraege')
   assert.deepEqual(zufuehrung.anteile.map((eintrag) => eintrag.betragCent), [-40000, -60000])
   assert.equal(zufuehrung.offenCent, 0)
+  assert.equal(verteilung.vollstaendigkeit.vollstaendig, true)
+})
+
+
+test('der Jahresbetrag der Erhaltungsrücklage kann nach Verbrauch verteilt werden', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const [erste, zweite] = teile.einheiten
+
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 100000)
+  anwendung.erhaltungsruecklageSchluesselFestlegen(2026, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: [
+        { einheitId: erste, menge: '1' },
+        { einheitId: zweite, menge: '3' },
+      ],
+    },
+  })
+
+  const verteilung = anwendung.verteilung(2026)
+  const posten = verteilung.posten.find(
+    (eintrag) => eintrag.bezeichnung === zufuehrungErhaltungsruecklage,
+  )
+  assert.ok(posten !== undefined)
+  assert.equal(posten.schluessel, 'verbrauch')
+  assert.equal(posten.verbrauch?.gesamtmenge, '4')
+  assert.deepEqual(posten.anteile.map((anteil) => anteil.betragCent), [-25000, -75000])
   assert.equal(verteilung.vollstaendigkeit.vollstaendig, true)
 })

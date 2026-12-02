@@ -38,7 +38,7 @@ import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as jahreskontostaende from './jahreskontostaende.ts'
 import * as kostenarten from './kostenarten.ts'
 import * as personenzahlen from './personenzahlen.ts'
-import * as ruecklagenzufuehrung from './ruecklagenzufuehrung.ts'
+import * as jahresbetragErhaltungsruecklage from './jahresbetragErhaltungsruecklage.ts'
 import * as stammdaten from './stammdaten.ts'
 import * as umbuchungen from './umbuchungen.ts'
 import * as umlageschluessel from './umlageschluessel.ts'
@@ -256,9 +256,9 @@ export type GemeinschaftAnwendung = {
    * verwendet den entgegengesetzten Vorzeichenwert. Ein manueller Betrag ersetzt
    * die aus historischen Umbuchungen abgeleitete Summe.
    */
-  ruecklagenzufuehrungFestlegen(jahr: number, nettoZugefuehrtCent: number): void
-  /** Legt für die Rücklagenzuführung ausdrücklich denselben Umlageschlüssel wie für Kosten fest. */
-  ruecklagenzufuehrungSchluesselFestlegen(
+  jahresbetragErhaltungsruecklageFestlegen(jahr: number, nettoZugefuehrtCent: number): void
+  /** Legt für die Zuführung zur Erhaltungsrücklage ausdrücklich einen Umlageschlüssel fest. */
+  erhaltungsruecklageSchluesselFestlegen(
     jahr: number,
     eingabe: UmlageschluesselEingabe,
   ): void
@@ -441,10 +441,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     wirtschaftsperiodeAnlegen: (jahr) => wirtschaftsperioden.anlegen(datenbank, jahr),
     umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
-    ruecklagenzufuehrungFestlegen: (jahr, nettoCent) =>
-      ruecklagenzufuehrung.festlegen(datenbank, jahr, nettoCent),
-    ruecklagenzufuehrungSchluesselFestlegen: (jahr, eingabe) =>
-      umlageschluessel.ruecklagenzufuehrungFestlegen(datenbank, jahr, eingabe),
+    jahresbetragErhaltungsruecklageFestlegen: (jahr, nettoCent) =>
+      jahresbetragErhaltungsruecklage.festlegen(datenbank, jahr, nettoCent),
+    erhaltungsruecklageSchluesselFestlegen: (jahr, eingabe) =>
+      umlageschluessel.erhaltungsruecklageSchluesselFestlegen(datenbank, jahr, eingabe),
     personenzahlenFestlegen: (jahr, eingabe) =>
       umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
     personenzahlAenderungFestlegen: (eingabe) =>

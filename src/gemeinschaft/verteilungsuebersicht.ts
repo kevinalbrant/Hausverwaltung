@@ -13,10 +13,10 @@ import { einheitenDerPeriode } from './einheiten.ts'
 import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
 import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
 import {
-  gespeicherteRuecklagenverteilung,
+  gespeicherteErhaltungsruecklageVerteilung,
   personenzahlen as altePersonenzahlen,
 } from './umlageschluessel.ts'
-import { manuellErfassterNettobetrag } from './ruecklagenzufuehrung.ts'
+import { manuellErfassterNettobetrag } from './jahresbetragErhaltungsruecklage.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
 import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
@@ -129,7 +129,7 @@ function zufuehrungsposten(
 ): readonly Verteilungsposten[] {
   if (!fuehrtErhaltungsruecklage(datenbank)) return []
 
-  const werte = gespeicherteRuecklagenverteilung(datenbank, jahr)
+  const werte = gespeicherteErhaltungsruecklageVerteilung(datenbank, jahr)
   const posten = verteilePosten(
     { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
     werte.schluessel,

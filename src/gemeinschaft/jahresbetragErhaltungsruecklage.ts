@@ -28,7 +28,7 @@ export function festlegen(datenbank: DatabaseSync, jahr: number, nettoZugefuehrt
 
   datenbank
     .prepare(
-      `INSERT INTO ruecklagenzufuehrung (jahr, netto_cent) VALUES (?, ?)
+      `INSERT INTO jahresbetrag_erhaltungsruecklage (jahr, netto_cent) VALUES (?, ?)
        ON CONFLICT (jahr) DO UPDATE SET netto_cent = excluded.netto_cent`,
     )
     .run(jahr, nettoZugefuehrtCent)
@@ -37,7 +37,7 @@ export function festlegen(datenbank: DatabaseSync, jahr: number, nettoZugefuehrt
 /** Der manuelle Nettobetrag, oder null, solange die Periode den Altpfad nutzt. */
 export function manuellErfassterNettobetrag(datenbank: DatabaseSync, jahr: number): number | null {
   const zeile = datenbank
-    .prepare('SELECT netto_cent FROM ruecklagenzufuehrung WHERE jahr = ?')
+    .prepare('SELECT netto_cent FROM jahresbetrag_erhaltungsruecklage WHERE jahr = ?')
     .get(jahr)
   return zeile === undefined ? null : Number(zeile['netto_cent'])
 }
