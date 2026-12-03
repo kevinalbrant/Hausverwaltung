@@ -12,7 +12,8 @@ import {
   type Wirtschaftsplan,
 } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
-import { alsGesamtschluesselwert, alsSchluesselwert, gewichtssumme } from './rechenweg.ts'
+import { gewichtssumme } from '../rechnen/verteilung.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
 import {
   alsAbsender,
   blatt,

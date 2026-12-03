@@ -1,15 +1,11 @@
 import { alsEuro, alsGewicht, alsVerbrauchsmasstab } from '../darstellung/format.ts'
 import type { Schluesseltyp } from '../gemeinschaft/begriffe.ts'
+import { gewichtssumme } from '../rechnen/verteilung.ts'
 
 type Verbrauch = {
   readonly menge?: string | null
   readonly gesamtmenge: string | null
   readonly masseinheit: string
-}
-
-/** Der gemeinsame Nenner der überlieferten Einheitsgewichte. */
-export function gewichtssumme(gewichte: readonly { readonly gewicht?: number | null }[]): number {
-  return gewichte.reduce((summe, eintrag) => summe + (eintrag.gewicht ?? 0), 0)
 }
 
 /** Der Zahlenwert, der für genau diesen Schlüssel tatsächlich in die Verteilung einging. */

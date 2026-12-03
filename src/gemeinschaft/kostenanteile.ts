@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
+import { gewichtssumme } from '../rechnen/verteilung.ts'
 import { Eingabefehler, schluesselVorbelegung, type Kostenanteile } from './begriffe.ts'
 import { geltendeFassung, zahlen } from './fassungen.ts'
 import { liste, pruefeAngelegt } from './wirtschaftsperioden.ts'
@@ -97,7 +98,7 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
               gesamtgewicht:
                 nachweis === null || gewichte.length === 0
                   ? null
-                  : gewichte.reduce((summe, wert) => summe + wert.gewicht, 0),
+                  : gewichtssumme(gewichte),
               personentage: nachweis?.personenzeiten !== undefined,
               nachweisUeberliefert: nachweis !== null,
             },

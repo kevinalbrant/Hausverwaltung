@@ -7,7 +7,8 @@ import {
   summe,
   unverteiltNachSchluessel,
 } from '../darstellung/format.ts'
-import { alsGesamtschluesselwert, alsSchluesselwert, gewichtssumme } from './rechenweg.ts'
+import { gewichtssumme } from '../rechnen/verteilung.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
 import {
   Eingabefehler,
   type Abrechnungsposten,

@@ -14,6 +14,13 @@
  * und sie trägt nichts über die Grenze, weil sie von nichts weiß.
  */
 
+/** Die Summe der in einem Nachweis überlieferten Gewichte. */
+export function gewichtssumme(
+  gewichte: readonly { readonly gewicht?: number | null }[],
+): number {
+  return gewichte.reduce((summe, eintrag) => summe + (eintrag.gewicht ?? 0), 0)
+}
+
 /**
  * Verteilt `betragCent` im Verhältnis der `gewichte`.
  *
