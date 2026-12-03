@@ -7,6 +7,11 @@ type Verbrauch = {
   readonly masseinheit: string
 }
 
+/** Der gemeinsame Nenner der überlieferten Einheitsgewichte. */
+export function gewichtssumme(gewichte: readonly { readonly gewicht?: number | null }[]): number {
+  return gewichte.reduce((summe, eintrag) => summe + (eintrag.gewicht ?? 0), 0)
+}
+
 /** Der Zahlenwert, der für genau diesen Schlüssel tatsächlich in die Verteilung einging. */
 export function alsSchluesselwert(
   schluessel: Schluesseltyp | null,

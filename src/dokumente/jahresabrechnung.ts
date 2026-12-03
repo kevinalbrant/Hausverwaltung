@@ -7,7 +7,7 @@ import {
   summe,
   unverteiltNachSchluessel,
 } from '../darstellung/format.ts'
-import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert, gewichtssumme } from './rechenweg.ts'
 import {
   Eingabefehler,
   type Abrechnungsposten,
@@ -197,7 +197,7 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
             gesamtgewicht:
               posten.nachweis === null
                 ? null
-                : summe(posten.nachweis.gewichte.map((eintrag) => eintrag.gewicht)),
+                : gewichtssumme(posten.nachweis.gewichte),
             personentage: posten.nachweis?.personenzeiten !== undefined,
             verbrauch: posten.verbrauch,
             ueberliefert: posten.nachweis !== null,
@@ -241,7 +241,7 @@ function rechenwege(
     const nachweis = posten.nachweis
     const gewichte = nachweis?.gewichte ?? []
     const gesamtgewicht =
-      nachweis === null ? null : summe(gewichte.map((eintrag) => eintrag.gewicht))
+      nachweis === null ? null : gewichtssumme(gewichte)
     const schluessel = alsSchluesselwortFuerFassung(
       posten.schluessel,
       nachweis?.personenzeiten !== undefined,
@@ -473,7 +473,7 @@ function eigenerAnteil(
                   gesamtgewicht:
                     nachweis === null
                       ? null
-                      : summe((nachweis?.gewichte ?? []).map((wert) => wert.gewicht)),
+                      : gewichtssumme(nachweis?.gewichte ?? []),
                   personentage: nachweis?.personenzeiten !== undefined,
                   festeZuordnungCent: anteil.betragCent,
                   verbrauch: anteil.verbrauch,

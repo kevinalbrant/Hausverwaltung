@@ -12,7 +12,7 @@ import {
   type Wirtschaftsplan,
 } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
-import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert, gewichtssumme } from './rechenweg.ts'
 import {
   alsAbsender,
   blatt,
@@ -104,9 +104,7 @@ function geplanteKosten(plan: Wirtschaftsplan, jahr: number): string {
         wert: alsSchluesselwort(posten.schluessel),
         nebenbei: [
           alsGesamtschluesselwert(posten.schluessel, {
-            gesamtgewicht: summe(
-              posten.anteile.map((anteil) => anteil.gewicht ?? 0),
-            ),
+            gesamtgewicht: gewichtssumme(posten.anteile),
             personentage: posten.personenzeiten !== undefined,
             verbrauch: posten.verbrauch,
             ueberliefert: true,
@@ -168,7 +166,7 @@ function eigenerVorschuss(
         {
           wert: alsSchluesselwert(posten.schluessel, {
             gewicht: anteil?.gewicht,
-            gesamtgewicht: summe(posten.anteile.map((wert) => wert.gewicht ?? 0)),
+            gesamtgewicht: gewichtssumme(posten.anteile),
             personentage: posten.personenzeiten !== undefined,
             festeZuordnungCent: anteil?.betragCent,
             verbrauch: anteil?.verbrauch,
