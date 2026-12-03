@@ -106,7 +106,7 @@ export function KontoSeite() {
             <tbody>
               {staende.map((stand) => <tr key={stand.bankkonto.id}>
                 <th scope="row">{stand.bankkonto.bezeichnung}</th>
-                <td className="zahl">{stand.anfangsbestandCent === null ? <span className="abweichung">Anfangsbestand fehlt</span> : alsEuro(stand.anfangsbestandCent)}</td>
+                <td className="zahl">{stand.anfangsbestandCent === null ? <span className="betrag-achtung">Anfangsbestand fehlt</span> : alsEuro(stand.anfangsbestandCent)}</td>
                 <td className="zahl">{alsEuro(stand.bewegungenCent)}</td>
                 <td className="zahl">{stand.berechneterEndbestandCent === null ? '—' : alsEuro(stand.berechneterEndbestandCent)}</td>
                 <td className="zahl">{stand.endbestandCent === null ? 'Noch nicht erfasst' : alsEuro(stand.endbestandCent)}</td>

@@ -232,10 +232,33 @@ export function EinheitenSeite() {
               </tr>
             )}
           </tbody>
+          <tfoot>
+            <tr>
+              <td>Summe</td>
+              <td className={`zahl ${uebersicht.miteigentumsanteileWeichenAb ? 'betrag-achtung' : ''}`}>
+                {uebersicht.miteigentumsanteileSumme}
+                {uebersicht.miteigentumsanteileGesamt !== null &&
+                  ` von ${uebersicht.miteigentumsanteileGesamt}`}
+              </td>
+              <td className="zahl">
+                {alsQuadratmeter(
+                  uebersicht.einheiten.reduce(
+                    (summe, einheit) => summe + einheit.wohnflaecheQuadratdezimeter,
+                    0,
+                  ),
+                )}
+              </td>
+              <td colSpan={2} className={uebersicht.miteigentumsanteileWeichenAb ? 'betrag-achtung' : 'nebenbei'}>
+                {uebersicht.miteigentumsanteileGesamt === null
+                  ? 'Ein Gesamtwert zum Vergleich ist noch nicht erfasst.'
+                  : uebersicht.miteigentumsanteileWeichenAb
+                    ? 'Die Summe weicht vom hinterlegten Gesamtwert ab.'
+                    : ''}
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-
-      <Anteilsabgleich uebersicht={uebersicht} />
 
       <section className="karte einheiten-personen" aria-labelledby="einheiten-personen-titel">
         <div className="einheiten-personen-kopf">
@@ -392,27 +415,6 @@ function ersteZuordnung(uebersicht: Einheitenuebersicht, einheitId: number): Eig
  * abweichende Summe ist ein Hinweis auf einen Tippfehler, kein Fehler der
  * Eingabe.
  */
-function Anteilsabgleich(eigenschaften: { uebersicht: Einheitenuebersicht }) {
-  const { miteigentumsanteileSumme, miteigentumsanteileGesamt, miteigentumsanteileWeichenAb } =
-    eigenschaften.uebersicht
-
-  if (miteigentumsanteileGesamt === null) {
-    return (
-      <p role="status">
-        Summe der Miteigentumsanteile: {miteigentumsanteileSumme}. Ein Gesamtwert zum Vergleich
-        steht erst fest, wenn die Stammdaten der Gemeinschaft erfasst sind.
-      </p>
-    )
-  }
-
-  return (
-    <p role="status" className={miteigentumsanteileWeichenAb ? 'abweichung' : undefined}>
-      Summe der Miteigentumsanteile: {miteigentumsanteileSumme} von {miteigentumsanteileGesamt}
-      {miteigentumsanteileWeichenAb && ' — die Summe weicht vom hinterlegten Gesamtwert ab.'}
-    </p>
-  )
-}
-
 function alsZeile({ anschrift }: Eigentuemer): string {
   return [anschrift.strasse, `${anschrift.plz} ${anschrift.ort}`.trim()]
     .filter((teil) => teil.trim() !== '')

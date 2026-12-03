@@ -524,7 +524,7 @@ td .nebenbei {
 }
 
 .konto-jahresbewegungen {
-  padding: 1rem 1.25rem;
+  padding: 0;
 }
 
 .konto-jahresbewegungen h2,
@@ -535,14 +535,23 @@ td .nebenbei {
   font-weight: 600;
 }
 
+.konto-jahresbewegungen h2 {
+  padding: 1rem 1.25rem 1.2rem;
+}
+
 .konto-jahresbewegungen > p:last-child {
-  margin: 0.75rem 0 0;
+  margin: 0.75rem 1.25rem 1rem;
   color: var(--schrift-leise);
   font-size: 0.8rem;
 }
 
 .konto-tabelle {
   overflow-x: auto;
+}
+
+.einheiten-personen-kopf {
+  margin-bottom: 0.75rem;
+  padding-inline: 1rem;
 }
 
 .konto-bankkonten h2 {
