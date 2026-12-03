@@ -17,6 +17,7 @@ import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 import { VorschussStapelFormular } from './VorschussStapelFormular.tsx'
 import { monatsname } from './monate.ts'
@@ -313,20 +314,10 @@ function Einzelvorschuesse(eigenschaften: {
               <td>{kontoname.get(vorschuss.bankkontoId) ?? '—'}</td>
               <td className="zahl">{alsEuro(vorschuss.betragCent)}</td>
               <td>
-                <button
-                  type="button"
-                  className="leise"
-                  onClick={() => eigenschaften.aendern(vorschuss)}
-                >
-                  Ändern
-                </button>{' '}
-                <button
-                  type="button"
-                  className="leise"
-                  onClick={() => eigenschaften.loeschen(vorschuss, name)}
-                >
-                  Löschen
-                </button>
+                <div className="tabellenaktionen">
+                  <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Vorschuss ändern" ausfuehren={() => eigenschaften.aendern(vorschuss)} />
+                  <TabellenAktionsknopf symbol="loeschen" beschriftung="Vorschuss löschen" ausfuehren={() => eigenschaften.loeschen(vorschuss, name)} />
+                </div>
               </td>
             </tr>
           ))}

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BetriebskostenSeite } from './BetriebskostenSeite.tsx'
 import { BuchungenSeite } from './BuchungenSeite.tsx'
 import { EinheitenSeite } from './EinheitenSeite.tsx'
+import { EigentuemerSeite } from './EigentuemerSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
 import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
@@ -16,6 +17,7 @@ import { KontoSeite } from './KontoSeite.tsx'
 
 const gemeinschaftsseiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
+  eigentuemer: { beschriftung: 'Eigentümer', inhalt: EigentuemerSeite },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
   buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },

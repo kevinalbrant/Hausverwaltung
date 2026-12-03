@@ -67,23 +67,25 @@ export function EigentuemerFelder(eigenschaften: {
 
 /** Ändert die Anschrift eines Eigentümers — an einer Stelle für alle seine Einheiten. */
 export function EigentuemerFormular(eigenschaften: {
-  eigentuemer: Eigentuemer
-  speichern: (eingabe: EigentuemerEingabe) => Promise<void>
+  eigentuemer: Eigentuemer | null
+  speichern: (id: number | null, eingabe: EigentuemerEingabe) => Promise<void>
   abbrechen: () => void
   gesperrt: boolean
 }) {
-  const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(eigenschaften.eigentuemer)
+  const [entwurf, setEntwurf] = useState<EigentuemerEingabe>(
+    eigenschaften.eigentuemer ?? leererEigentuemer,
+  )
 
   return (
     <div className="speicherflaeche">
       <form
         onSubmit={(ereignis) => {
           ereignis.preventDefault()
-          void eigenschaften.speichern(entwurf)
+          void eigenschaften.speichern(eigenschaften.eigentuemer?.id ?? null, entwurf)
         }}
       >
         <fieldset className="blank">
-          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu={false} />
+          <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu={eigenschaften.eigentuemer === null} />
         </fieldset>
         <div className="knopfreihe abschluss">
           <button

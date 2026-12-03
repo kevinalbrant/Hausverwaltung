@@ -6,6 +6,7 @@ import { sendeAnfrage, type Buchungsantwort } from './api.ts'
 import { BuchungFormular } from './BuchungFormular.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
@@ -16,7 +17,6 @@ export function BuchungenSeite() {
   const { jahr } = useJahreskontext()
   const [uebersicht, setUebersicht] = useState<Buchungsuebersicht | null>(null)
   const [filter, setFilter] = useState(ohneFilter)
-  const [datumFilter, setDatumFilter] = useState(false)
   const [bearbeitung, setBearbeitung] = useState<Buchung | null | undefined>(undefined)
   const [hinweis, setHinweis] = useState('')
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
@@ -73,7 +73,13 @@ export function BuchungenSeite() {
 
   return <>
     {kopf}
-    <div className="karte filter buchungsfilter" aria-label="Buchungen filtern">
+    <section className="karte buchungen-karte" aria-labelledby="buchungen-liste-titel">
+      <div className="knopfreihe tabellenaktion">
+        <h2 id="buchungen-liste-titel">Erfasste Buchungen</h2>
+        <button type="button" className="haupt" disabled={!uebersicht.bankkonten.length || !uebersicht.kostenarten.length} onClick={() => setBearbeitung(null)}>Buchung erfassen</button>
+      </div>
+      {(!uebersicht.bankkonten.length || !uebersicht.kostenarten.length) && <p className="nebenbei buchungen-voraussetzung">Zum Erfassen braucht es ein Bankkonto und mindestens eine Kostenart.</p>}
+      <div className="filter buchungsfilter" aria-label="Buchungen filtern">
       <label>
         Kostenart
         <select value={filter.kostenartId} onChange={(event) => setFilter({ ...filter, kostenartId: event.target.value })}>
@@ -88,17 +94,12 @@ export function BuchungenSeite() {
           {uebersicht.bankkonten.map((bankkonto) => <option key={bankkonto.id} value={bankkonto.id}>{bankkonto.bezeichnung}</option>)}
         </select>
       </label>
-      <details className="buchungsfilter-datum" open={datumFilter} onToggle={(event) => setDatumFilter(event.currentTarget.open)}>
-        <summary>Weitere Filter: Zahlungstag</summary>
-        <div className="buchungsfilter-datumsfelder">
-          <label>Zahlungstag von<input type="date" value={filter.von} onChange={(event) => setFilter({ ...filter, von: event.target.value })} /></label>
-          <label>Zahlungstag bis<input type="date" value={filter.bis} onChange={(event) => setFilter({ ...filter, bis: event.target.value })} /></label>
-        </div>
-      </details>
-      <button type="button" className="leise" onClick={() => setFilter(ohneFilter)}>Zusatzfilter zurücksetzen</button>
-    </div>
+      <label>Zahlungstag von<input type="date" value={filter.von} onChange={(event) => setFilter({ ...filter, von: event.target.value })} /></label>
+      <label>Zahlungstag bis<input type="date" value={filter.bis} onChange={(event) => setFilter({ ...filter, bis: event.target.value })} /></label>
+      <button type="button" className="leise" aria-label="Filter zurücksetzen" title="Filter zurücksetzen" onClick={() => setFilter(ohneFilter)}>Zurücksetzen</button>
+      </div>
 
-    <div className="karte">
+      <div className="konto-tabelle">
       <table>
         <thead><tr><th>Zuordnungsjahr</th><th>Zahlungstag</th><th>Beschreibung</th><th>Kostenart</th><th>Bankkonto</th><th>Verteilung</th><th className="zahl">Betrag</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
         <tbody>
@@ -106,18 +107,20 @@ export function BuchungenSeite() {
             <td>{buchung.jahr}</td><td>{buchung.datum === null ? '—' : alsTag(buchung.datum)}</td>
             <td>{buchung.text.trim() || `${buchung.kostenart.bezeichnung} ${buchung.jahr}`}</td><td>{buchung.kostenart.bezeichnung}</td><td>{buchung.bankkonto.bezeichnung}</td>
             <td><span className={buchung.umlagerelevant ? 'zustand ja' : 'zustand'}>{buchung.umlagerelevant ? 'ja' : 'nein'}</span></td><td className="zahl">{alsEuro(buchung.betragCent)}</td>
-            <td><button type="button" className="leise" onClick={() => setBearbeitung(buchung)}>Ändern</button>{' '}<button type="button" className="leise" onClick={() => loeschen(buchung)}>Löschen</button></td>
+            <td>
+              <div className="tabellenaktionen">
+                <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Buchung ändern" ausfuehren={() => setBearbeitung(buchung)} />
+                <TabellenAktionsknopf symbol="loeschen" beschriftung="Buchung löschen" ausfuehren={() => loeschen(buchung)} />
+              </div>
+            </td>
           </tr>)}
           {uebersicht.buchungen.length === 0 && <tr><td colSpan={8} className="leer">{jahr ? `Keine Buchungen für ${jahr} mit diesen Filtern.` : 'Noch keine Buchungen erfasst.'}</td></tr>}
         </tbody>
         {uebersicht.buchungen.length > 0 && <tfoot><tr><td colSpan={6}>Summe der angezeigten Buchungen</td><td className="zahl">{alsEuro(uebersicht.summeCent)}</td><td /></tr></tfoot>}
       </table>
-    </div>
+      </div>
+    </section>
 
-    <div className="knopfreihe">
-      <button type="button" className="haupt" disabled={!uebersicht.bankkonten.length || !uebersicht.kostenarten.length} onClick={() => setBearbeitung(null)}>Buchung erfassen</button>
-      {(!uebersicht.bankkonten.length || !uebersicht.kostenarten.length) && <span className="nebenbei">Zum Erfassen braucht es ein Bankkonto und mindestens eine Kostenart.</span>}
-    </div>
     {hinweis && <p role="status" className="abweichung">{hinweis}</p>}
     {bearbeitung !== undefined && <Dialog titel={bearbeitung === null ? 'Buchung erfassen' : 'Buchung ändern'} hinweis={hinweis} schliessen={schliessen}>
       <BuchungFormular buchung={bearbeitung} jahr={jahr ? Number(jahr) : null} bankkonten={uebersicht.bankkonten} kostenarten={uebersicht.kostenarten} speichern={(eingabe) => speichern(bearbeitung?.id ?? null, eingabe)} abbrechen={schliessen} gesperrt={gesperrt} />

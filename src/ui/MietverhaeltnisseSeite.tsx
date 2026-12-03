@@ -25,6 +25,7 @@ import { Ladezeichen } from './Ladezeichen.tsx'
 import { MietverhaeltnisFormular } from './MietverhaeltnisFormular.tsx'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 
 /**
  * Die beiden Fenster dieser Seite als eine Aufzählung: nur eines ist offen, und
@@ -423,29 +424,19 @@ function Einheitskarte(eigenschaften: {
               </td>
               <td className="zahl">{alsEuro(eintrag.heizkostenvorauszahlungMonatlichCent)}</td>
               <td>
-                <button
-                  type="button"
-                  className="leise"
-                  onClick={() => eigenschaften.aendern(eintrag)}
-                >
-                  Ändern
-                </button>{' '}
-                {eintrag.ende === null && (
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => eigenschaften.beenden(eintrag)}
-                  >
-                    Beenden
-                  </button>
-                )}{' '}
-                <button
-                  type="button"
-                  className="leise"
-                  onClick={() => eigenschaften.loeschen(eintrag)}
-                >
-                  Löschen
-                </button>
+                <div className="tabellenaktionen">
+                  <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Mietverhältnis ändern" ausfuehren={() => eigenschaften.aendern(eintrag)} />
+                  {eintrag.ende === null && (
+                    <button
+                      type="button"
+                      className="leise"
+                      onClick={() => eigenschaften.beenden(eintrag)}
+                    >
+                      Beenden
+                    </button>
+                  )}
+                  <TabellenAktionsknopf symbol="loeschen" beschriftung="Mietverhältnis löschen" ausfuehren={() => eigenschaften.loeschen(eintrag)} />
+                </div>
               </td>
             </tr>
           ))}

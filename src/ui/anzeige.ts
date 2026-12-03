@@ -6,7 +6,7 @@
  * gleichermaßen; hier steht nur, was allein am Bildschirm einen Sinn hat.
  */
 
-import type { Posten } from '../gemeinschaft/anwendung.ts'
+import type { Eigentuemer, Posten } from '../gemeinschaft/anwendung.ts'
 
 export {
   alsAbrechnungsspitze,
@@ -38,6 +38,12 @@ const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeSty
  */
 export function betragsklasse(betragCent: number): string {
   return betragCent < 0 ? 'betrag-achtung' : ''
+}
+
+export function alsZeile({ anschrift }: Eigentuemer): string {
+  return [anschrift.strasse, `${anschrift.plz} ${anschrift.ort}`.trim()]
+    .filter((teil) => teil.trim() !== '')
+    .join(', ')
 }
 
 /**

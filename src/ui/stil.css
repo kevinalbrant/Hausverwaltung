@@ -356,18 +356,22 @@ thead th {
   text-align: left;
 }
 
-tbody td {
+tbody td,
+tbody th[scope='row'] {
   padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--rand);
   vertical-align: top;
   text-align: left;
+  font-weight: 400;
 }
 
-tbody tr:last-child td {
+tbody tr:last-child td,
+tbody tr:last-child th[scope='row'] {
   border-bottom: none;
 }
 
-tbody tr:hover td {
+tbody tr:hover td,
+tbody tr:hover th[scope='row'] {
   background: color-mix(in srgb, var(--grund) 55%, transparent);
 }
 
@@ -465,11 +469,7 @@ td .nebenbei {
 
 /* ---------- Filterreihe über einer Liste ---------- */
 
-/*
- * Der Filter liegt in einer eigenen Karte über der Tabelle — er engt ein, was
- * darunter steht, und soll deshalb daneben sichtbar bleiben und nicht in einem
- * Fenster verschwinden.
- */
+/* Filter bleiben sichtbar über der Liste; Buchungen bündelt beides in einer Karte. */
 .filter {
   display: flex;
   flex-wrap: wrap;
@@ -495,32 +495,16 @@ td .nebenbei {
 
 .buchungsfilter {
   align-items: end;
-  gap: 0.75rem 1rem;
+  gap: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--rand);
 }
 
-.buchungsfilter-datum {
-  flex: 1 1 100%;
-  padding-top: 0.2rem;
-  border-top: 1px solid var(--rand);
+.buchungsfilter > label {
+  width: clamp(8.5rem, calc((100% - 14rem) / 4), 11rem);
 }
 
-.buchungsfilter-datum summary {
-  width: fit-content;
-  padding: 0.35rem 0;
-  color: var(--schrift-leise);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.buchungsfilter-datumsfelder {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding-top: 0.4rem;
-}
-
-.buchungsfilter-datumsfelder label {
-  width: 12rem;
+.buchungen-voraussetzung {
+  margin-block: 0 0.5rem;
 }
 
 .konto-jahresbewegungen {
@@ -550,8 +534,64 @@ td .nebenbei {
 }
 
 .einheiten-personen-kopf {
-  margin-bottom: 0.75rem;
-  padding-inline: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.einheiten-personen-titel {
+  display: flex;
+  align-items: center;
+  flex: 1 1 30rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.einheiten-personen-titel h2 {
+  margin: 0;
+}
+
+.einheiten-personen-info {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.einheiten-personen-info > span {
+  display: inline-grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  place-items: center;
+  border: 1px solid var(--rand-kraeftig);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--schrift-leise);
+  cursor: help;
+}
+
+.einheiten-personen-info > p {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  width: min(32rem, calc(100vw - 3rem));
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--rand-kraeftig);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  box-shadow: var(--erhebung);
+  color: var(--schrift);
+  font-size: 0.9rem;
+}
+
+.einheiten-personen-info:hover > p,
+.einheiten-personen-info:focus-within > p {
+  display: block;
+}
+
+.einheiten-personen-kopf > button {
+  margin-left: auto;
 }
 
 .konto-bankkonten h2 {
@@ -904,6 +944,27 @@ button.leise:hover {
   color: var(--schrift);
 }
 
+.tabellen-aktionsknopf {
+  display: inline-grid;
+  place-items: center;
+}
+
+.tabellen-aktionsknopf .bi {
+  font-size: 1rem;
+  line-height: 1.24;
+}
+
+.tabellenaktionen {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+td:last-child:has(.tabellen-aktionsknopf) {
+  vertical-align: middle;
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -947,6 +1008,19 @@ a.knopf:hover {
   gap: 0.5rem;
   align-items: center;
   margin-top: 1.25rem;
+}
+
+.knopfreihe.tabellenaktion {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.knopfreihe.tabellenaktion h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
 }
 
 /* Die abschließende Reihe eines Formulars im Fenster, abgesetzt von den Feldern. */
@@ -1034,14 +1108,13 @@ a.knopf:hover {
     scrollbar-width: thin;
   }
 
-  .buchungsfilter > label,
-  .buchungsfilter-datumsfelder label {
+  .buchungsfilter > label {
     width: calc(50% - 0.5rem);
     min-width: 0;
   }
 
   .buchungsfilter select,
-  .buchungsfilter-datumsfelder input {
+  .buchungsfilter input {
     width: 100%;
     max-width: none;
     min-width: 0;

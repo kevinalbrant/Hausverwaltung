@@ -10,7 +10,7 @@ import type {
   PersonenzahlAenderung,
   Verteilungsuebersicht,
 } from '../gemeinschaft/anwendung.ts'
-import { alsQuadratmeter, alsTag } from './anzeige.ts'
+import { alsQuadratmeter, alsTag, alsZeile } from './anzeige.ts'
 import { sendeAnfrage, type Uebersichtsantwort, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
@@ -18,6 +18,7 @@ import { EigentuemerwechselFormular } from './EigentuemerwechselFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
@@ -52,8 +53,8 @@ export function EinheitenSeite() {
 
   /**
    * Jede Änderung gibt den vollständigen Stand zurück; die Anzeige folgt ihm.
-   * Ob danach ein Formular schließt, entscheidet der Aufrufer — das Anlegen
-   * eines Eigentümers ist nur der erste Schritt beim Anlegen einer Einheit.
+   * Ob danach ein Formular schließt, entscheidet der Aufrufer — beim Anlegen
+   * aus dem Einheitenformular bleibt dieses bis zum Speichern der Einheit offen.
    */
   async function aendere<T extends Uebersichtsantwort>(auftrag: () => Promise<T>): Promise<T> {
     const ergebnis = await geschuetzt(async () => {
@@ -136,11 +137,6 @@ export function EinheitenSeite() {
     void aendere(() => sendeAnfrage<Uebersichtsantwort>(`/api/einheiten/${einheit.id}`, 'DELETE'))
   }
 
-  function eigentuemerLoeschen(eigentuemer: Eigentuemer): void {
-    if (!confirm(`Den Eigentümer „${eigentuemer.name}" löschen?`)) return
-    void aendere(() => sendeAnfrage<Uebersichtsantwort>(`/api/eigentuemer/${eigentuemer.id}`, 'DELETE'))
-  }
-
   const kopf = (
     <Seitenkopf
       titel="Einheiten"
@@ -164,6 +160,16 @@ export function EinheitenSeite() {
       {kopf}
 
       <div className="karte">
+        <div className="knopfreihe tabellenaktion">
+          <h2>Einheiten im Haus</h2>
+          <button
+            type="button"
+            className="haupt"
+            onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}
+          >
+            Einheit anlegen
+          </button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -192,35 +198,29 @@ export function EinheitenSeite() {
                   <span className="nebenbei">{alsZeile(einheit.eigentuemer)}</span>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => setBearbeitung({ art: 'einheit', einheit })}
-                  >
-                    Ändern
-                  </button>{' '}
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() =>
-                      setBearbeitung({
-                        art: 'eigentuemer',
-                        eigentuemer: einheit.eigentuemer,
-                      })
-                    }
-                  >
-                    Eigentümer
-                  </button>{' '}
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => setBearbeitung({ art: 'wechsel', einheit })}
-                  >
-                    Wechsel
-                  </button>{' '}
-                  <button type="button" className="leise" onClick={() => einheitLoeschen(einheit)}>
-                    Löschen
-                  </button>
+                  <div className="tabellenaktionen">
+                    <button
+                      type="button"
+                      className="leise"
+                      onClick={() =>
+                        setBearbeitung({
+                          art: 'eigentuemer',
+                          eigentuemer: einheit.eigentuemer,
+                        })
+                      }
+                    >
+                      Eigentümer
+                    </button>
+                    <button
+                      type="button"
+                      className="leise"
+                      onClick={() => setBearbeitung({ art: 'wechsel', einheit })}
+                    >
+                      Wechsel
+                    </button>
+                    <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Einheit ändern" ausfuehren={() => setBearbeitung({ art: 'einheit', einheit })} />
+                    <TabellenAktionsknopf symbol="loeschen" beschriftung="Einheit löschen" ausfuehren={() => einheitLoeschen(einheit)} />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -261,12 +261,17 @@ export function EinheitenSeite() {
       </div>
 
       <section className="karte einheiten-personen" aria-labelledby="einheiten-personen-titel">
-        <div className="einheiten-personen-kopf">
-          <div>
+        <div className="knopfreihe tabellenaktion einheiten-personen-kopf">
+          <div className="einheiten-personen-titel">
             <h2 id="einheiten-personen-titel">Personenzahlen {jahr || ''}</h2>
-            <p>Gültigkeitszeiträume und daraus berechnete Personentage für die ausgewählte Wirtschaftsperiode.</p>
+            <span className="einheiten-personen-info">
+              <span tabIndex={0} aria-label="Informationen zu den Personenzahlen" aria-describedby="personenzahlen-hinweis">i</span>
+              <p id="personenzahlen-hinweis" role="tooltip">
+                Gültigkeitszeiträume und daraus berechnete Personentage für die ausgewählte Wirtschaftsperiode.
+              </p>
+            </span>
           </div>
-          <button type="button" disabled={!jahr || uebersicht.einheiten.length === 0} onClick={() => setPersonenDialog(true)}>Änderung erfassen</button>
+          <button type="button" className="haupt" disabled={!jahr || uebersicht.einheiten.length === 0} onClick={() => setPersonenDialog(true)}>Personenzahl erfassen</button>
         </div>
         {!jahr ? <p role="status">Wählen Sie ein angelegtes Abrechnungsjahr aus.</p> : personen ? <div className="konto-tabelle"><table>
           <thead><tr><th>Einheit</th><th>Gültigkeitszeiträume</th><th className="zahl">Personentage</th></tr></thead>
@@ -274,61 +279,11 @@ export function EinheitenSeite() {
             const gewicht = personen.personenzeiten.find((eintrag) => eintrag.einheitId === einheit.id)
             return <tr key={einheit.id}><th scope="row">{einheit.bezeichnung}</th>
               <td>{gewicht?.zeitraeume.map((zeitraum) => `${zeitraum.anzahl === null ? 'keine Angabe' : `${zeitraum.anzahl} Pers.`} · ${alsTag(zeitraum.von)}–${alsTag(zeitraum.bis)}`).join('; ') || 'Keine Angabe'}</td>
-              <td className={`zahl ${gewicht?.personentage === null ? 'abweichung' : ''}`}>{gewicht?.personentage === null ? `Fehlen ${gewicht.fehlendeTage} Tage` : gewicht?.personentage ?? '—'}</td>
+              <td className={gewicht?.personentage === null ? 'abweichung' : 'zahl'}>{gewicht?.personentage === null ? `Für ${gewicht.fehlendeTage} ${gewicht.fehlendeTage === 1 ? 'Tag' : 'Tage'} fehlt eine Personenzahl. Bitte oben „Personenzahl erfassen“ öffnen und mit Stichtag ergänzen.` : gewicht?.personentage ?? '—'}</td>
             </tr>
           })}</tbody>
         </table></div> : <p role="status">Personenzahlen werden geladen …</p>}
       </section>
-
-      <div className="karte">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Eigentümer</th>
-              <th scope="col">
-                <span className="nur-fuer-vorleser">Bearbeiten</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {uebersicht.eigentuemer.map((eigentuemer) => (
-              <tr key={eigentuemer.id}>
-                <td>
-                  {eigentuemer.name}
-                  <br />
-                  <span className="nebenbei">{alsZeile(eigentuemer)}</span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => setBearbeitung({ art: 'eigentuemer', eigentuemer })}
-                  >
-                    Ändern
-                  </button>{' '}
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => eigentuemerLoeschen(eigentuemer)}
-                  >
-                    Löschen
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="knopfreihe">
-        <button
-          type="button"
-          className="haupt"
-          onClick={() => setBearbeitung({ art: 'einheit', einheit: null })}
-        >
-          Einheit anlegen
-        </button>
-      </div>
 
       {bearbeitung !== null && (
         <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
@@ -350,7 +305,7 @@ export function EinheitenSeite() {
           {bearbeitung.art === 'eigentuemer' && (
             <EigentuemerFormular
               eigentuemer={bearbeitung.eigentuemer}
-              speichern={(eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
+              speichern={(_id, eingabe) => eigentuemerSpeichern(bearbeitung.eigentuemer.id, eingabe)}
               abbrechen={schliessen}
               gesperrt={gesperrt}
             />
@@ -410,13 +365,3 @@ function ersteZuordnung(uebersicht: Einheitenuebersicht, einheitId: number): Eig
   )
 }
 
-/**
- * Der Abgleich der Miteigentumsanteile — sichtbar, aber nie im Weg: eine
- * abweichende Summe ist ein Hinweis auf einen Tippfehler, kein Fehler der
- * Eingabe.
- */
-function alsZeile({ anschrift }: Eigentuemer): string {
-  return [anschrift.strasse, `${anschrift.plz} ${anschrift.ort}`.trim()]
-    .filter((teil) => teil.trim() !== '')
-    .join(', ')
-}

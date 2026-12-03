@@ -16,6 +16,7 @@ import { BankkontoFormular } from './BankkontoFormular.tsx'
 import { Dialog } from './Dialog.tsx'
 import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { UmbuchungFormular } from './UmbuchungFormular.tsx'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
@@ -132,10 +133,12 @@ export function KontoSeite() {
         <table><thead><tr><th>Bezeichnung</th><th>Zweck</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
           <tbody>{uebersicht.bankkonten.map((bankkonto) => <tr key={bankkonto.id}>
             <td>{bankkonto.bezeichnung}</td><td>{bankkonto.zweck === 'erhaltungsruecklage' ? 'Erhaltungsrücklage' : 'Bewirtschaftung'}</td>
-            <td><button type="button" className="leise" onClick={() => setBearbeitung({ art: 'bankkonto', bankkonto })}>Ändern</button>{' '}
-              <button type="button" className="leise" onClick={() => {
+            <td><div className="tabellenaktionen">
+              <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Bankkonto ändern" ausfuehren={() => setBearbeitung({ art: 'bankkonto', bankkonto })} />
+              <TabellenAktionsknopf symbol="loeschen" beschriftung="Bankkonto löschen" ausfuehren={() => {
                 if (confirm(`Das Bankkonto „${bankkonto.bezeichnung}“ löschen?`)) void aendere(() => sendeAnfrage(`/api/bankkonten/${bankkonto.id}`, 'DELETE'))
-              }}>Löschen</button></td>
+              }} />
+            </div></td>
           </tr>)}
           {uebersicht.bankkonten.length === 0 && <tr><td colSpan={3} className="leer">Noch kein Bankkonto angelegt.</td></tr>}</tbody>
         </table>
@@ -145,8 +148,10 @@ export function KontoSeite() {
         <table><caption>Umbuchungen</caption><thead><tr><th>Datum</th><th>Von</th><th>Auf</th><th>Text</th><th className="zahl">Betrag</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
           <tbody>{uebersicht.umbuchungen.map((umbuchung) => <tr key={umbuchung.id}>
             <td>{alsTag(umbuchung.datum)}</td><td>{umbuchung.von.bezeichnung}</td><td>{umbuchung.nach.bezeichnung}</td><td>{umbuchung.text}</td><td className="zahl">{alsEuro(umbuchung.betragCent)}</td>
-            <td><button type="button" className="leise" onClick={() => setBearbeitung({ art: 'umbuchung', umbuchung })}>Ändern</button>{' '}
-              <button type="button" className="leise" onClick={() => { if (confirm(`Umbuchung vom ${alsTag(umbuchung.datum)} über ${alsEuro(umbuchung.betragCent)} löschen?`)) void aendere(() => sendeAnfrage(`/api/umbuchungen/${umbuchung.id}`, 'DELETE')) }}>Löschen</button></td>
+            <td><div className="tabellenaktionen">
+              <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Umbuchung ändern" ausfuehren={() => setBearbeitung({ art: 'umbuchung', umbuchung })} />
+              <TabellenAktionsknopf symbol="loeschen" beschriftung="Umbuchung löschen" ausfuehren={() => { if (confirm(`Umbuchung vom ${alsTag(umbuchung.datum)} über ${alsEuro(umbuchung.betragCent)} löschen?`)) void aendere(() => sendeAnfrage(`/api/umbuchungen/${umbuchung.id}`, 'DELETE')) }} />
+            </div></td>
           </tr>)}</tbody>
         </table>
       </section>}

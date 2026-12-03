@@ -9,6 +9,7 @@ import { sendeAnfrage, type Kostenartenantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { KostenartFormular } from './KostenartFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 export function KostenartenSeite() {
@@ -88,6 +89,12 @@ export function KostenartenSeite() {
       {kopf}
 
       <div className="karte">
+        <div className="knopfreihe tabellenaktion">
+          <h2>Erfasste Kostenarten</h2>
+          <button type="button" className="haupt" onClick={() => setBearbeitung({ kostenart: null })}>
+            Kostenart anlegen
+          </button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -108,16 +115,10 @@ export function KostenartenSeite() {
                   </span>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="leise"
-                    onClick={() => setBearbeitung({ kostenart })}
-                  >
-                    Ändern
-                  </button>{' '}
-                  <button type="button" className="leise" onClick={() => loeschen(kostenart)}>
-                    Löschen
-                  </button>
+                  <div className="tabellenaktionen">
+                    <TabellenAktionsknopf symbol="bearbeiten" beschriftung="Kostenart ändern" ausfuehren={() => setBearbeitung({ kostenart })} />
+                    <TabellenAktionsknopf symbol="loeschen" beschriftung="Kostenart löschen" ausfuehren={() => loeschen(kostenart)} />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -130,12 +131,6 @@ export function KostenartenSeite() {
             )}
           </tbody>
         </table>
-      </div>
-
-      <div className="knopfreihe">
-        <button type="button" className="haupt" onClick={() => setBearbeitung({ kostenart: null })}>
-          Kostenart anlegen
-        </button>
       </div>
 
       {bearbeitung !== null && (
