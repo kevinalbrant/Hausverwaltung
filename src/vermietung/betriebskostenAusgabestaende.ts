@@ -54,19 +54,26 @@ export function liste(
 ): readonly BetriebskostenAusgabestand[] {
   return datenbank
     .prepare(
-      `SELECT mietverhaeltnis_id, nummer, fassung, erstellt_am
+      `SELECT mietverhaeltnis_id, nummer, fassung, erstellt_am, zahlen
        FROM betriebskosten_ausgabestand
        WHERE jahr = ?
        ORDER BY mietverhaeltnis_id, nummer DESC`,
     )
     .all(jahr)
-    .map((zeile) => ({
-      jahr,
-      mietverhaeltnisId: Number(zeile['mietverhaeltnis_id']),
-      nummer: Number(zeile['nummer']),
-      fassung: Number(zeile['fassung']),
-      erstelltAm: String(zeile['erstellt_am']),
-    }))
+    .map((zeile) => {
+      const abrechnung = JSON.parse(String(zeile['zahlen'])) as Betriebskostenabrechnung
+      return {
+        jahr,
+        mietverhaeltnisId: Number(zeile['mietverhaeltnis_id']),
+        nummer: Number(zeile['nummer']),
+        fassung: Number(zeile['fassung']),
+        erstelltAm: String(zeile['erstellt_am']),
+        mieterName: abrechnung.mietverhaeltnis.mieter.name,
+        einheitBezeichnung: abrechnung.einheit.bezeichnung,
+        zeitraumVon: abrechnung.mietverhaeltnis.nutzungszeitraum.von,
+        zeitraumBis: abrechnung.mietverhaeltnis.nutzungszeitraum.bis,
+      }
+    })
 }
 
 /** Liest genau den gespeicherten Stand, der zuvor als Dokument ausgegeben wurde. */

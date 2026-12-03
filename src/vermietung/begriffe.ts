@@ -595,6 +595,10 @@ export type BetriebskostenAusgabestand = {
   readonly nummer: number
   readonly fassung: number
   readonly erstelltAm: string
+  readonly mieterName: string
+  readonly einheitBezeichnung: string
+  readonly zeitraumVon: string
+  readonly zeitraumBis: string
 }
 
 /**

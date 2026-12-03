@@ -159,6 +159,38 @@ test('die Vermietungs-API speichert Verbrauchsmengen je Nutzung und liest sie er
   assert.match(gedruckteDokumente[1] ?? '', /Ausgabestand 2/)
   assert.match(gedruckteDokumente[1] ?? '', /Direktverbrauch dieser Nutzung: 25 m³/)
 
+  await rufeApi('PUT', '/api/verbrauchsmengen?jahr=2026', {
+    kostenartId,
+    einheitId,
+    mengen: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, menge: '25' },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, menge: '65' },
+    ],
+  })
+  const entwurf = await rufeApi('GET', '/api/betriebskosten?jahr=2026')
+  const ausgabestaende = JSON.parse(entwurf.text) as {
+    uebersicht: {
+      offeneVerbrauchsabrechnungen: number
+      ausgabestaende: readonly {
+        nummer: number
+        mieterName: string
+        einheitBezeichnung: string
+      }[]
+    }
+  }
+  assert.equal(entwurf.status, 200)
+  assert.equal(ausgabestaende.uebersicht.offeneVerbrauchsabrechnungen, 2)
+  assert.deepEqual(
+    ausgabestaende.uebersicht.ausgabestaende.map((stand) => stand.nummer),
+    [2, 1],
+  )
+  assert.equal(ausgabestaende.uebersicht.ausgabestaende[0]?.mieterName, 'Katrin Uhlig')
+  assert.equal(
+    (await rufeApi('GET', pdfPfad)).status,
+    400,
+    'der neue Dokumentstand bleibt gesperrt, solange die Mengen abweichen',
+  )
+
   assert.equal(
     (await rufeApi('GET', `${pdfPfad}&ausgabestand=1`)).status,
     200,

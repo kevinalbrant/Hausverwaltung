@@ -219,8 +219,8 @@ export type VermietungAnwendung = {
    * Dieselbe Abrechnung als Dokument — das Blatt, das der vermietende
    * Eigentümer unverändert an seinen Mieter weitergibt.
    *
-   * Es entsteht nur vollständig: fehlt der Heizkostenbetrag des
-   * Nutzungszeitraums oder fehlen die Stammdaten, ist das ein `Eingabefehler`.
+   * Es entsteht nur vollständig: fehlen Nutzungsmengen, der Heizkostenbetrag
+   * des Nutzungszeitraums oder die Stammdaten, ist das ein `Eingabefehler`.
    * Ohne Drucktag im Format JJJJ-MM-TT gilt heute; er gehört nicht zum
    * Ausgabestand (ADR-0013). Gleiche Abrechnungszahlen verwenden denselben
    * Ausgabestand; geänderte Mengen oder Angaben frieren eine neue Nummer ein.
