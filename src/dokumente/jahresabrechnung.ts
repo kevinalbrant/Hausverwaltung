@@ -2,12 +2,12 @@ import {
   alsEuro,
   alsTag,
   alsSchluesselwortFuerFassung,
-  alsVerbrauchsmasstab,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
   summe,
   unverteiltNachSchluessel,
 } from '../darstellung/format.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
 import {
   Eingabefehler,
   type Abrechnungsposten,
@@ -66,6 +66,7 @@ export function gesamtabrechnung(
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
         gesamtaufstellung(abrechnung, grund.jahr),
+        ...rechenwege(abrechnung, abrechnung.einzelabrechnungen),
         ...(bankbestaende === null ? [] : [bankbestaende]),
         einheitenuebersicht(abrechnung, grund.jahr),
         ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
@@ -121,7 +122,7 @@ export function einzelabrechnung(
       abschnitte: [
         gesamtaufstellung(abrechnung, grund.jahr),
         zahlungssaldoHinweis(),
-        ...eigene.map((eintrag) => eigenerAnteil(eintrag)),
+        ...eigene.map((eintrag) => eigenerAnteil(eintrag, abrechnung.gesamtaufstellung)),
         ...(eigene.length > 1 ? [zusammen(eigene)] : []),
         ...(abrechnung.vermoegen === null ? [] : [vermoegen(abrechnung.vermoegen)]),
       ],
@@ -192,9 +193,15 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
           posten.nachweis?.personenzeiten !== undefined,
         ),
         nebenbei: [
-          posten.verbrauch === null || posten.verbrauch === undefined
-            ? undefined
-            : alsVerbrauchsmasstab(posten.verbrauch),
+          alsGesamtschluesselwert(posten.schluessel, {
+            gesamtgewicht:
+              posten.nachweis === null
+                ? null
+                : summe(posten.nachweis.gewichte.map((eintrag) => eintrag.gewicht)),
+            personentage: posten.nachweis?.personenzeiten !== undefined,
+            verbrauch: posten.verbrauch,
+            ueberliefert: posten.nachweis !== null,
+          }),
           posten.verteilbar || posten.betragCent === 0
             ? undefined
             : unverteilbarkeit(posten),
@@ -222,6 +229,57 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
               : []),
           ],
     leer: 'Keine Kostenart erfasst.',
+  })
+}
+
+/** Je Kostenart der eingefrorene Schlüsselwert und der Anteil jeder Einheit. */
+function rechenwege(
+  abrechnung: Jahresabrechnung,
+  eintraege: readonly Einzelabrechnung[],
+): readonly string[] {
+  return abrechnung.gesamtaufstellung.map((posten, stelle) => {
+    const nachweis = posten.nachweis
+    const gewichte = nachweis?.gewichte ?? []
+    const gesamtgewicht =
+      nachweis === null ? null : summe(gewichte.map((eintrag) => eintrag.gewicht))
+    const schluessel = alsSchluesselwortFuerFassung(
+      posten.schluessel,
+      nachweis?.personenzeiten !== undefined,
+    )
+
+    return tabelle({
+      titel: `Rechenweg: ${posten.bezeichnung} · Ausgangsbetrag ${alsEuro(posten.betragCent)} · ${schluessel}`,
+      spalten: [{ kopf: 'Einheit' }, { kopf: 'Schlüsselwert' }, { kopf: 'Euroanteil', zahl: true }],
+      zeilen: eintraege.map((eintrag) => {
+        const anteil = eintrag.anteile[stelle]
+        const gewicht = gewichte.find((wert) => wert.einheitId === eintrag.einheit.id)
+
+        return [
+          {
+            wert: eintrag.einheit.bezeichnung,
+            nebenbei: eintrag.einheit.eigentuemer.name,
+          },
+          {
+            wert: alsSchluesselwert(posten.schluessel, {
+              gewicht: gewicht?.gewicht,
+              gesamtgewicht,
+              personentage: nachweis?.personenzeiten !== undefined,
+              festeZuordnungCent: anteil?.betragCent,
+              verbrauch: anteil?.verbrauch,
+              ueberliefert: nachweis !== null && gewicht !== undefined,
+            }),
+          },
+          {
+            wert:
+              anteil === undefined || anteil.betragErfasst === false
+                ? 'Nicht erfasst'
+                : alsEuro(anteil.betragCent),
+          },
+        ]
+      }),
+      leer: 'Keine Einheit angelegt.',
+      ungeteilt: true,
+    })
   })
 }
 
@@ -377,27 +435,64 @@ function zahlungssaldoHinweis(): string {
  * Was auf eine Einheit entfallen ist, Posten für Posten — und darunter das
  * Ergebnis, um dessentwillen der Brief geöffnet wird.
  */
-function eigenerAnteil(eintrag: Einzelabrechnung): string {
+function eigenerAnteil(
+  eintrag: Einzelabrechnung,
+  gesamtaufstellung: Jahresabrechnung['gesamtaufstellung'],
+): string {
   return tabelle({
     titel: `Ihr Anteil — ${eintrag.einheit.bezeichnung}`,
-    spalten: [{ kopf: 'Posten' }, { kopf: 'Ihr Anteil', zahl: true }],
-    zeilen: eintrag.anteile.map((anteil) => [
-      {
-        wert: anteil.bezeichnung,
-        nebenbei:
-          anteil.verbrauch === null || anteil.verbrauch === undefined
-            ? undefined
-            : alsVerbrauchsmasstab(anteil.verbrauch),
-      },
-      { wert: alsEuro(anteil.betragCent) },
-    ]),
+    spalten: [
+      { kopf: 'Kostenart' },
+      { kopf: 'Ausgangsbetrag', zahl: true },
+      { kopf: 'Schlüsselwert' },
+      { kopf: 'Ihr Euroanteil', zahl: true },
+    ],
+    zeilen: eintrag.anteile.map((anteil, stelle) => {
+      const posten = gesamtaufstellung[stelle]
+      const nachweis = posten?.nachweis
+      const gewicht = nachweis?.gewichte.find((wert) => wert.einheitId === eintrag.einheit.id)
+
+      return [
+        {
+          wert: anteil.bezeichnung,
+          nebenbei:
+            posten === undefined
+              ? undefined
+              : alsSchluesselwortFuerFassung(
+                  posten.schluessel,
+                  nachweis?.personenzeiten !== undefined,
+                ),
+        },
+        { wert: posten === undefined ? 'Nicht überliefert' : alsEuro(posten.betragCent) },
+        {
+          wert:
+            posten === undefined
+              ? 'Schlüsselwerte dieser Fassung nicht überliefert.'
+              : alsSchluesselwert(posten.schluessel, {
+                  gewicht: gewicht?.gewicht,
+                  gesamtgewicht:
+                    nachweis === null
+                      ? null
+                      : summe((nachweis?.gewichte ?? []).map((wert) => wert.gewicht)),
+                  personentage: nachweis?.personenzeiten !== undefined,
+                  festeZuordnungCent: anteil.betragCent,
+                  verbrauch: anteil.verbrauch,
+                  ueberliefert: nachweis !== null && gewicht !== undefined,
+                }),
+        },
+        {
+          wert:
+            anteil.betragErfasst === false ? 'Nicht erfasst' : alsEuro(anteil.betragCent),
+        },
+      ]
+    }),
     fuss: [
-      [{ wert: 'Ihre Kosten' }, { wert: alsEuro(eintrag.kostenCent) }],
-      [{ wert: 'Ihre geleisteten Vorschüsse' }, { wert: alsEuro(eintrag.vorschuesseCent) }],
+      [{ wert: 'Ihre Kosten', spannt: 3 }, { wert: alsEuro(eintrag.kostenCent) }],
       [
-        { wert: 'Zahlungssaldo' },
-        { wert: alsEuro(eintrag.zahlungssaldoCent) },
+        { wert: 'Ihre geleisteten Vorschüsse', spannt: 3 },
+        { wert: alsEuro(eintrag.vorschuesseCent) },
       ],
+      [{ wert: 'Zahlungssaldo', spannt: 3 }, { wert: alsEuro(eintrag.zahlungssaldoCent) }],
     ],
     leer: 'Keine Kostenart erfasst.',
     ungeteilt: true,

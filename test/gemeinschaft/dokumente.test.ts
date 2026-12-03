@@ -145,6 +145,7 @@ test('der Nachdruck einer älteren Fassung zeigt deren Zahlen mit den heutigen K
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   anwendung.wirtschaftsperiodeOeffnen(2026, 'Eine Rechnung war doppelt erfasst.')
+  anwendung.umlageschluesselFestlegen(2026, teile.versicherung, { typ: 'wohnflaeche' })
   anwendung.buchungErfassen({
     jahr: 2026,
     datum: '2026-06-01',
@@ -165,6 +166,8 @@ test('der Nachdruck einer älteren Fassung zeigt deren Zahlen mit den heutigen K
   assert.match(nachdruck.html, /Fassung 1/)
   assert.match(nachdruck.html, /1\.000,00/)
   assert.doesNotMatch(nachdruck.html, /1\.500,00/)
+  assert.match(nachdruck.html, /400 von 1\.000 MEA/)
+  assert.doesNotMatch(nachdruck.html, /68,40 m² von/)
   // Die Kopfdaten von heute — sie sind Stammdaten und nicht Teil der Fassung
   // (ADR-0005).
   assert.match(nachdruck.html, /Verwaltet von Hendrik Loos/)
@@ -181,6 +184,35 @@ test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
     () => anwendung.gesamtabrechnungDokument(2026),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
+})
+
+test('alte Fassungen ohne gespeicherten Schlüsselnachweis werden nicht mit heutigen Werten ergänzt', () => {
+  const datei = frischeDatenbankdatei()
+  const anwendung = gemeinschaftAnwendung(datei)
+  aufbau(anwendung)
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  const datenbank = new DatabaseSync(datei)
+  const zeile = datenbank
+    .prepare('SELECT zahlen FROM fassung WHERE jahr = ? AND nummer = ?')
+    .get(2026, 1)
+  assert.ok(zeile)
+  const zahlen = JSON.parse(String(zeile['zahlen'])) as {
+    gesamtaufstellung: Array<{ nachweis: unknown }>
+  }
+  zahlen.gesamtaufstellung[0]!.nachweis = null
+  datenbank
+    .prepare('UPDATE fassung SET zahlen = ? WHERE jahr = ? AND nummer = ?')
+    .run(JSON.stringify(zahlen), 2026, 1)
+  datenbank.close()
+
+  try {
+    const html = anwendung.gesamtabrechnungDokument(2026, 1).html
+    assert.match(html, /Schlüsselwerte dieser Fassung nicht überliefert/)
+    assert.doesNotMatch(html, /400 von 1\.000 MEA/)
+  } finally {
+    anwendung.schliessen()
+  }
 })
 
 test('wem in dieser Fassung keine Einheit gehört, für den entsteht keine Einzelabrechnung', () => {
@@ -274,6 +306,66 @@ test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegu
   assert.match(html, /Übernommen aus dem Vorjahresendstand 2025/)
   assert.match(html, /Abweichung zum Vorjahresendstand: -1,00/)
   assert.match(html, /Aus Bewegungen berechnetes Vermögen/)
+})
+
+test('gemischte Schlüssel bleiben positionsbezogen nachvollziehbar und die Einzelabrechnung zeigt nur eigene Schlüsselwerte', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  const einheiten = anwendung.verteilung(2026).einheiten
+  const wasser = anwendung.kostenartAnlegen({ bezeichnung: 'Kaltwasser' })
+  const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
+
+  anwendung.umlageschluesselFestlegen(2026, wasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: [12, 18].map((menge, stelle) => ({
+        einheitId: einheiten[stelle]!.id,
+        menge: String(menge),
+      })),
+    },
+  })
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-04-01',
+    betragCent: -60000,
+    bankkontoId: teile.giro,
+    kostenartId: wasser,
+    text: 'Wasserverbrauch',
+  })
+
+  anwendung.umlageschluesselFestlegen(2026, hausreinigung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: [
+      { einheitId: einheiten[0]!.id, betragCent: -20000 },
+      { einheitId: einheiten[1]!.id, betragCent: -30000 },
+    ],
+  })
+  anwendung.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-05-01',
+    betragCent: -50000,
+    bankkontoId: teile.giro,
+    kostenartId: hausreinigung,
+    text: 'Hausreinigung',
+  })
+  anwendung.wirtschaftsperiodeAbschliessen(2026)
+
+  const gesamt = anwendung.gesamtabrechnungDokument(2026).html
+  assert.match(gesamt, /Ausgangsbetrag -1\.000,00/)
+  assert.match(gesamt, /400 von 1\.000 MEA/)
+  assert.match(gesamt, /Direktverbrauch der Einheit: 12 m³; Gesamtverbrauch: 30 m³/)
+  assert.match(gesamt, /Feste Zuordnung: -200,00/)
+  assert.doesNotMatch(gesamt, /<th[^>]*>MEA<\/th>/)
+
+  const einzel = anwendung.einzelabrechnungDokument(teile.vera, 2026).html
+  assert.match(einzel, /400 von 1\.000 MEA/)
+  assert.match(einzel, /Direktverbrauch der Einheit: 12 m³; Gesamtverbrauch: 30 m³/)
+  assert.match(einzel, /Feste Zuordnung: -200,00/)
+  assert.doesNotMatch(einzel, /Wohnung 2, Erdgeschoss rechts/)
+  assert.doesNotMatch(einzel, /Direktverbrauch der Einheit: 18 m³/)
+  assert.doesNotMatch(einzel, /Feste Zuordnung: -300,00/)
 })
 
 test('die Einzelabrechnung sieht aus wie festgelegt', (t) => {

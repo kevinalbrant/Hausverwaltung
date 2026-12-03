@@ -1,7 +1,6 @@
 import {
   alsEuro,
   alsSchluesselwort,
-  alsVerbrauchsmasstab,
   summe,
   unverteiltNachSchluessel,
 } from '../darstellung/format.ts'
@@ -13,6 +12,7 @@ import {
   type Wirtschaftsplan,
 } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
+import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
 import {
   alsAbsender,
   blatt,
@@ -80,7 +80,7 @@ export function wirtschaftsplan(
       fusszeile: erfasst.dokument.fusszeile,
       abschnitte: [
         geplanteKosten(plan, plan.jahr),
-        ...eigene.map((eintrag) => eigenerVorschuss(plan, eintrag)),
+        ...eigene.map((eintrag) => eigenerVorschuss(plan, eintrag, eigene.length === 1)),
         ...(eigene.length > 1 ? [zusammen(eigene, plan.jahr)] : []),
       ],
     }),
@@ -103,9 +103,14 @@ function geplanteKosten(plan: Wirtschaftsplan, jahr: number): string {
       {
         wert: alsSchluesselwort(posten.schluessel),
         nebenbei: [
-          posten.verbrauch === null || posten.verbrauch === undefined
-            ? undefined
-            : alsVerbrauchsmasstab(posten.verbrauch),
+          alsGesamtschluesselwert(posten.schluessel, {
+            gesamtgewicht: summe(
+              posten.anteile.map((anteil) => anteil.gewicht ?? 0),
+            ),
+            personentage: posten.personenzeiten !== undefined,
+            verbrauch: posten.verbrauch,
+            ueberliefert: true,
+          }),
           posten.verteilbar || posten.betragCent === 0
             ? undefined
             : unverteiltNachSchluessel(posten.schluessel),
@@ -137,26 +142,53 @@ function geplanteKosten(plan: Wirtschaftsplan, jahr: number): string {
  * Was auf eine Einheit entfällt, Posten für Posten — und darunter der Vorschuss,
  * um dessentwillen der Brief geöffnet wird.
  */
-function eigenerVorschuss(plan: Wirtschaftsplan, eintrag: Planvorschuss): string {
+function eigenerVorschuss(
+  plan: Wirtschaftsplan,
+  eintrag: Planvorschuss,
+  mitMonatsrate: boolean,
+): string {
   const stelle = plan.einheiten.findIndex((einheit) => einheit.id === eintrag.einheit.id)
 
   return tabelle({
     titel: `Ihr Vorschuss — ${eintrag.einheit.bezeichnung}`,
-    spalten: [{ kopf: 'Kostenart' }, { kopf: 'Ihr Anteil', zahl: true }],
+    spalten: [
+      { kopf: 'Kostenart' },
+      { kopf: 'Ausgangsbetrag', zahl: true },
+      { kopf: 'Schlüsselwert' },
+      { kopf: 'Ihr Jahresanteil', zahl: true },
+    ],
     zeilen: plan.posten.map((posten: Verteilungsposten) => {
       const anteil = posten.anteile[stelle]
       return [
         {
           wert: posten.bezeichnung,
-          nebenbei:
-            anteil?.verbrauch === null || anteil?.verbrauch === undefined
-              ? undefined
-              : alsVerbrauchsmasstab(anteil.verbrauch),
+          nebenbei: alsSchluesselwort(posten.schluessel),
+        },
+        { wert: alsEuro(posten.betragCent) },
+        {
+          wert: alsSchluesselwert(posten.schluessel, {
+            gewicht: anteil?.gewicht,
+            gesamtgewicht: summe(posten.anteile.map((wert) => wert.gewicht ?? 0)),
+            personentage: posten.personenzeiten !== undefined,
+            festeZuordnungCent: anteil?.betragCent,
+            verbrauch: anteil?.verbrauch,
+            ueberliefert: true,
+          }),
         },
         { wert: alsEuro(anteil?.betragCent ?? 0) },
       ]
     }),
-    fuss: [[{ wert: 'Ihr Vorschuss im Jahr' }, { wert: alsEuro(eintrag.vorschussCent) }]],
+    fuss: [
+      [{ wert: `Jahresvorschuss ${plan.jahr}`, spannt: 3 }, { wert: alsEuro(eintrag.vorschussCent) }],
+      ...(mitMonatsrate
+        ? [
+            [
+              { wert: 'Abgeleitete Monatsrate (Jahresvorschuss ÷ 12, auf Cent gerundet)', spannt: 3 },
+              { wert: alsEuro(monatsrateCent(eintrag.vorschussCent)) },
+            ],
+          ]
+        : []),
+    ],
     leer: 'Keine Kostenart erfasst.',
     ungeteilt: true,
   })
@@ -167,19 +199,30 @@ function eigenerVorschuss(plan: Wirtschaftsplan, eintrag: Planvorschuss): string
  * Betrag und will wissen, welchen.
  */
 function zusammen(eigene: readonly Planvorschuss[], jahr: number): string {
+  const jahresvorschussCent = summe(eigene.map((eintrag) => eintrag.vorschussCent))
+
   return tabelle({
     titel: 'Ihre Einheiten zusammen',
-    spalten: [{ kopf: 'Einheit' }, { kopf: `Vorschuss ${jahr}`, zahl: true }],
+    spalten: [{ kopf: 'Einheit' }, { kopf: `Jahresvorschuss ${jahr}`, zahl: true }],
     zeilen: eigene.map((eintrag) => [
       { wert: eintrag.einheit.bezeichnung },
       { wert: alsEuro(eintrag.vorschussCent) },
     ]),
     fuss: [
       [
-        { wert: 'Zusammen' },
-        { wert: alsEuro(summe(eigene.map((eintrag) => eintrag.vorschussCent))) },
+        { wert: 'Jahresvorschuss zusammen' },
+        { wert: alsEuro(jahresvorschussCent) },
+      ],
+      [
+        { wert: 'Abgeleitete Monatsrate (Jahresvorschuss ÷ 12, auf Cent gerundet)' },
+        { wert: alsEuro(monatsrateCent(jahresvorschussCent)) },
       ],
     ],
     ungeteilt: true,
   })
+}
+
+/** Die Monatsrate ist ein Zwölftel des Jahresvorschusses, gerundet auf volle Cent. */
+function monatsrateCent(jahresvorschussCent: number): number {
+  return Math.round(jahresvorschussCent / 12)
 }

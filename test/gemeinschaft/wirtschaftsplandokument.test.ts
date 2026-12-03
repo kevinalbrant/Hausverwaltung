@@ -72,8 +72,12 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   // Die geplanten Kosten der Gemeinschaft — ohne sie ließe sich der eigene
   // Vorschuss nicht nachrechnen.
   assert.match(dokument.html, /1\.500,00/)
-  // Ihr Anteil: 400 von 1000, also 600 € im Jahr.
+  // Ihr Anteil: 400 von 1000, also 600 € im Jahr und 50 € im Monat.
   assert.match(dokument.html, /600,00/)
+  assert.match(dokument.html, /Jahresvorschuss 2027/)
+  assert.match(dokument.html, /Abgeleitete Monatsrate/)
+  assert.match(dokument.html, /50,00/)
+  assert.doesNotMatch(dokument.html, /<p class=\"fassungsvermerk\">|Fälligkeit:/)
 })
 
 test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betrag', () => {
@@ -100,6 +104,23 @@ test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betr
   assert.match(dokument.html, /Gesamtverbrauch: 200 m³/)
   assert.match(dokument.html, /Direktverbrauch der Einheit: 50 m³; Gesamtverbrauch: 200 m³/)
   assert.match(dokument.html, /2\.000,00/)
+})
+
+test('die Monatsrate mehrerer eigener Einheiten leitet sich aus ihrem Jahresgesamtvorschuss ab', () => {
+  const anwendung = frischeAnwendung()
+  const teile = aufbau(anwendung)
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 100007 },
+    { kostenartId: teile.hausreinigung, betragCent: 0 },
+  ])
+
+  const dokument = anwendung.wirtschaftsplanDokument(teile.marlene, 2027)
+
+  // Die beiden eigenen Jahresanteile summieren sich auf 600,04 €; ihr Zwölftel
+  // ist 50,00 € auf volle Cent gerundet.
+  assert.match(dokument.html, /600,04/)
+  assert.match(dokument.html, /Abgeleitete Monatsrate \(Jahresvorschuss ÷ 12, auf Cent gerundet\)/)
+  assert.match(dokument.html, /50,00/)
 })
 
 test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () => {
