@@ -118,8 +118,9 @@ type VollstaendigeAbrechnung = Omit<
 function pruefeVollstaendigeAbrechnung(
   abrechnung: Betriebskostenabrechnung,
 ): asserts abrechnung is VollstaendigeAbrechnung {
-  if (abrechnung.klaerungsbedarf.length > 0) {
-    throw new Eingabefehler(`Betriebskostenabrechnung: ${abrechnung.klaerungsbedarf.join(' ')}`)
+  const klaerungsbedarf = abrechnung.klaerungsbedarf ?? []
+  if (klaerungsbedarf.length > 0) {
+    throw new Eingabefehler(`Betriebskostenabrechnung: ${klaerungsbedarf.join(' ')}`)
   }
   const offeneVerbrauchsposition = abrechnung.positionen.find((position) => position.betragCent === null)
   if (offeneVerbrauchsposition !== undefined) {
@@ -206,8 +207,11 @@ function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
       {
         wert: schluesselwort[position.schluessel],
         nebenbei: [
-          position.verbrauch === undefined ? massstab :
-              position.einheitsbetragCent === 0
+          position.externeBetragsquelle !== undefined && position.verbrauch === undefined
+            ? 'Externe Eurobeträge je Nutzung.'
+            : position.verbrauch === undefined
+              ? massstab
+              : position.einheitsbetragCent === 0
                 ? 'Kein Einheitsbetrag auf Nutzungen zu verteilen.'
                 : alsVerbrauchsmasstab(position.verbrauch),
           position.externeBetragsquelle === undefined

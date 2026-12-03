@@ -110,5 +110,19 @@ export function lesen(
     )
   }
 
-  return JSON.parse(String(zeile['zahlen'])) as Betriebskostenabrechnung
+  const gespeichert = JSON.parse(String(zeile['zahlen'])) as Omit<
+    Betriebskostenabrechnung,
+    'alteHeizkostenAusgewiesen' | 'klaerungsbedarf'
+  > &
+    Partial<Pick<Betriebskostenabrechnung, 'alteHeizkostenAusgewiesen' | 'klaerungsbedarf'>>
+
+  // Alte Ausgabestände enthalten keine Klärungsliste und weisen den damaligen
+  // separaten Heizkostenbetrag aus. Ergänzungen am gespeicherten JSON müssen
+  // bestehende, bereits herausgegebene Dokumente nachdruckbar lassen.
+  return {
+    ...gespeichert,
+    klaerungsbedarf: gespeichert.klaerungsbedarf ?? [],
+    alteHeizkostenAusgewiesen:
+      gespeichert.alteHeizkostenAusgewiesen ?? gespeichert.heizkostenCent !== null,
+  }
 }

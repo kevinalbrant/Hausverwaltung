@@ -42,8 +42,11 @@ import { uebersicht as verbrauchsaufteilungsuebersicht } from './verbrauchsaufte
  * der Einheit verteilt, einschließlich der Tage ohne Mietverhältnis, die dem
  * Eigentümer zufallen. Bei direkten Verbrauchskosten sind die erfassten Mengen
  * aller Nutzungen die Gewichte; ihre Summe wird gegen den eingefrorenen
- * Jahresverbrauch der Einheit geprüft. Beide Wege verwenden dieselbe
- * Verteilungsfunktion und gehen centgenau auf.
+ * Jahresverbrauch der Einheit geprüft. Eine vollständige externe
+ * Eurobetragsaufteilung ersetzt die zweite Verteilung für ihre Kostenart und
+ * Einheit; einschließlich der Eigentümernutzung muss sie genau zum
+ * Einheitsbetrag passen. Die Berechnung verwendet überall dieselbe
+ * centgenaue Verteilungsfunktion.
  *
  * Diese Nutzungen sind dieselben, an denen die Heizkostenbeträge hängen — und
  * sie kommen deshalb aus derselben Aufstellung (`heizkosten.ts`) statt aus
@@ -117,9 +120,19 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       .map((zeile) => zeile.einheitId),
   )
   const legacyZeilen = new Set(
-    heizkosten.jeEinheit
-      .filter((zeile) => zeile.zeitraeume.some((zeitraum) => zeitraum.betragCent !== null))
-      .map((zeile) => zeile.einheit.id),
+    datenbank
+      .prepare(
+        `SELECT DISTINCT COALESCE(h.einheit_id, m.einheit_id) AS einheit_id
+         FROM heizkostenbetrag h
+         LEFT JOIN mietverhaeltnis m ON m.id = h.mietverhaeltnis_id
+         WHERE h.jahr = ?`,
+      )
+      .all(gezeigt)
+      .flatMap((zeile) =>
+        zeile['einheit_id'] === null || zeile['einheit_id'] === undefined
+          ? []
+          : [Number(zeile['einheit_id'])],
+      ),
   )
   const unklareAltzuordnungen = new Set(
     [...legacyZeilen].filter(

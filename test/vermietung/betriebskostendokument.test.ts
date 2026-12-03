@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -44,11 +45,12 @@ type Bestand = {
   readonly vermietung: VermietungAnwendung
   readonly einheitId: number
   readonly bankkontoId: number
+  readonly datenbankpfad: string
 }
 
 /** Acht Einheiten, eine Periode, ein Konto — der Aufbau jedes Tests. */
 function bestand(): Bestand {
-  const { gemeinschaft, vermietung } = frischeKontexte()
+  const { gemeinschaft, vermietung, datenbankpfad } = frischeKontexte()
   gemeinschaft.stammdatenPflegen(beispielStammdaten)
   const einheiten = legeAchtEinheitenAn(gemeinschaft)
   gemeinschaft.wirtschaftsperiodeAnlegen(2026)
@@ -58,6 +60,7 @@ function bestand(): Bestand {
     vermietung,
     einheitId: einheiten[0] ?? 0,
     bankkontoId: gemeinschaft.bankkontoAnlegen(beispielBankkonto),
+    datenbankpfad,
   }
 }
 
@@ -90,6 +93,41 @@ function ganzesJahr(aufbau: Bestand, betragCent = 84000): number {
   })
   return id
 }
+
+test('ein gespeicherter älterer Stand ohne neue Felder bleibt nachdruckbar', () => {
+  const aufbau = bestand()
+  const id = ganzesJahr(aufbau)
+  aufbau.vermietung.betriebskostenabrechnungDokument(id)
+
+  const datenbank = new DatabaseSync(aufbau.datenbankpfad)
+  try {
+    const zeile = datenbank
+      .prepare(
+        'SELECT zahlen FROM betriebskosten_ausgabestand WHERE jahr = ? AND mietverhaeltnis_id = ? AND nummer = 1',
+      )
+      .get(2026, id)
+    assert.ok(zeile)
+    const alteZahlen = JSON.parse(String(zeile['zahlen'])) as Record<string, unknown>
+    delete alteZahlen['klaerungsbedarf']
+    delete alteZahlen['alteHeizkostenAusgewiesen']
+    datenbank
+      .prepare(
+        'UPDATE betriebskosten_ausgabestand SET zahlen = ? WHERE jahr = ? AND mietverhaeltnis_id = ? AND nummer = 1',
+      )
+      .run(JSON.stringify(alteZahlen), 2026, id)
+  } finally {
+    datenbank.close()
+  }
+
+  const nachdruck = aufbau.vermietung.betriebskostenabrechnungDokument(
+    id,
+    2026,
+    '2026-10-01',
+    1,
+  )
+  assert.match(nachdruck.html, /Übernommene alte Heizkosten/u)
+  assert.match(nachdruck.html, /840,00/u)
+})
 
 test('das Dokument nennt Mieter, Einheit und den abgerechneten Zeitraum', () => {
   const aufbau = bestand()

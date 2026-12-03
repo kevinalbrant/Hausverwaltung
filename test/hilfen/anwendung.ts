@@ -196,6 +196,7 @@ export function frischeDatenbankdatei(): string {
 export function frischeKontexte(): {
   readonly gemeinschaft: GemeinschaftAnwendung
   readonly vermietung: VermietungAnwendung
+  readonly datenbankpfad: string
 } {
   const datei = frischeDatenbankdatei()
   const gemeinschaft = gemeinschaftAnwendung(datei)
@@ -204,5 +205,5 @@ export function frischeKontexte(): {
     gemeinschaft.schliessen()
     vermietung.schliessen()
   })
-  return { gemeinschaft, vermietung }
+  return { gemeinschaft, vermietung, datenbankpfad: datei }
 }

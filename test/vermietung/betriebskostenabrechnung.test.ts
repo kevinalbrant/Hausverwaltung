@@ -1009,6 +1009,7 @@ test('externe Eurobeträge je Nutzung ersetzen die Zeitverteilung genau einmal u
   assert.match(dokument.html, /Messdienst-Abrechnung 2026, Seite 4/u)
   assert.match(dokument.html, /Ihr Anteil[\s\S]*?40,00/u)
   assert.doesNotMatch(dokument.html, /Übernommene alte Heizkosten/u)
+  assert.doesNotMatch(dokument.html, /181 von 365 Tagen/u)
 })
 
 test('externe Beträge werden mit fehlender Quelle, fehlendem Ziel und abweichender Summe nicht ausgegeben', () => {
@@ -1131,6 +1132,47 @@ test('alte Heizkosten werden erst nach ausdrücklicher Zuordnung übernommen und
   assert.equal(zweiteNachUebernahme.kostenCent, -6000)
   assert.equal(ersteNachUebernahme.alteHeizkostenAusgewiesen, false)
   assert.equal(ersteNachUebernahme.klaerungsbedarf.length, 0)
+})
+
+test('verwaiste alte Heizkosten sperren die neue allgemeine Heizkostenabrechnung', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, bankkontoId, einheitId } = aufbau
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const altesMietverhaeltnis = vermietung.mietverhaeltnisAnlegen({
+    ...vorlage,
+    ende: '2026-06-30',
+  })
+  const heizung = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Heizung', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({ jahr: 2026, betragCent: -80000, bankkontoId, kostenartId: heizung })
+  gemeinschaft.umlageschluesselFestlegen(2026, heizung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: altesMietverhaeltnis },
+    betragCent: 5000,
+  })
+  vermietung.mietverhaeltnisAendern(altesMietverhaeltnis, {
+    ...vorlage,
+    beginn: '2027-01-01',
+  })
+  const neuesMietverhaeltnis = vermietung.mietverhaeltnisAnlegen(vorlage)
+
+  const alt = vermietung.heizkosten(2026).verwaisteBetraege
+  assert.deepEqual(alt, [
+    { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: altesMietverhaeltnis }, betragCent: 5000 },
+  ])
+
+  const abrechnung = vermietung.betriebskostenabrechnung(neuesMietverhaeltnis)
+  assert.equal(abrechnung.klaerungsbedarf.length, 1)
+  assert.equal(abrechnung.heizkostenCent, 0)
+  assert.equal(abrechnung.kostenCent, -10000, 'der verwaiste alte Betrag wird nicht doppelt belastet')
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(neuesMietverhaeltnis),
+    (fehler: unknown) => fehler instanceof Eingabefehler && /eindeutig verbunden/u.test(fehler.message),
+  )
 })
 
 test('externe Eurobeträge prüfen die Eigentümernutzung gegen den Einheitsbetrag', () => {

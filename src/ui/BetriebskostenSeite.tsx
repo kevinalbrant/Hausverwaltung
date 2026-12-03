@@ -701,7 +701,9 @@ function Abrechnungskarte(eigenschaften: {
                     {position.verbrauchsNutzung.masseinheit}
                   </span>
                 )}
-                {position.schluessel !== 'verbrauch' && <span className="nebenbei">{massstab}</span>}
+                {position.externeBetragsquelle === undefined && position.schluessel !== 'verbrauch' && (
+                  <span className="nebenbei">{massstab}</span>
+                )}
                 {position.betragCent === null && (
                   <span className="nebenbei abweichung">
                     {positionsstatusText(position)}

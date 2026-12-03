@@ -4,17 +4,17 @@
 
 **Blocked by:** 10: Optionalen Bereich „Mieter & Zeiträume“ vereinfachen; 11: Verbrauch auf Mieterzeiträume aufteilen.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Fertige externe Kostenbeträge sind im gemeinsamen Erfassungsweg je Einheit und bei Bedarf je Nutzung übernehmbar, ohne eine komplette eigene Heizkostenberechnung einzuführen.
-- [ ] Quelle beziehungsweise zugehörige externe Abrechnung und die konkrete Zuordnung sind für die verwaltende Person sichtbar.
-- [ ] Explizite Eurobeträge je Nutzung werden unverändert übernommen und einschließlich der Eigentümernutzung gegen den Einheitsbetrag geprüft.
-- [ ] Ein übernommener externer Betrag und die entsprechende allgemeine Kostenposition gehen nicht zweimal in den Mieteranteil oder Saldo ein.
-- [ ] Der eigenständige Heizkosten-Menüpunkt entfällt erst, wenn der neue vollständige Eingabe-, Korrektur- und Prüfweg die nötigen Angaben zugänglich macht.
-- [ ] Vorhandene Heizkostenbeträge und ihre ursprünglichen Bezüge bleiben nach Migration erhalten und über den neuen Ablauf prüfbar.
-- [ ] Bei nicht eindeutiger Übernahme wird nichts gelöscht, geraten oder zusätzlich belastet; die Oberfläche nennt den Klärungsbedarf und verhindert die betroffene endgültige Ausgabe.
-- [ ] Verbrauch, externe feste Eurobeträge und zeitanteilige übrige Kosten haben unterscheidbare fachliche Wege und nutzen die gemeinsame Nutzungsprüfung aus 11.
-- [ ] Die vereinfachte Navigation aus 10, öffentliche Anwendungsschnittstellen und API bilden den vollständigen Ersatz des bisherigen Bereichs ab.
+- [x] Fertige externe Kostenbeträge sind im gemeinsamen Erfassungsweg je Einheit und bei Bedarf je Nutzung übernehmbar, ohne eine komplette eigene Heizkostenberechnung einzuführen.
+- [x] Quelle beziehungsweise zugehörige externe Abrechnung und die konkrete Zuordnung sind für die verwaltende Person sichtbar.
+- [x] Explizite Eurobeträge je Nutzung werden unverändert übernommen und einschließlich der Eigentümernutzung gegen den Einheitsbetrag geprüft.
+- [x] Ein übernommener externer Betrag und die entsprechende allgemeine Kostenposition gehen nicht zweimal in den Mieteranteil oder Saldo ein.
+- [x] Der eigenständige Heizkosten-Menüpunkt entfällt erst, wenn der neue vollständige Eingabe-, Korrektur- und Prüfweg die nötigen Angaben zugänglich macht.
+- [x] Vorhandene Heizkostenbeträge und ihre ursprünglichen Bezüge bleiben nach Migration erhalten und über den neuen Ablauf prüfbar.
+- [x] Bei nicht eindeutiger Übernahme wird nichts gelöscht, geraten oder zusätzlich belastet; die Oberfläche nennt den Klärungsbedarf und verhindert die betroffene endgültige Ausgabe.
+- [x] Verbrauch, externe feste Eurobeträge und zeitanteilige übrige Kosten haben unterscheidbare fachliche Wege und nutzen die gemeinsame Nutzungsprüfung aus 11.
+- [x] Die vereinfachte Navigation aus 10, öffentliche Anwendungsschnittstellen und API bilden den vollständigen Ersatz des bisherigen Bereichs ab.
 
 ## Abgrenzung
 
