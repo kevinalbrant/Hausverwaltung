@@ -77,7 +77,7 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   assert.match(dokument.html, /Jahresvorschuss 2027/)
   assert.match(dokument.html, /Abgeleitete Monatsrate/)
   assert.match(dokument.html, /50,00/)
-  assert.doesNotMatch(dokument.html, /<p class=\"fassungsvermerk\">|Fälligkeit:/)
+  assert.doesNotMatch(dokument.html, /<p class="fassungsvermerk">|Fälligkeit:/)
 })
 
 test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betrag', () => {

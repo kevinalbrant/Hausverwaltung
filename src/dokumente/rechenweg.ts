@@ -1,6 +1,5 @@
 import { alsEuro, alsGewicht, alsVerbrauchsmasstab } from '../darstellung/format.ts'
 import type { Schluesseltyp } from '../gemeinschaft/begriffe.ts'
-import { gewichtssumme } from '../rechnen/verteilung.ts'
 
 type Verbrauch = {
   readonly menge?: string | null
