@@ -258,6 +258,41 @@ test('direkte Verbrauchsmengen verteilen den eingefrorenen Einheitsbetrag centge
     dokument.html,
     /Direktverbrauch dieser Nutzung: 30,0 m³; Summe der Nutzungsmengen: 100,0 m³; Jahresverbrauch der Einheit: 100,0 m³/,
   )
+  assert.match(vermietung.betriebskostenabrechnungDokument(vornutzer).html, /Ausgabestand 1/)
+
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [
+      { ziel: heizkostenZiele[0]!, menge: '25' },
+      { ziel: heizkostenZiele[1]!, menge: '75' },
+    ],
+  })
+  const geaendert = vermietung.betriebskostenabrechnungDokument(vornutzer)
+  const nachdruck = vermietung.betriebskostenabrechnungDokument(
+    vornutzer,
+    2026,
+    '2026-09-18',
+    1,
+  )
+
+  assert.match(geaendert.html, /Ausgabestand 2/)
+  assert.match(geaendert.html, /Direktverbrauch dieser Nutzung: 25,0 m³/)
+  assert.match(geaendert.html, /25,00\s€/u)
+  assert.match(nachdruck.html, /Ausgabestand 1/)
+  assert.match(nachdruck.html, /Direktverbrauch dieser Nutzung: 30,0 m³/)
+  assert.match(nachdruck.html, /30,00\s€/u)
+  assert.deepEqual(
+    vermietung
+      .betriebskostenabrechnungen(2026)
+      .ausgabestaende.filter((stand) => stand.mietverhaeltnisId === vornutzer)
+      .map((stand) => [stand.nummer, stand.fassung]),
+    [
+      [2, 1],
+      [1, 1],
+    ],
+  )
 })
 
 test('die Eigentümernutzung trägt ihre direkt verbrauchte Menge mit', () => {

@@ -219,6 +219,7 @@ test('ohne erfassten Heizkostenbetrag entsteht kein Dokument', () => {
     () => aufbau.vermietung.betriebskostenabrechnungDokument(id),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
+  assert.equal(aufbau.vermietung.betriebskostenabrechnungen(2026).ausgabestaende.length, 0)
 
   // Null Euro ist eine Angabe und keine fehlende: wer nicht heizt, rechnet ab.
   aufbau.vermietung.heizkostenbetragErfassen({
@@ -261,6 +262,7 @@ test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
     () => vermietung.betriebskostenabrechnungDokument(id),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).ausgabestaende.length, 0)
 })
 
 test('was aus den Stammdaten in das Dokument gerät, kommt dort als Text an', () => {

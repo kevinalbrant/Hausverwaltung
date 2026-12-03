@@ -20,6 +20,7 @@ import type {
   VerbrauchsmengenEingabe,
 } from './begriffe.ts'
 import * as betriebskosten from './betriebskostenabrechnung.ts'
+import * as betriebskostenAusgabestaende from './betriebskostenAusgabestaende.ts'
 import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 import * as personenzahl from './personenzahl.ts'
@@ -34,6 +35,7 @@ export type {
   Abrechnungsposition,
   Anschrift,
   Betriebskostenabrechnung,
+  BetriebskostenAusgabestand,
   Betriebskostenuebersicht,
   Einheit,
   Einheitsheizkosten,
@@ -219,10 +221,17 @@ export type VermietungAnwendung = {
    *
    * Es entsteht nur vollständig: fehlt der Heizkostenbetrag des
    * Nutzungszeitraums oder fehlen die Stammdaten, ist das ein `Eingabefehler`.
-   * Ohne `drucktag` (`JJJJ-MM-TT`) gilt heute; er gehört nicht zur Fassung (ADR-0013).
-   * Am Bildschirm darf eine Abrechnung unfertig dastehen, in der Post nicht.
+   * Ohne Drucktag im Format JJJJ-MM-TT gilt heute; er gehört nicht zum
+   * Ausgabestand (ADR-0013). Gleiche Abrechnungszahlen verwenden denselben
+   * Ausgabestand; geänderte Mengen oder Angaben frieren eine neue Nummer ein.
+   * Eine angegebene Nummer druckt genau den damaligen Stand nach.
    */
-  betriebskostenabrechnungDokument(mietverhaeltnisId: number, jahr?: number, drucktag?: string): Dokument
+  betriebskostenabrechnungDokument(
+    mietverhaeltnisId: number,
+    jahr?: number,
+    drucktag?: string,
+    ausgabestand?: number,
+  ): Dokument
 
   schliessen(): void
 }
@@ -263,14 +272,38 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>
       betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr),
-    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr, drucktag) => {
+    betriebskostenabrechnungDokument: (mietverhaeltnisId, jahr, drucktag, nummer) => {
+      if (nummer !== undefined) {
+        const standJahr = jahr ?? betriebskosten.abrechnung(datenbank, mietverhaeltnisId).jahr
+        const gespeicherteAbrechnung = betriebskostenAusgabestaende.lesen(
+          datenbank,
+          standJahr,
+          mietverhaeltnisId,
+          nummer,
+        )
+        return dokumente.betriebskostenabrechnung(
+          gespeicherteAbrechnung,
+          dokumentangaben(datenbank),
+          drucktag ?? heute(),
+          nummer,
+        )
+      }
+
       const abrechnung = betriebskosten.abrechnung(datenbank, mietverhaeltnisId, jahr)
       betriebskosten.pruefeDokumentOhneUeberschneidung(
         datenbank,
         mietverhaeltnisId,
         abrechnung.jahr,
       )
-      return dokumente.betriebskostenabrechnung(abrechnung, dokumentangaben(datenbank), drucktag ?? heute())
+      const angaben = dokumentangaben(datenbank)
+      dokumente.pruefeDokumentbereit(abrechnung, angaben)
+      const ausgabestand = betriebskostenAusgabestaende.sichern(datenbank, abrechnung)
+      return dokumente.betriebskostenabrechnung(
+        abrechnung,
+        angaben,
+        drucktag ?? heute(),
+        ausgabestand,
+      )
     },
 
     schliessen: () => datenbank.close(),

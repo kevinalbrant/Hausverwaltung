@@ -1015,4 +1015,25 @@ export const migrationen: readonly Migration[] = [
         ON vermietungs_verbrauchsmenge (jahr, kostenart_id, einheit_id);
     `,
   },
+  {
+    version: 32,
+    name: 'betriebskosten-ausgabestaende',
+    sql: `
+      -- Jede Betriebskostenabrechnung erhält einen kleinen, nummerierten
+      -- Ausgabestand. Das JSON friert die verwendeten Zahlen und Mengen ein;
+      -- Layout, Briefkopf und Drucktag bleiben wie bei anderen Dokumenten
+      -- außerhalb dieses Stands. Ein späterer Druck kann damit entweder den
+      -- gespeicherten Stand wiedergeben oder bei geänderten Eingaben einen
+      -- neuen Stand erzeugen.
+      CREATE TABLE betriebskosten_ausgabestand (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER NOT NULL,
+        nummer INTEGER NOT NULL CHECK (nummer >= 1),
+        fassung INTEGER NOT NULL CHECK (fassung >= 1),
+        erstellt_am TEXT NOT NULL,
+        zahlen TEXT NOT NULL,
+        PRIMARY KEY (jahr, mietverhaeltnis_id, nummer)
+      );
+    `,
+  },
 ]

@@ -40,6 +40,7 @@ export function betriebskostenabrechnung(
   abrechnung: Betriebskostenabrechnung,
   angaben: Dokumentangaben | null,
   drucktag: string,
+  ausgabestand?: number,
 ): Dokument {
   pruefeVollstaendigeAbrechnung(abrechnung)
   const erfasst = erfassteDokumentangaben(angaben)
@@ -60,7 +61,10 @@ export function betriebskostenabrechnung(
       // (ADR-0005): wird die Periode noch einmal geöffnet und neu
       // abgeschlossen, unterscheiden sich zwei Abrechnungen desselben Mieters
       // nur durch diesen Vermerk.
-      vermerk: `Fassung ${abrechnung.fassung}`,
+      vermerk:
+        ausgabestand === undefined
+          ? `Fassung ${abrechnung.fassung}`
+          : `Fassung ${abrechnung.fassung} · Ausgabestand ${ausgabestand}`,
       drucktag,
       absender: {
         name: einheit.eigentuemer.name,
@@ -77,6 +81,15 @@ export function betriebskostenabrechnung(
       ],
     }),
   }
+}
+
+/** Prüft vor dem Einfrieren eines Ausgabestands dieselben Dokumentgrenzen wie beim Druck. */
+export function pruefeDokumentbereit(
+  abrechnung: Betriebskostenabrechnung,
+  angaben: Dokumentangaben | null,
+): void {
+  pruefeVollstaendigeAbrechnung(abrechnung)
+  erfassteDokumentangaben(angaben)
 }
 
 /**

@@ -22,6 +22,7 @@ import type {
 import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 import { monate, tage } from './kalender.ts'
 import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
+import * as ausgabestaende from './betriebskostenAusgabestaende.ts'
 import { erfasste as erfassteVorauszahlungen, schluessel } from './vorauszahlungen.ts'
 import { uebersicht as verbrauchsaufteilungsuebersicht } from './verbrauchsaufteilung.ts'
 
@@ -68,6 +69,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       abrechnungen: [],
       offeneHeizkosten: 0,
       offeneVerbrauchsabrechnungen: 0,
+      ausgabestaende: [],
       ueberschneidungen: [],
       verwaisteVorauszahlungen: [],
     }
@@ -109,6 +111,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     offeneVerbrauchsabrechnungen: abrechnungen.filter((eintrag) =>
       eintrag.positionen.some((position) => position.verbrauchsstatus !== undefined && position.betragCent === null),
     ).length,
+    ausgabestaende: ausgabestaende.liste(datenbank, gezeigt),
     ueberschneidungen: vermietung.ueberschneidungen.filter((ueberschneidung) =>
       ueberschneidungInPeriode(ueberschneidung, gezeigt),
     ),

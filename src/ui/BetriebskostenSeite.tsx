@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type {
   Betriebskostenabrechnung,
+  BetriebskostenAusgabestand,
   Betriebskostenuebersicht,
   VerwaisteVorauszahlung,
   Vorauszahlungsangabe,
@@ -163,6 +164,9 @@ export function BetriebskostenSeite() {
             <Abrechnungskarte
               key={abrechnung.mietverhaeltnis.id}
               abrechnung={abrechnung}
+              ausgabestaende={uebersicht.ausgabestaende.filter(
+                (stand) => stand.mietverhaeltnisId === abrechnung.mietverhaeltnis.id,
+              )}
               dokumentGesperrt={uebersicht.ueberschneidungen.some((ueberschneidung) =>
                 ueberschneidung.mietverhaeltnisIds.includes(abrechnung.mietverhaeltnis.id),
               )}
@@ -228,6 +232,7 @@ function verbrauchsstatusText(status: Betriebskostenabrechnung['positionen'][num
  */
 function Abrechnungskarte(eigenschaften: {
   abrechnung: Betriebskostenabrechnung
+  ausgabestaende: readonly BetriebskostenAusgabestand[]
   dokumentGesperrt: boolean
   erfassen: (art: Vorauszahlungsart) => void
 }) {
@@ -358,16 +363,40 @@ function Abrechnungskarte(eigenschaften: {
           den Zeitraum im Bereich „Mieter &amp; Zeiträume“.
         </p>
       ) : (
-        <p>
-          <a
-            className="knopf"
-            href={`/api/dokumente/betriebskostenabrechnung/${mietverhaeltnis.id}?jahr=${abrechnung.jahr}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            PDF öffnen
-          </a>
-        </p>
+        <>
+          <p>
+            <a
+              className="knopf"
+              href={`/api/dokumente/betriebskostenabrechnung/${mietverhaeltnis.id}?jahr=${abrechnung.jahr}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              PDF öffnen
+            </a>
+          </p>
+          {eigenschaften.ausgabestaende.length > 0 && (
+            <details>
+              <summary>Gespeicherte Ausgabestände ({eigenschaften.ausgabestaende.length})</summary>
+              <ul>
+                {eigenschaften.ausgabestaende.map((stand) => (
+                  <li key={stand.nummer}>
+                    <a
+                      href={`/api/dokumente/betriebskostenabrechnung/${mietverhaeltnis.id}?jahr=${abrechnung.jahr}&ausgabestand=${stand.nummer}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      PDF · Ausgabestand {stand.nummer}
+                    </a>
+                    <span className="nebenbei">
+                      {' '}
+                      · Fassung {stand.fassung} · erstellt am {alsTag(stand.erstelltAm.slice(0, 10))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       )}
     </div>
   )

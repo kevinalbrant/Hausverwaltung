@@ -732,7 +732,12 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       // zwei Mietern.
       if (kennung === 'betriebskostenabrechnung' && rest !== undefined) {
         await sendeDokument(
-          vermietung.betriebskostenabrechnungDokument(Number(rest), zahl(adresse, 'jahr'), heute()),
+          vermietung.betriebskostenabrechnungDokument(
+            Number(rest),
+            zahl(adresse, 'jahr'),
+            heute(),
+            zahl(adresse, 'ausgabestand'),
+          ),
         )
         return
       }

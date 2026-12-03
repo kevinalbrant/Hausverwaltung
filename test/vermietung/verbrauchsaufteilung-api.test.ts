@@ -5,7 +5,12 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 
 import { erzeugeServer } from '../../src/server/http.ts'
-import { beispielBankkonto, frischeKontexte, legeAchtEinheitenAn } from '../hilfen/anwendung.ts'
+import {
+  beispielBankkonto,
+  beispielStammdaten,
+  frischeKontexte,
+  legeAchtEinheitenAn,
+} from '../hilfen/anwendung.ts'
 
 class TestAntwort extends EventEmitter {
   status = 0
@@ -16,14 +21,15 @@ class TestAntwort extends EventEmitter {
     return this
   }
 
-  end(text: string): void {
-    this.text = text
+  end(text: string | Buffer): void {
+    this.text = typeof text === 'string' ? text : text.toString('utf8')
     this.emit('finish')
   }
 }
 
 test('die Vermietungs-API speichert Verbrauchsmengen je Nutzung und liest sie erneut', async () => {
   const { gemeinschaft, vermietung } = frischeKontexte()
+  gemeinschaft.stammdatenPflegen(beispielStammdaten)
   const einheiten = legeAchtEinheitenAn(gemeinschaft)
   const einheitId = einheiten[0] ?? 0
   gemeinschaft.wirtschaftsperiodeAnlegen(2026)
@@ -67,9 +73,23 @@ test('die Vermietungs-API speichert Verbrauchsmengen je Nutzung und liest sie er
     ende: null,
   })
   gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste },
+    betragCent: 0,
+  })
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite },
+    betragCent: 0,
+  })
 
+  const gedruckteDokumente: string[] = []
   const server = erzeugeServer(gemeinschaft, vermietung, 'src/ui', {
-    pdfDrucken: async () => Buffer.alloc(0),
+    pdfDrucken: async (html) => {
+      gedruckteDokumente.push(html)
+      return Buffer.alloc(0)
+    },
   })
 
   async function rufeApi(methode: string, pfad: string, koerper?: unknown): Promise<TestAntwort> {
@@ -121,4 +141,28 @@ test('die Vermietungs-API speichert Verbrauchsmengen je Nutzung und liest sie er
       [zweite, '70'],
     ],
   )
+
+  const pdfPfad = `/api/dokumente/betriebskostenabrechnung/${erste}?jahr=2026`
+  assert.equal((await rufeApi('GET', pdfPfad)).status, 200)
+  assert.match(gedruckteDokumente[0] ?? '', /Ausgabestand 1/)
+  assert.match(gedruckteDokumente[0] ?? '', /Direktverbrauch dieser Nutzung: 30 m³/)
+
+  await rufeApi('PUT', '/api/verbrauchsmengen?jahr=2026', {
+    kostenartId,
+    einheitId,
+    mengen: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, menge: '25' },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, menge: '75' },
+    ],
+  })
+  assert.equal((await rufeApi('GET', pdfPfad)).status, 200)
+  assert.match(gedruckteDokumente[1] ?? '', /Ausgabestand 2/)
+  assert.match(gedruckteDokumente[1] ?? '', /Direktverbrauch dieser Nutzung: 25 m³/)
+
+  assert.equal(
+    (await rufeApi('GET', `${pdfPfad}&ausgabestand=1`)).status,
+    200,
+  )
+  assert.match(gedruckteDokumente[2] ?? '', /Ausgabestand 1/)
+  assert.match(gedruckteDokumente[2] ?? '', /Direktverbrauch dieser Nutzung: 30 m³/)
 })

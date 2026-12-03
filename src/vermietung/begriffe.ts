@@ -588,6 +588,15 @@ export type Betriebskostenabrechnung = {
   readonly saldoCent: number
 }
 
+/** Die unveränderlichen Zahlen eines ausgegebenen Mieterabrechnungsstands. */
+export type BetriebskostenAusgabestand = {
+  readonly jahr: number
+  readonly mietverhaeltnisId: number
+  readonly nummer: number
+  readonly fassung: number
+  readonly erstelltAm: string
+}
+
 /**
  * Die Betriebskostenabrechnungen einer Wirtschaftsperiode, je Mietverhältnis.
  *
@@ -619,6 +628,8 @@ export type Betriebskostenuebersicht = {
   readonly offeneHeizkosten: number
   /** Abrechnungen, in denen mindestens eine Verbrauchsmenge noch ungeklärt ist. */
   readonly offeneVerbrauchsabrechnungen: number
+  /** Bereits erzeugte, reproduzierbare PDF-Ausgabestände je Mietverhältnis. */
+  readonly ausgabestaende: readonly BetriebskostenAusgabestand[]
   /** Überschneidende Nutzungszeiträume in der gezeigten Periode sperren endgültige Dokumente. */
   readonly ueberschneidungen: readonly Ueberschneidung[]
   /**
