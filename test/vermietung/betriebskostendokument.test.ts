@@ -110,6 +110,9 @@ test('ein gespeicherter älterer Stand ohne neue Felder bleibt nachdruckbar', ()
     const alteZahlen = JSON.parse(String(zeile['zahlen'])) as Record<string, unknown>
     delete alteZahlen['klaerungsbedarf']
     delete alteZahlen['alteHeizkostenAusgewiesen']
+    for (const position of alteZahlen['positionen'] as Record<string, unknown>[]) {
+      delete position['verteilungsgrundlage']
+    }
     datenbank
       .prepare(
         'UPDATE betriebskosten_ausgabestand SET zahlen = ? WHERE jahr = ? AND mietverhaeltnis_id = ? AND nummer = 1',
@@ -127,6 +130,8 @@ test('ein gespeicherter älterer Stand ohne neue Felder bleibt nachdruckbar', ()
   )
   assert.match(nachdruck.html, /Übernommene alte Heizkosten/u)
   assert.match(nachdruck.html, /840,00/u)
+  assert.match(nachdruck.html, /Hausgrundlage in diesem früheren Ausgabestand nicht gespeichert/u)
+  assert.doesNotMatch(nachdruck.html, /Ausgangsbetrag des Hauspostens/u)
 })
 
 test('das Dokument nennt Mieter, Einheit und den abgerechneten Zeitraum', () => {
@@ -185,6 +190,106 @@ test('je Position stehen Betrag der Einheit, Maßstab und Mieteranteil', () => {
   assert.match(dokument.html, /Einheitenzahl/)
   // Was nicht umlagefähig ist, steht nicht darauf — auch nicht mit null Euro.
   assert.doesNotMatch(dokument.html, /Verwaltungskosten/)
+})
+
+test('Hausgrundlage, eingefrorener Gemeinschaftsschlüssel und Mietmaßstab stehen je Position im Dokument', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheitId, bankkontoId } = aufbau
+  const id = vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(einheitId),
+    beginn: '2026-04-01',
+    ende: '2026-06-30',
+  })
+  const versicherung = gemeinschaft.kostenartAnlegen({
+    bezeichnung: 'Gebäudeversicherung',
+    umlagefaehig: true,
+  })
+  const hauswasser = gemeinschaft.kostenartAnlegen({
+    bezeichnung: 'Hauswasser',
+    umlagefaehig: true,
+  })
+  gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    betragCent: -800000,
+    bankkontoId,
+    kostenartId: versicherung,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
+  gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    betragCent: -730000,
+    bankkontoId,
+    kostenartId: hauswasser,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, hauswasser, { typ: 'einheitenzahl' })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  const dokument = vermietung.betriebskostenabrechnungDokument(id)
+  const zeilen = dokument.html.split('\n')
+  const versicherungszeile = zeilen.find((zeile) => zeile.includes('Gebäudeversicherung')) ?? ''
+  const wasserzeile = zeilen.find((zeile) => zeile.includes('Hauswasser')) ?? ''
+
+  assert.match(dokument.html, /Ausgangsbetrag/u)
+  assert.match(dokument.html, /Einheitsbetrag/u)
+  assert.match(versicherungszeile, /8\.000,00/u)
+  assert.match(versicherungszeile, /944,00/u)
+  assert.match(versicherungszeile, /118 von 1\.000 MEA/u)
+  assert.match(versicherungszeile, /91 von 365 Tagen/u)
+  assert.match(wasserzeile, /7\.300,00/u)
+  assert.match(wasserzeile, /1 von 8 Einheiten/u)
+  assert.doesNotMatch(wasserzeile, /MEA|Miteigentumsanteil/u)
+})
+
+test('ein gespeicherter Stand bewahrt Hausbetrag und Schlüsselwerte nach einer neuen Gemeinschaftsfassung', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheitId, bankkontoId } = aufbau
+  const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
+  const versicherung = gemeinschaft.kostenartAnlegen({
+    bezeichnung: 'Gebäudeversicherung',
+    umlagefaehig: true,
+  })
+  const buchungId = gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    datum: '2026-06-15',
+    betragCent: -800000,
+    bankkontoId,
+    kostenartId: versicherung,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.betriebskostenabrechnungDokument(id)
+
+  gemeinschaft.wirtschaftsperiodeOeffnen(2026, 'Versicherungssumme berichtigen.')
+  gemeinschaft.buchungAendern(buchungId, {
+    jahr: 2026,
+    datum: '2026-06-15',
+    betragCent: -900000,
+    bankkontoId,
+    kostenartId: versicherung,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, versicherung, { typ: 'einheitenzahl' })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  const aktuell = vermietung.betriebskostenabrechnungDokument(id)
+  const nachdruck = vermietung.betriebskostenabrechnungDokument(
+    id,
+    2026,
+    '2026-10-01',
+    1,
+  )
+  const aktuelleZeile =
+    aktuell.html.split('\n').find((zeile) => zeile.includes('Gebäudeversicherung')) ?? ''
+  const alteZeile =
+    nachdruck.html.split('\n').find((zeile) => zeile.includes('Gebäudeversicherung')) ?? ''
+
+  assert.match(aktuelleZeile, /9\.000,00/u)
+  assert.match(aktuelleZeile, /1 von 8 Einheiten/u)
+  assert.doesNotMatch(aktuelleZeile, /118 von 1\.000 MEA/u)
+  assert.match(nachdruck.html, /Ausgabestand 1/u)
+  assert.match(alteZeile, /8\.000,00/u)
+  assert.match(alteZeile, /944,00/u)
+  assert.match(alteZeile, /118 von 1\.000 MEA/u)
+  assert.doesNotMatch(alteZeile, /9\.000,00/u)
 })
 
 test('die Heizkosten stehen getrennt, Vorauszahlungen und Saldo schließen ab', () => {

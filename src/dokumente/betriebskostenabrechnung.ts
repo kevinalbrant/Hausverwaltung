@@ -3,7 +3,6 @@ import {
   alsEuro,
   alsTag,
   alsZeitanteil,
-  alsVerbrauchsmasstab,
   schluesselwort,
 } from '../darstellung/format.ts'
 import { Eingabefehler } from '../eingaben/pruefung.ts'
@@ -20,6 +19,7 @@ import {
   tabelle,
   type Dokument,
 } from './blatt.ts'
+import { alsSchluesselwert } from './rechenweg.ts'
 
 /**
  * Das Dokument, das ein Mieter in der Hand hält: was die umlagefähigen Kosten
@@ -175,20 +175,12 @@ function meldungVerbrauchsstatus(status: Abrechnungsposition['verbrauchsstatus']
 /**
  * Die umlagefähigen Kosten, Position für Position.
  *
- * Drei Angaben je Zeile, weil erst sie zusammen die Zeile nachvollziehbar
- * machen: was auf die Wohnung entfiel, nach welchem Maßstab es dorthin und von
- * dort zu diesem Mieter kam, und was daraus folgt.
- *
- * Der Maßstab hat deshalb zwei Teile. Der Umlageschlüssel der Gemeinschaft
- * unterscheidet sich je Position — die Versicherung nach Miteigentumsanteil,
- * das Wasser nach Personenzahl — und sagt, wie aus dem Aufwand des Hauses der
- * Betrag dieser Wohnung wurde. Die Tage sagen, welcher Teil davon in die Zeit
- * dieses Mieters fällt; sie sind für alle Positionen dieselben und stehen
- * trotzdem in jeder Zeile, weil die Rechnung, die die Zeile behauptet, ohne sie
- * nicht aufgeht.
+ * Hausgrundlage, Einheitsbetrag, beide angewandten Maßstäbe und Mieteranteil
+ * stehen zusammen. Der Schlüsselwert der Gemeinschaft kommt aus dem Nachweis
+ * derselben Fassung; die Vermietung rechnet für den Druck nichts erneut.
  */
 function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
-  const massstab = alsZeitanteil(
+  const zeitanteil = alsZeitanteil(
     abrechnung.mietverhaeltnis.nutzungszeitraum.tage,
     abrechnung.periodentage,
   )
@@ -197,54 +189,60 @@ function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
     titel: `Umlagefähige Betriebskosten ${abrechnung.jahr}`,
     spalten: [
       { kopf: 'Position' },
-      { kopf: 'Ihre Wohnung', zahl: true },
+      { kopf: 'Ausgangsbetrag', zahl: true },
+      { kopf: 'Einheitsbetrag', zahl: true },
       { kopf: 'Maßstab' },
       { kopf: 'Ihr Anteil', zahl: true },
     ],
-    zeilen: abrechnung.positionen.map((position) => [
-      { wert: position.bezeichnung },
-      { wert: alsEuro(position.einheitsbetragCent) },
-      {
-        wert: schluesselwort[position.schluessel],
-        nebenbei: [
-          position.externeBetragsquelle !== undefined && position.verbrauch === undefined
-            ? 'Externe Eurobeträge je Nutzung.'
-            : position.verbrauch === undefined
-              ? massstab
-              : position.einheitsbetragCent === 0
-                ? 'Kein Einheitsbetrag auf Nutzungen zu verteilen.'
-                : alsVerbrauchsmasstab(position.verbrauch),
-          position.externeBetragsquelle === undefined
-            ? undefined
-            : `Quelle: ${position.externeBetragsquelle}; externer Nutzungsbetrag: ${alsEuro(position.externerBetragCent ?? 0)}.`,
+    zeilen: abrechnung.positionen.map((position) => {
+      const grundlage = position.verteilungsgrundlage
+      const gemeinschaftsmasstab = alsSchluesselwert(position.schluessel, {
+        gewicht: grundlage?.gewicht,
+        gesamtgewicht: grundlage?.gesamtgewicht,
+        personentage: grundlage?.personentage,
+        festeZuordnungCent:
+          position.schluessel === 'festeEurobetraege' ? position.einheitsbetragCent : undefined,
+        verbrauch:
           position.verbrauch === undefined
             ? undefined
-            : position.verbrauchsNutzung === undefined
-              ? undefined
-              : 'Direktverbrauch dieser Nutzung: ' +
-                position.verbrauchsNutzung.menge +
-                ' ' +
-                position.verbrauchsNutzung.masseinheit +
-                '; Summe der Nutzungsmengen: ' +
-                (position.verbrauchsNutzung.summeNutzungsmengen ?? 'nicht vollständig erfasst') +
-                ' ' +
-                position.verbrauchsNutzung.masseinheit +
-                '; Jahresverbrauch der Einheit: ' +
-                position.verbrauchsNutzung.jahresmenge +
-                ' ' +
-                position.verbrauchsNutzung.masseinheit,
-        ]
-          .filter((text): text is string => text !== undefined)
-          .join(' · '),
-      },
-      { wert: alsEuro(position.betragCent) },
-    ]),
+            : {
+                menge: position.verbrauch.menge,
+                gesamtmenge: position.verbrauch.gesamtmenge,
+                masseinheit: position.verbrauch.masseinheit,
+              },
+        ueberliefert: grundlage?.nachweisUeberliefert === true,
+      })
+      const nutzungsmasstab = massstabDerNutzung(position, zeitanteil)
+
+      return [
+        { wert: position.bezeichnung },
+        {
+          wert:
+            grundlage === undefined
+              ? 'nicht gespeichert'
+              : alsEuro(grundlage.ausgangsbetragCent),
+          nebenbei:
+            grundlage === undefined
+              ? 'Hausgrundlage in diesem früheren Ausgabestand nicht gespeichert.'
+              : 'Ausgangsbetrag des Hauspostens',
+        },
+        { wert: alsEuro(position.einheitsbetragCent) },
+        {
+          wert: schluesselwort[position.schluessel],
+          nebenbei: [
+            `Haus → Einheit: ${gemeinschaftsmasstab}`,
+            `Einheit → Nutzung: ${nutzungsmasstab}`,
+          ].join(' · '),
+        },
+        { wert: alsEuro(position.betragCent) },
+      ]
+    }),
     fuss:
       abrechnung.positionen.length === 0
         ? []
         : [
             [
-              { wert: 'Umlagefähige Betriebskosten zusammen', spannt: 3 },
+              { wert: 'Umlagefähige Betriebskosten zusammen', spannt: 4 },
               { wert: alsEuro(abrechnung.betriebskostenCent) },
             ],
           ],
@@ -254,6 +252,41 @@ function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
   return abrechnung.positionen.some((position) => position.verbrauch !== undefined)
     ? `${kosten}<p class="nebenbei">Direktverbrauchsmengen sind von der Gemeinschaft erfasste Mengen, keine Zählerstände oder vollständige externe Heizkostenberechnung.</p>`
     : kosten
+}
+
+/** Der zweite angewandte Maßstab: Tage, direkte Nutzungsmengen oder externe Beträge. */
+function massstabDerNutzung(position: Abrechnungsposition, zeitanteil: string): string {
+  if (position.externeBetragsquelle !== undefined) {
+    return (
+      `Externe Eurobeträge je Nutzung; Quelle: ${position.externeBetragsquelle}; ` +
+      `externer Nutzungsbetrag: ${alsEuro(position.externerBetragCent ?? 0)}.`
+    )
+  }
+
+  if (position.verbrauch !== undefined) {
+    if (position.verbrauchsNutzung === undefined) {
+      return position.einheitsbetragCent === 0
+        ? 'Kein Einheitsbetrag auf Nutzungen zu verteilen.'
+        : 'Direktverbrauch dieser Nutzung in diesem Ausgabestand nicht überliefert.'
+    }
+
+    return (
+      'Direktverbrauch dieser Nutzung: ' +
+      position.verbrauchsNutzung.menge +
+      ' ' +
+      position.verbrauchsNutzung.masseinheit +
+      '; Summe der Nutzungsmengen: ' +
+      (position.verbrauchsNutzung.summeNutzungsmengen ?? 'nicht vollständig erfasst') +
+      ' ' +
+      position.verbrauchsNutzung.masseinheit +
+      '; Jahresverbrauch der Einheit: ' +
+      position.verbrauchsNutzung.jahresmenge +
+      ' ' +
+      position.verbrauchsNutzung.masseinheit
+    )
+  }
+
+  return zeitanteil
 }
 
 /**

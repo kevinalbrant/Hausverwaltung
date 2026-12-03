@@ -7,9 +7,19 @@
  * Erläuterung der Begriffe: `CONTEXT.md`.
  */
 
-import type { Einheit, Schluesseltyp, Verbrauchsangabe } from '../gemeinschaft/leseschnittstelle.ts'
+import type {
+  Einheit,
+  Gemeinschaftsverteilungsgrundlage,
+  Schluesseltyp,
+  Verbrauchsangabe,
+} from '../gemeinschaft/leseschnittstelle.ts'
 
-export type { Einheit, Schluesseltyp, Verbrauchsangabe } from '../gemeinschaft/leseschnittstelle.ts'
+export type {
+  Einheit,
+  Gemeinschaftsverteilungsgrundlage,
+  Schluesseltyp,
+  Verbrauchsangabe,
+} from '../gemeinschaft/leseschnittstelle.ts'
 
 /**
  * Die Anschrift eines Mieters.
@@ -571,6 +581,12 @@ export type Abrechnungsposition = {
    * dann nach der Zeit auf ihn.
    */
   readonly schluessel: Schluesseltyp
+  /**
+   * Hausgrundlage und Schlüsselwerte der abgeschlossenen Gemeinschaftsfassung.
+   * In älteren Ausgabeständen fehlen sie, weil die Werte damals nicht mit
+   * gespeichert wurden.
+   */
+  readonly verteilungsgrundlage?: Gemeinschaftsverteilungsgrundlage
   /**
    * Was in der Periode auf die Einheit entfiel, vorzeichenbehaftet wie in der
    * Jahresabrechnung: Kosten sind negativ.

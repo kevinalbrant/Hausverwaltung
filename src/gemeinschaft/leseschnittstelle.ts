@@ -36,8 +36,9 @@ import {
  * Sie wächst mit den Aufgaben der Vermietung: die Einheiten und die
  * Wirtschaftsperioden, die deren Mietverhältnisse einordnen, und die
  * Kostenanteile je Einheit einer abgeschlossenen Periode, aus denen die
- * Betriebskostenabrechnung entsteht. Bei Verbrauchspositionen reist die in der
- * Fassung eingefrorene Einheitsmenge samt Gesamtmenge und Maßeinheit mit.
+ * Betriebskostenabrechnung entsteht. Je Kostenart reisen außerdem der
+ * eingefrorene Haus-Ausgangsbetrag und die Schlüsselwerte aus dem Nachweis mit;
+ * bei Verbrauchspositionen auch Einheits- und Gesamtmenge samt Maßeinheit.
  */
 
 /**
@@ -51,6 +52,7 @@ export type {
   Einheit,
   Einheitskostenanteil,
   Einheitskostenanteile,
+  Gemeinschaftsverteilungsgrundlage,
   Kostenanteile,
   Schluesseltyp,
   Verbrauchsangabe,
@@ -92,11 +94,13 @@ export function abgeschlosseneWirtschaftsperioden(datenbank: DatabaseSync): read
  * und mit deren Umlagefähigkeit — der Einheitsbetrag, den die Vermietung
  * weiterreicht (ADR-0002).
  *
- * Mehr fließt von den Zahlen der Gemeinschaft nicht hinüber. Insbesondere keine
- * Gesamtsumme: der Mieteranteil leitet sich aus dem Anteil seiner Einheit ab
- * und nie unmittelbar aus dem, was die Gemeinschaft insgesamt aufgewandt hat —
- * nur so lassen sich Jahresabrechnung und Betriebskostenabrechnung
- * gegeneinander prüfen.
+ * Die Vermietung liest den Haus-Ausgangsbetrag und die tatsächlichen
+ * Schlüsselwerte ausschließlich als eingefrorene Erläuterung zur
+ * Gemeinschaftsverteilung. Sie berechnet den Mieteranteil nie daraus neu,
+ * sondern verteilt den fertigen Einheitsbetrag nach der Nutzung weiter — so
+ * lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander
+ * prüfen. Buchungen und persönliche Angaben anderer Einheiten fließen nicht
+ * über diese Grenze.
  *
  * Eine offene Periode ist ein `Eingabefehler` und kein leeres Ergebnis.
  */

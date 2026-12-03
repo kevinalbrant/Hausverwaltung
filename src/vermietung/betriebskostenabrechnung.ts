@@ -318,6 +318,7 @@ function abrechnungenDerEinheit(
       return {
         bezeichnung: anteil.kostenart.bezeichnung,
         schluessel: anteil.schluessel,
+        verteilungsgrundlage: anteil.verteilungsgrundlage,
         einheitsbetragCent: anteil.betragCent,
         betragCent,
         ...(anteil.verbrauch === undefined ? {} : { verbrauch: anteil.verbrauch }),

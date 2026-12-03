@@ -7,9 +7,10 @@ import type {
 } from './begriffe.ts'
 
 /**
- * Friert die Zahlen eines erzeugten Betriebskosten-PDFs ein, ohne das Layout
- * oder den Drucktag mitzuschreiben. Ein unveränderter Nachdruck verwendet
- * denselben Stand; geänderte Mengen oder Mietangaben erzeugen eine neue Nummer.
+ * Friert die Gemeinschaftsgrundlage, die verwendeten Nutzungsmengen und
+ * externen Beträge eines erzeugten Betriebskosten-PDFs ein, ohne Layout oder
+ * Drucktag mitzuschreiben. Ein unveränderter Nachdruck verwendet denselben
+ * Stand; geänderte Zahlen oder Angaben erzeugen eine neue Nummer.
  */
 export function sichern(
   datenbank: DatabaseSync,

@@ -7,6 +7,15 @@
 import type { Kostenart } from './kostenarten-begriffe.ts'
 import type { Schluesseltyp, Verbrauchsangabe } from './verteilung-begriffe.ts'
 
+/** Die eingefrorene Hausgrundlage und der tatsächlich verwendete Schlüsselwert. */
+export type Gemeinschaftsverteilungsgrundlage = {
+  readonly ausgangsbetragCent: number
+  readonly gewicht: number | null
+  readonly gesamtgewicht: number | null
+  readonly personentage: boolean
+  readonly nachweisUeberliefert: boolean
+}
+
 /**
  * Was einer Einheit in einer abgeschlossenen Periode an einer Kostenart
  * zugefallen ist.
@@ -35,6 +44,12 @@ export type Einheitskostenanteil = {
    * Rechnung, die von ihr abweichen könnte.
    */
   readonly betragCent: number
+  /**
+   * Die Hausgrundlage und der tatsächlich verwendete Schlüsselwert aus
+   * derselben Fassung. Alte Fassungen ohne Nachweis bleiben ausdrücklich ohne
+   * Schlüsselwerte; dafür wird nichts aus dem heutigen Bestand ergänzt.
+   */
+  readonly verteilungsgrundlage: Gemeinschaftsverteilungsgrundlage
   /** Die eingefrorene Menge dieser Einheit samt Gesamtverbrauch und Maßeinheit. */
   readonly verbrauch?: Verbrauchsangabe
 }
@@ -52,8 +67,10 @@ export type Einheitskostenanteile = {
 }
 
 /**
- * Die Kostenanteile aller Einheiten einer abgeschlossenen Periode — das, was
- * über die Grenze zur Vermietung fließt (ADR-0002).
+ * Die Kostenanteile aller Einheiten einer abgeschlossenen Periode samt der je
+ * Posten eingefrorenen Hausgrundlage und Schlüsselwerte — das, was für die
+ * nachvollziehbare Weiterverteilung über die Grenze zur Vermietung fließt
+ * (ADR-0002).
  */
 export type Kostenanteile = {
   readonly jahr: number

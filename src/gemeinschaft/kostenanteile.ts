@@ -5,8 +5,9 @@ import { geltendeFassung, zahlen } from './fassungen.ts'
 import { liste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
- * Die Kostenanteile je Einheit — das eine, was die Gemeinschaft der Vermietung
- * über ihre Zahlen sagt (ADR-0002).
+ * Die Kostenanteile je Einheit samt der Hausgrundlage und Schlüsselwerte aus
+ * derselben Fassung — die eingefrorenen Angaben, die die Vermietung für ihren
+ * nachvollziehbaren Weiterverteilungsweg braucht (ADR-0002).
  *
  * Es wird hier nichts gerechnet. Die Anteile stehen in der geltenden Fassung,
  * fertig verteilt, und werden nur noch je Einheit herausgereicht: die
@@ -53,14 +54,13 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
     throw new Error(`Die Fassung ${fassung} der Wirtschaftsperiode ${jahr} fehlt, obwohl sie gilt`)
   }
 
-  // Der Umlageschlüssel steht in der Gesamtaufstellung derselben Fassung und
-  // nicht am einzelnen Anteil. Über die Kostenart zusammengeführt und nicht
-  // über die Stelle in der Liste: dass beide in derselben Reihenfolge stehen,
-  // ist eine Zusicherung der Aufstellung und keine, an der eine Zuordnung
-  // hängen sollte.
-  const schluessel = new Map(
-    stand.gesamtaufstellung.flatMap((posten) =>
-      posten.kostenart === null ? [] : [[posten.kostenart.id, posten.schluessel] as const],
+  // Der Posten und sein Nachweis gehören zur selben Fassung wie die
+  // Einheitsbeträge. Über die Kostenart zusammengeführt und nicht über die
+  // Stelle in der Liste: dass beide in derselben Reihenfolge stehen, ist eine
+  // Zusicherung der Aufstellung und keine, an der eine Zuordnung hängen sollte.
+  const posten = new Map(
+    stand.gesamtaufstellung.flatMap((zeile) =>
+      zeile.kostenart === null ? [] : [[zeile.kostenart.id, zeile] as const],
     ),
   )
 
@@ -72,20 +72,41 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
       // Ohne Kostenart ist es die Zuführung zur Erhaltungsrücklage: sie trägt
       // keine Umlagefähigkeit, weil sie keine Kostenart ist, und fällt damit
       // schon an der Grenze weg statt erst hinter ihr.
-      anteile: einzelabrechnung.anteile.flatMap((anteil) =>
-        anteil.kostenart === null
-          ? []
-          : [
-              {
-                kostenart: anteil.kostenart,
-                schluessel: schluessel.get(anteil.kostenart.id) ?? schluesselVorbelegung,
-                betragCent: anteil.betragCent,
-                ...(anteil.verbrauch === undefined || anteil.verbrauch === null
-                  ? {}
-                  : { verbrauch: anteil.verbrauch }),
-              },
-            ],
-      ),
+      anteile: einzelabrechnung.anteile.flatMap((anteil) => {
+        if (anteil.kostenart === null) return []
+
+        const gesamtposten = posten.get(anteil.kostenart.id)
+        if (gesamtposten === undefined) {
+          throw new Error(
+            `Der Posten „${anteil.bezeichnung}“ fehlt in der Fassung ${fassung} der Wirtschaftsperiode ${jahr}`,
+          )
+        }
+
+        const nachweis = gesamtposten.nachweis
+        const gewichte = nachweis?.gewichte ?? []
+        const gewicht = gewichte.find((wert) => wert.einheitId === einzelabrechnung.einheit.id)
+
+        return [
+          {
+            kostenart: anteil.kostenart,
+            schluessel: gesamtposten.schluessel ?? schluesselVorbelegung,
+            betragCent: anteil.betragCent,
+            verteilungsgrundlage: {
+              ausgangsbetragCent: gesamtposten.betragCent,
+              gewicht: gewicht?.gewicht ?? null,
+              gesamtgewicht:
+                nachweis === null || gewichte.length === 0
+                  ? null
+                  : gewichte.reduce((summe, wert) => summe + wert.gewicht, 0),
+              personentage: nachweis?.personenzeiten !== undefined,
+              nachweisUeberliefert: nachweis !== null,
+            },
+            ...(anteil.verbrauch === undefined || anteil.verbrauch === null
+              ? {}
+              : { verbrauch: anteil.verbrauch }),
+          },
+        ]
+      }),
     })),
   }
 }
