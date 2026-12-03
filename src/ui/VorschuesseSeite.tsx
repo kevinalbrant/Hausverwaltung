@@ -15,7 +15,7 @@ import {
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 import { VorschussStapelFormular } from './VorschussStapelFormular.tsx'
@@ -34,7 +34,7 @@ export function VorschuesseSeite() {
     uebernimm,
   } = useFormular<Vorschussantwort, { readonly vorschuss: Vorschuss | null }>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   const [stapelDialog, setStapelDialog] = useState(false)
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
@@ -111,17 +111,10 @@ export function VorschuesseSeite() {
     <>
       {kopf}
 
-      <Periodenauswahl
-        jahr={uebersicht.jahr}
-        jahre={uebersicht.jahre}
-        gewaehlt={jahr}
-        waehlen={setJahr}
-      />
-
       {uebersicht.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Legen Sie im Bereich Verteilung zuerst ein
-          Zuordnungsjahr an.
+            Zuordnungsjahr an.
         </p>
       ) : (
         <>
@@ -162,7 +155,7 @@ export function VorschuesseSeite() {
       {uebersicht.jahr !== null && uebersicht.bankkonten.length === 0 && (
         <p role="status">
           Ein Vorschuss geht auf einem Bankkonto ein und erhöht dessen Stand. Legen Sie im Bereich
-          Rechnungen zuerst eines an.
+          Konto zuerst eines an.
         </p>
       )}
 

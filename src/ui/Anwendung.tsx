@@ -11,12 +11,15 @@ import { sendeAnfrage, type VermietungsbereichAntwort } from './api.ts'
 import { VerteilungSeite } from './VerteilungSeite.tsx'
 import { VorschuesseSeite } from './VorschuesseSeite.tsx'
 import { WirtschaftsplanSeite } from './WirtschaftsplanSeite.tsx'
+import { JahreskontextAnbieter, useJahreskontext } from './Jahreskontext.tsx'
+import { KontoSeite } from './KontoSeite.tsx'
 
 const gemeinschaftsseiten = {
   gemeinschaft: { beschriftung: 'Gemeinschaft', inhalt: GemeinschaftFormular },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
-  buchungen: { beschriftung: 'Rechnungen', inhalt: BuchungenSeite },
+  buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
+  konto: { beschriftung: 'Konto', inhalt: KontoSeite },
   verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
   wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },
@@ -32,11 +35,22 @@ type Gemeinschaftsseite = keyof typeof gemeinschaftsseiten
 type Vermietungsseite = keyof typeof vermietungsseiten
 
 export function Anwendung() {
+  return (
+    <JahreskontextAnbieter>
+      <Anwendungsinhalt />
+    </JahreskontextAnbieter>
+  )
+}
+
+function Anwendungsinhalt() {
   const [seite, setSeite] = useState<Seite>('gemeinschaft')
   const [vermietungAktiv, setVermietungAktiv] = useState<boolean | null>(null)
   const [einstellungsfehler, setEinstellungsfehler] = useState('')
   const [einstellungSpeichert, setEinstellungSpeichert] = useState(false)
   const [einstellungenNeuLaden, setEinstellungenNeuLaden] = useState(0)
+  const { jahr, jahre, waehleJahr, periodeAnlegen } = useJahreskontext()
+  const [neuesJahr, setNeuesJahr] = useState(String(new Date().getFullYear()))
+  const [jahresfehler, setJahresfehler] = useState('')
 
   useEffect(() => {
     let aktuell = true
@@ -95,35 +109,63 @@ export function Anwendung() {
           Hausverwaltung
           <span>Stammdaten und Abrechnung</span>
         </p>
-        {(Object.keys(gemeinschaftsseiten) as Gemeinschaftsseite[]).map((kennung) => (
-          <button
-            key={kennung}
-            type="button"
-            aria-current={kennung === seite ? 'page' : undefined}
-            onClick={() => setSeite(kennung)}
+        <div className="zentrales-jahr">
+          <label htmlFor="zentrales-jahr">Wirtschaftsperiode</label>
+          <select
+            id="zentrales-jahr"
+            value={jahr}
+            onChange={(ereignis) => waehleJahr(ereignis.target.value)}
           >
-            {gemeinschaftsseiten[kennung].beschriftung}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-current={seite === 'mieterzeitraeume' ? 'page' : undefined}
-          onClick={() => setSeite('mieterzeitraeume')}
-        >
-          Mieter &amp; Zeiträume
-        </button>
-        {vermietungAktiv &&
-          (Object.keys(vermietungsseiten) as Vermietungsseite[]).map((kennung) => (
+            {jahre.length === 0 && <option value="">Keine Periode</option>}
+            {jahre.map((periode) => <option key={periode} value={periode}>{periode}</option>)}
+          </select>
+          <details>
+            <summary>Jahr anlegen</summary>
+            <form onSubmit={(ereignis) => {
+              ereignis.preventDefault()
+              const jahrzahl = Number(neuesJahr)
+              void periodeAnlegen(jahrzahl).then(() => setJahresfehler('')).catch((fehler: unknown) =>
+                setJahresfehler(fehler instanceof Error ? fehler.message : 'Das Jahr konnte nicht angelegt werden.'),
+              )
+            }}>
+              <label htmlFor="neues-jahr">Kalenderjahr</label>
+              <input id="neues-jahr" type="number" min="1900" max="2999" step="1" required value={neuesJahr} onChange={(ereignis) => setNeuesJahr(ereignis.target.value)} />
+              <button type="submit">Anlegen</button>
+              {jahresfehler && <p role="status" className="abweichung">{jahresfehler}</p>}
+            </form>
+          </details>
+        </div>
+        <div className="bereichslinks">
+          {(Object.keys(gemeinschaftsseiten) as Gemeinschaftsseite[]).map((kennung) => (
             <button
               key={kennung}
-              className="unterbereich"
               type="button"
               aria-current={kennung === seite ? 'page' : undefined}
               onClick={() => setSeite(kennung)}
             >
-              {vermietungsseiten[kennung].beschriftung}
+              {gemeinschaftsseiten[kennung].beschriftung}
             </button>
           ))}
+          <button
+            type="button"
+            aria-current={seite === 'mieterzeitraeume' ? 'page' : undefined}
+            onClick={() => setSeite('mieterzeitraeume')}
+          >
+            Mieter &amp; Zeiträume
+          </button>
+          {vermietungAktiv &&
+            (Object.keys(vermietungsseiten) as Vermietungsseite[]).map((kennung) => (
+              <button
+                key={kennung}
+                className="unterbereich"
+                type="button"
+                aria-current={kennung === seite ? 'page' : undefined}
+                onClick={() => setSeite(kennung)}
+              >
+                {vermietungsseiten[kennung].beschriftung}
+              </button>
+            ))}
+        </div>
       </nav>
       <main>
         {seite === 'mieterzeitraeume' ? (

@@ -12,7 +12,7 @@ import { jahrAbfrage, sendeAnfrage, type Heizkostenantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
@@ -30,7 +30,7 @@ import { useSpeichernSperre } from './useSpeichernSperre.ts'
 export function HeizkostenSeite() {
   const [uebersicht, setUebersicht] = useState<Heizkostenuebersicht | null>(null)
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   const [bearbeitung, setBearbeitung] = useState<Heizkostenzeitraum | null>(null)
   const [hinweis, setHinweis] = useState('')
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
@@ -108,13 +108,6 @@ export function HeizkostenSeite() {
   return (
     <>
       {kopf}
-
-      <Periodenauswahl
-        jahr={uebersicht.jahr}
-        jahre={uebersicht.jahre}
-        gewaehlt={jahr}
-        waehlen={setJahr}
-      />
 
       {uebersicht.jahr === null ? (
         <p role="status">

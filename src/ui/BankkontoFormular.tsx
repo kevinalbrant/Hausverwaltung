@@ -14,13 +14,13 @@ export const zwecke: ReadonlyArray<{
   {
     wert: 'bewirtschaftung',
     beschriftung: 'Bewirtschaftung',
-    folge: 'Rechnungen auf diesem Konto gehen im Regelfall in die Verteilung auf die Einheiten ein.',
+    folge: 'Buchungen auf diesem Konto gehen im Regelfall in die Verteilung auf die Einheiten ein.',
   },
   {
     wert: 'erhaltungsruecklage',
     beschriftung: 'Erhaltungsrücklage',
     folge:
-      'Rechnungen auf diesem Konto gehen im Regelfall nicht in die Verteilung ein — was aus der Rücklage bezahlt wird, ist bereits aufgebracht.',
+      'Buchungen auf diesem Konto gehen im Regelfall nicht in die Verteilung ein — was aus der Rücklage bezahlt wird, ist bereits aufgebracht.',
   },
 ]
 
@@ -90,7 +90,7 @@ export function BankkontoFormular(eigenschaften: {
 
           {bankkonto !== null && (
             <p className="nebenbei">
-              Ein anderer Zweck wirkt auf künftige Rechnungen. Bereits erfasste behalten ihr
+              Ein anderer Zweck wirkt auf künftige Buchungen. Bereits erfasste behalten ihr
               Umlage-Merkmal.
             </p>
           )}

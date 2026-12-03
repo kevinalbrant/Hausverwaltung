@@ -7,14 +7,18 @@ import type {
   Einheit,
   EinheitEingabe,
   Einheitenuebersicht,
+  PersonenzahlAenderung,
+  Verteilungsuebersicht,
 } from '../gemeinschaft/anwendung.ts'
-import { alsQuadratmeter } from './anzeige.ts'
-import { sendeAnfrage, type Uebersichtsantwort } from './api.ts'
+import { alsQuadratmeter, alsTag } from './anzeige.ts'
+import { sendeAnfrage, type Uebersichtsantwort, type Verteilungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EigentuemerFormular } from './EigentuemerFormular.tsx'
 import { EigentuemerwechselFormular } from './EigentuemerwechselFormular.tsx'
 import { EinheitFormular } from './EinheitFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 type Bearbeitung =
@@ -26,6 +30,9 @@ export function EinheitenSeite() {
   const [uebersicht, setUebersicht] = useState<Einheitenuebersicht | null>(null)
   const [bearbeitung, setBearbeitung] = useState<Bearbeitung | null>(null)
   const [hinweis, setHinweis] = useState('')
+  const [personen, setPersonen] = useState<Verteilungsuebersicht | null>(null)
+  const [personenDialog, setPersonenDialog] = useState(false)
+  const { jahr } = useJahreskontext()
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
   useEffect(() => {
@@ -33,6 +40,15 @@ export function EinheitenSeite() {
       .then((antwort) => setUebersicht(antwort.uebersicht))
       .catch(() => setHinweis('Die Einheiten konnten nicht geladen werden.'))
   }, [])
+
+  useEffect(() => {
+    if (!jahr) { setPersonen(null); return }
+    let aktuell = true
+    void sendeAnfrage<Verteilungsantwort>(`/api/verteilung?jahr=${jahr}`)
+      .then(({ uebersicht: neu }) => { if (aktuell) setPersonen(neu) })
+      .catch(() => { if (aktuell) setPersonen(null) })
+    return () => { aktuell = false }
+  }, [jahr])
 
   /**
    * Jede Änderung gibt den vollständigen Stand zurück; die Anzeige folgt ihm.
@@ -91,6 +107,22 @@ export function EinheitenSeite() {
    */
   async function wechselErfassen(eingabe: EigentuemerwechselEingabe): Promise<void> {
     await aendere(() => sendeAnfrage<Uebersichtsantwort>('/api/eigentuemerwechsel', 'POST', eingabe))
+  }
+
+  async function personenzahlSpeichern(eingabe: PersonenzahlAenderung): Promise<void> {
+    if (!jahr) return
+    const gespeichert = await geschuetzt(async () => {
+      try {
+        const antwort = await sendeAnfrage<Verteilungsantwort>(`/api/personenzahlen?jahr=${jahr}`, 'POST', eingabe)
+        setPersonen(antwort.uebersicht)
+        setHinweis('')
+        return true
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Die Personenzahl konnte nicht gespeichert werden.')
+        return false
+      }
+    })
+    if (gespeichert) setPersonenDialog(false)
   }
 
   async function wechselZuruecknehmen(einheitId: number, ab: string): Promise<void> {
@@ -205,6 +237,26 @@ export function EinheitenSeite() {
 
       <Anteilsabgleich uebersicht={uebersicht} />
 
+      <section className="karte einheiten-personen" aria-labelledby="einheiten-personen-titel">
+        <div className="einheiten-personen-kopf">
+          <div>
+            <h2 id="einheiten-personen-titel">Personenzahlen {jahr || ''}</h2>
+            <p>Gültigkeitszeiträume und daraus berechnete Personentage für die ausgewählte Wirtschaftsperiode.</p>
+          </div>
+          <button type="button" disabled={!jahr || uebersicht.einheiten.length === 0} onClick={() => setPersonenDialog(true)}>Änderung erfassen</button>
+        </div>
+        {!jahr ? <p role="status">Wählen Sie ein angelegtes Abrechnungsjahr aus.</p> : personen ? <div className="konto-tabelle"><table>
+          <thead><tr><th>Einheit</th><th>Gültigkeitszeiträume</th><th className="zahl">Personentage</th></tr></thead>
+          <tbody>{uebersicht.einheiten.map((einheit) => {
+            const gewicht = personen.personenzeiten.find((eintrag) => eintrag.einheitId === einheit.id)
+            return <tr key={einheit.id}><th scope="row">{einheit.bezeichnung}</th>
+              <td>{gewicht?.zeitraeume.map((zeitraum) => `${zeitraum.anzahl === null ? 'keine Angabe' : `${zeitraum.anzahl} Pers.`} · ${alsTag(zeitraum.von)}–${alsTag(zeitraum.bis)}`).join('; ') || 'Keine Angabe'}</td>
+              <td className={`zahl ${gewicht?.personentage === null ? 'abweichung' : ''}`}>{gewicht?.personentage === null ? `Fehlen ${gewicht.fehlendeTage} Tage` : gewicht?.personentage ?? '—'}</td>
+            </tr>
+          })}</tbody>
+        </table></div> : <p role="status">Personenzahlen werden geladen …</p>}
+      </section>
+
       <div className="karte">
         <table>
           <thead>
@@ -296,6 +348,10 @@ export function EinheitenSeite() {
           )}
         </Dialog>
       )}
+
+      {personenDialog && personen && jahr !== '' && <Dialog titel="Personenzahl mit Stichtag erfassen" hinweis={hinweis} schliessen={() => setPersonenDialog(false)}>
+        <PersonenzahlFormular einheiten={uebersicht.einheiten} jahr={Number(jahr)} speichern={personenzahlSpeichern} abbrechen={() => setPersonenDialog(false)} gesperrt={gesperrt} />
+      </Dialog>}
 
       {bearbeitung === null && hinweis !== '' && (
         <p role="status" className="abweichung">

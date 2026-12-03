@@ -18,6 +18,7 @@ import type {
   GemeinschaftStammdaten,
   GeplanteKosten,
   Jahresabrechnung,
+  Jahreskontostand,
   JahreskontostandSpeicherung,
   KostenartEingabe,
   Kostenartenuebersicht,
@@ -334,6 +335,8 @@ export type GemeinschaftAnwendung = {
     jahr: number,
     eingaben: readonly JahreskontostandSpeicherung[],
   ): void
+  /** Die aktuellen Kontoauszugswerte und Bewegungsberechnung eines Jahres, unabhängig von Fassungen. */
+  jahreskontostaende(jahr: number): readonly Jahreskontostand[]
 
   /**
    * Schließt eine Wirtschaftsperiode ab und gibt die Nummer der erzeugten
@@ -464,6 +467,7 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
     jahreskontostaendeSpeichern: (jahr, eingaben) =>
       jahreskontostaende.speichern(datenbank, jahr, eingaben),
+    jahreskontostaende: (jahr) => jahreskontostaende.liste(datenbank, jahr),
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 

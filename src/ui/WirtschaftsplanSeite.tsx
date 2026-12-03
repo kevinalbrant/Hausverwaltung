@@ -13,7 +13,7 @@ import {
 } from './anzeige.ts'
 import { jahrAbfrage, sendeAnfrage, type Wirtschaftsplanantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { GeplanteKostenFormular } from './GeplanteKostenFormular.tsx'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -33,7 +33,7 @@ import { useSpeichernSperre } from './useSpeichernSperre.ts'
 export function WirtschaftsplanSeite() {
   const [plan, setPlan] = useState<Wirtschaftsplan | null>(null)
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   const [bearbeitung, setBearbeitung] = useState(false)
   const [hinweis, setHinweis] = useState('')
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
@@ -98,8 +98,6 @@ export function WirtschaftsplanSeite() {
   return (
     <>
       {kopf}
-
-      <Periodenauswahl jahr={plan.jahr} jahre={plan.jahre} gewaehlt={jahr} waehlen={setJahr} />
 
       {plan.jahr !== null && !plan.vollstaendigkeit.vollstaendig && (
         <p role="status" className="abweichung">

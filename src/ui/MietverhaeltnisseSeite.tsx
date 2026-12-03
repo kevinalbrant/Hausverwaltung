@@ -23,7 +23,7 @@ import { Feld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
 import { Ladezeichen } from './Ladezeichen.tsx'
 import { MietverhaeltnisFormular } from './MietverhaeltnisFormular.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 /**
@@ -112,7 +112,7 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
     uebernimm,
   } = useFormular<Mietverhaeltnisantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   const [verbrauch, setVerbrauch] = useState<readonly Einheitsverbrauchsaufteilung[] | null>(null)
   const [verbrauchFassung, setVerbrauchFassung] = useState<number | null>(null)
   const [verbrauchAbgeschlossen, setVerbrauchAbgeschlossen] = useState(false)
@@ -242,13 +242,6 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
           Vermietungsbereich ausblenden
         </button>
       </div>
-
-      <Periodenauswahl
-        jahr={uebersicht.jahr}
-        jahre={uebersicht.jahre}
-        gewaehlt={jahr}
-        waehlen={setJahr}
-      />
 
       <Ueberschneidungshinweis uebersicht={uebersicht} />
 

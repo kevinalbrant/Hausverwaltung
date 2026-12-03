@@ -353,6 +353,13 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
+  'jahreskontostaende GET': {
+    bedingung: 'ohneKennung',
+    handler: async ({ anwendung, antwort, adresse }) => {
+      sendeJson(antwort, 200, { staende: anwendung.jahreskontostaende(jahrangabe(adresse)) })
+    },
+  },
+
   // Die Verteilung wird immer für ein Jahr gezeigt; es reist als Abfrage mit,
   // damit eine Änderung dieselbe Periode zurückgibt, die davor zu sehen war.
   'verteilung GET': {

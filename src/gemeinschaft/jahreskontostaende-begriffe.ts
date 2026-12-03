@@ -34,6 +34,10 @@ export type Jahreskontostand = {
   readonly anfangsbestandHerkunft: JahreskontostandHerkunft | null
   readonly endbestandCent: number | null
   readonly endbestandHerkunft: 'kontoauszug' | null
+  /** Jahresbewegungen nach Zahlungsjahr, mit der vereinbarten Ersatzregel für undatierte Buchungen. */
+  readonly bewegungenCent: number
+  /** Ohne bestätigten Anfangsbestand bleibt der berechnete Endbestand ausdrücklich offen. */
+  readonly berechneterEndbestandCent: number | null
   readonly vorgeschlagenerAnfangsbestandCent: number | null
   readonly abweichungZumVorjahrCent: number | null
 }

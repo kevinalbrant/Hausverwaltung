@@ -15,6 +15,19 @@ const herkuenfte: readonly JahreskontostandHerkunft[] = ['kontoauszug', 'vorjahr
 export function liste(datenbank: DatabaseSync, jahr: number): readonly Jahreskontostand[] {
   pruefeAngelegt(datenbank, jahr)
 
+  const bewegungen = datenbank.prepare(
+    `SELECT
+       COALESCE((SELECT SUM(betrag_cent) FROM buchung
+                 WHERE bankkonto_id = ? AND
+                   CASE WHEN datum IS NULL THEN zuordnungsjahr = ? ELSE substr(datum, 1, 4) = ? END), 0)
+       + COALESCE((SELECT SUM(betrag_cent) FROM umbuchung
+                   WHERE nach_bankkonto_id = ? AND substr(datum, 1, 4) = ?), 0)
+       - COALESCE((SELECT SUM(betrag_cent) FROM umbuchung
+                   WHERE von_bankkonto_id = ? AND substr(datum, 1, 4) = ?), 0)
+       + COALESCE((SELECT SUM(betrag_cent) FROM vorschuss
+                   WHERE bankkonto_id = ? AND zuordnungsjahr = ?), 0) AS betrag_cent`,
+  )
+
   return datenbank
     .prepare(
       'SELECT bankkonto.id, bankkonto.bezeichnung, bankkonto.zweck, ' +
@@ -30,6 +43,19 @@ export function liste(datenbank: DatabaseSync, jahr: number): readonly Jahreskon
       const anfang = nullableCent(zeile['anfangsbestand_cent'])
       const endbestand = nullableCent(zeile['endbestand_cent'])
       const vorgeschlagen = nullableCent(zeile['vorjahr_endbestand_cent'])
+      const bewegungenCent = Number(
+        bewegungen.get(
+          Number(zeile['id']),
+          jahr,
+          String(jahr),
+          Number(zeile['id']),
+          String(jahr),
+          Number(zeile['id']),
+          String(jahr),
+          Number(zeile['id']),
+          jahr,
+        )?.['betrag_cent'] ?? 0,
+      )
 
       return {
         jahr,
@@ -45,6 +71,8 @@ export function liste(datenbank: DatabaseSync, jahr: number): readonly Jahreskon
             : (String(zeile['anfangsbestand_herkunft']) as JahreskontostandHerkunft),
         endbestandCent: endbestand,
         endbestandHerkunft: endbestand === null ? null : 'kontoauszug',
+        bewegungenCent,
+        berechneterEndbestandCent: anfang === null ? null : anfang + bewegungenCent,
         vorgeschlagenerAnfangsbestandCent: vorgeschlagen,
         abweichungZumVorjahrCent:
           anfang === null || vorgeschlagen === null ? null : anfang - vorgeschlagen,

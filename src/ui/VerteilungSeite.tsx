@@ -30,18 +30,14 @@ import {
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { EurobetraegeFormular } from './EurobetraegeFormular.tsx'
-import { PersonenzahlFormular } from './PersonenzahlFormular.tsx'
 import { JahresbetragErhaltungsruecklageFormular } from './JahresbetragErhaltungsruecklageFormular.tsx'
 import { useFormular } from './formular.ts'
 import { GewichteFormular } from './GewichteFormular.tsx'
 import { Verbrauchsformular } from './Verbrauchsformular.tsx'
-import { PeriodeFormular } from './PeriodeFormular.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 
 type Bearbeitung =
-  | { readonly art: 'periode' }
-  | { readonly art: 'personenzahlen' }
   | { readonly art: 'festeAnteile'; readonly posten: Verteilungsposten }
   | { readonly art: 'festeEurobetraege'; readonly posten: Verteilungsposten }
   | { readonly art: 'verbrauch'; readonly posten: Verteilungsposten }
@@ -60,7 +56,7 @@ export function VerteilungSeite() {
     uebernimm,
   } = useFormular<Verteilungsantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   /**
    * Was die Mietverhältnisse an Personenzahl nahelegen — aus der Vermietung und
    * neben der Verteilung, nicht in ihr: die Verteilung gehört der Gemeinschaft,
@@ -84,13 +80,6 @@ export function VerteilungSeite() {
       .then((antwort) => setVorschlaege(antwort.vorschlaege))
       .catch(() => setVorschlaege([]))
   }, [abfrage])
-
-  async function periodeAnlegen(neuesJahr: number): Promise<void> {
-    if (await aendere(() => sendeAnfrage('/api/verteilung', 'POST', { jahr: neuesJahr }))) {
-      setJahr(String(neuesJahr))
-      schliessen()
-    }
-  }
 
   /** Der Schlüssel für Kostenposten und die Zuführung zur Erhaltungsrücklage wird je Periode ausdrücklich gewählt. */
   function schluesselWaehlen(posten: Verteilungsposten, typ: Schluesseltyp): void {
@@ -174,14 +163,8 @@ export function VerteilungSeite() {
     if (gelungen) schliessen()
   }
 
-  async function personenzahlAenderungSpeichern(
-    aenderung: PersonenzahlAenderung,
-    formularSchliessen: boolean,
-  ): Promise<void> {
-    const gelungen = await aendere(() =>
-      sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'POST', aenderung),
-    )
-    if (gelungen && formularSchliessen) schliessen()
+  async function personenzahlAenderungSpeichern(aenderung: PersonenzahlAenderung): Promise<void> {
+    await aendere(() => sendeAnfrage(`/api/personenzahlen${jahrAbfrage(uebersicht)}`, 'POST', aenderung))
   }
 
   function personenzahlVorschlagUebernehmen(einheitId: number, anzahl: number): void {
@@ -189,10 +172,7 @@ export function VerteilungSeite() {
     // Ein Mietvorschlag ist nur nach ausdrücklichem Klick eine Angabe der
     // Gemeinschaft. Der Jahresbeginn ist sichtbar festgelegt; vorhandene
     // manuelle Stichtagswerte werden sonst nie verändert.
-    void personenzahlAenderungSpeichern(
-      { einheitId, gueltigAb: `${uebersicht.jahr}-01-01`, anzahl },
-      false,
-    )
+    void personenzahlAenderungSpeichern({ einheitId, gueltigAb: `${uebersicht.jahr}-01-01`, anzahl })
   }
 
   const kopf = (
@@ -217,17 +197,6 @@ export function VerteilungSeite() {
     <>
       {kopf}
 
-      <Periodenauswahl
-        jahr={uebersicht.jahr}
-        jahre={uebersicht.jahre}
-        gewaehlt={jahr}
-        waehlen={setJahr}
-      >
-        <button type="button" onClick={() => bearbeite({ art: 'periode' })}>
-          Wirtschaftsperiode anlegen
-        </button>
-      </Periodenauswahl>
-
       {bearbeitung === null && hinweis !== '' && (
         <p role="status" className="abweichung">
           {hinweis}
@@ -250,7 +219,7 @@ export function VerteilungSeite() {
       {uebersicht.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Eine Periode ist ein Kalenderjahr und bestimmt,
-          welche Rechnungen in die Verteilung eingehen.
+          welche Buchungen in die Verteilung eingehen.
         </p>
       ) : (
         <>
@@ -266,35 +235,13 @@ export function VerteilungSeite() {
           <Personenzahlen
             uebersicht={uebersicht}
             vorschlaege={vorschlaege}
-            aendern={() => bearbeite({ art: 'personenzahlen' })}
             uebernehmen={personenzahlVorschlagUebernehmen}
           />
         </>
       )}
 
-      {bearbeitung?.art === 'personenzahlen' && (
-        <section className="karte">
-          <h2>Personenzahl mit Stichtag erfassen</h2>
-          <PersonenzahlFormular
-            einheiten={uebersicht.einheiten}
-            jahr={uebersicht.jahr ?? new Date().getFullYear()}
-            speichern={(aenderung) => personenzahlAenderungSpeichern(aenderung, true)}
-            abbrechen={schliessen}
-            gesperrt={gesperrt}
-          />
-        </section>
-      )}
-
-      {bearbeitung !== null && bearbeitung.art !== 'personenzahlen' && (
+      {bearbeitung !== null && (
         <Dialog titel={fenstertitel(bearbeitung)} hinweis={hinweis} schliessen={schliessen}>
-          {bearbeitung.art === 'periode' && (
-            <PeriodeFormular
-              vorschlag={naechstesJahr(uebersicht)}
-              speichern={periodeAnlegen}
-              abbrechen={schliessen}
-              gesperrt={gesperrt}
-            />
-          )}
           {bearbeitung.art === 'festeAnteile' && (
             <GewichteFormular
               einheiten={uebersicht.einheiten}
@@ -629,7 +576,6 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
 function Personenzahlen(eigenschaften: {
   uebersicht: Verteilungsuebersicht
   vorschlaege: readonly Personenzahlvorschlag[]
-  aendern: () => void
   uebernehmen: (einheitId: number, anzahl: number) => void
 }) {
   const { einheiten, jahr, personenzeiten } = eigenschaften.uebersicht
@@ -709,20 +655,11 @@ function Personenzahlen(eigenschaften: {
         </tbody>
         <tfoot>
           <tr>
-            <td>
-              <button
-                type="button"
-                className="leise"
-                disabled={eigenschaften.uebersicht.abgeschlossen}
-                onClick={eigenschaften.aendern}
-              >
-                Personenzahl mit Stichtag erfassen
-              </button>
-            </td>
-            <td colSpan={4} className="nebenbei">
+            <td colSpan={5} className="nebenbei">
               Der Wert gilt ab dem Stichtag bis zur nächsten Änderung. Eine fehlende Ausgangsangabe
               wird nicht aus einem späteren Wert ergänzt; <code>0</code> bleibt eine gültige Angabe.
-              Mieterdaten werden nur durch die sichtbare Übernahme ab 1. Januar gespeichert.
+              Gepflegt werden die Zeiträume im Bereich Einheiten. Mieterdaten werden nur durch die
+              sichtbare Übernahme ab 1. Januar gespeichert.
             </td>
           </tr>
         </tfoot>
@@ -802,16 +739,9 @@ function verteilungspfad(posten: Verteilungsposten): string {
 }
 
 function fenstertitel(bearbeitung: Bearbeitung): string {
-  if (bearbeitung.art === 'periode') return 'Neue Wirtschaftsperiode'
-  if (bearbeitung.art === 'personenzahlen') return 'Personenzahlen erfassen'
   if (bearbeitung.art === 'festeAnteile') return `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
   if (bearbeitung.art === 'festeEurobetraege') return `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
   if (bearbeitung.art === 'jahresbetragErhaltungsruecklage') return 'Jahresbetrag zur Erhaltungsrücklage'
   return `Direktverbrauch: ${bearbeitung.posten.bezeichnung}`
 }
 
-/** Ein Vorschlag, der meistens stimmt: das Jahr nach der jüngsten Periode. */
-function naechstesJahr(uebersicht: Verteilungsuebersicht): number {
-  const juengste = uebersicht.jahre[0]
-  return juengste === undefined ? new Date().getFullYear() : juengste + 1
-}

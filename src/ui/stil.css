@@ -74,10 +74,15 @@ input {
 }
 
 nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
   padding: 1.25rem 0.75rem;
   background: var(--flaeche);
   border-right: 1px solid var(--rand);
@@ -109,10 +114,60 @@ nav button {
   color: var(--schrift-leise);
 }
 
+.bereichslinks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
 nav button.unterbereich {
   width: calc(100% - 0.5rem);
   margin-left: 0.5rem;
   font-size: 0.84rem;
+}
+
+.zentrales-jahr {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.8rem 0.5rem;
+  border-block: 1px solid var(--rand);
+}
+
+.zentrales-jahr > label,
+.zentrales-jahr details > summary {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--schrift-leise);
+}
+
+.zentrales-jahr details {
+  margin-top: 0.25rem;
+}
+
+.zentrales-jahr details form {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.zentrales-jahr details:not([open]) > form {
+  display: none;
+}
+
+.zentrales-jahr details form label {
+  font-size: 0.8rem;
+}
+
+.zentrales-jahr details form input {
+  width: 100%;
+}
+
+.zentrales-jahr details form p {
+  margin: 0;
+  font-size: 0.75rem;
 }
 
 nav button:hover {
@@ -436,6 +491,62 @@ td .nebenbei {
  */
 .filter label {
   width: 12rem;
+}
+
+.buchungsfilter {
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+.buchungsfilter-datum {
+  flex: 1 1 100%;
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--rand);
+}
+
+.buchungsfilter-datum summary {
+  width: fit-content;
+  padding: 0.35rem 0;
+  color: var(--schrift-leise);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.buchungsfilter-datumsfelder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding-top: 0.4rem;
+}
+
+.buchungsfilter-datumsfelder label {
+  width: 12rem;
+}
+
+.konto-jahresbewegungen {
+  padding: 1rem 1.25rem;
+}
+
+.konto-jahresbewegungen h2,
+.konto-bankkonten h2 {
+  margin: 0;
+  padding: 0.2rem 0 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.konto-jahresbewegungen > p:last-child {
+  margin: 0.75rem 0 0;
+  color: var(--schrift-leise);
+  font-size: 0.8rem;
+}
+
+.konto-tabelle {
+  overflow-x: auto;
+}
+
+.konto-bankkonten h2 {
+  padding: 1rem 1rem 0.75rem;
 }
 
 /*
@@ -844,6 +955,8 @@ a.knopf:hover {
 
 .nur-fuer-vorleser {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -858,24 +971,82 @@ a.knopf:hover {
   }
 
   nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 0.75rem 1rem;
+    z-index: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    align-self: start;
+    height: auto;
+    padding: 0.5rem 0.75rem 0.35rem;
     border-right: none;
     border-bottom: 1px solid var(--rand);
   }
 
   .wortmarke {
-    padding: 0 1rem 0 0;
+    padding: 0 0.25rem 0.25rem;
   }
 
   .wortmarke span {
     display: none;
   }
 
+  .zentrales-jahr {
+    width: 100%;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.7fr) auto;
+    align-items: center;
+    margin: 0;
+  }
+
+  .zentrales-jahr details {
+    margin: 0;
+  }
+
+  .zentrales-jahr details[open] {
+    grid-column: 1 / -1;
+  }
+
+  .zentrales-jahr details form {
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .zentrales-jahr details form input {
+    min-width: 0;
+  }
+
+  .bereichslinks {
+    flex-direction: row;
+    gap: 0.25rem;
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.25rem 0 0.35rem;
+    scrollbar-width: thin;
+  }
+
+  .buchungsfilter > label,
+  .buchungsfilter-datumsfelder label {
+    width: calc(50% - 0.5rem);
+    min-width: 0;
+  }
+
+  .buchungsfilter select,
+  .buchungsfilter-datumsfelder input {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
   nav button {
+    flex: 0 0 auto;
     width: auto;
+    white-space: nowrap;
+  }
+
+  nav button.unterbereich {
+    width: auto;
+    margin-left: 0.25rem;
   }
 
   main {

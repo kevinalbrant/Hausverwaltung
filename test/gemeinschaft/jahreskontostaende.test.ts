@@ -117,6 +117,42 @@ test('Jahresbestände sind unabhängig von Buchungen und Vorschüssen persistent
   }
 })
 
+test('Jahreskontostand zählt undatierte Buchungen im Zuordnungsjahr und datierte im Zahlungsjahr', () => {
+  const anwendung = frischeAnwendung()
+  const bewirtschaftung = anwendung.bankkontoAnlegen({ bezeichnung: 'Girokonto', zweck: 'bewirtschaftung' })
+  const ruecklage = anwendung.bankkontoAnlegen({ bezeichnung: 'Rücklage', zweck: 'erhaltungsruecklage' })
+  const kostenartId = anwendung.kostenartAnlegen({ bezeichnung: 'Sonstiges' })
+  const eigentuemerId = anwendung.eigentuemerAnlegen(beispielEigentuemer)
+  anwendung.wirtschaftsperiodeAnlegen(2025)
+  anwendung.wirtschaftsperiodeAnlegen(2026)
+  speichereJahreskontostand(anwendung, 2025, bewirtschaftung, {
+    anfangsbestandCent: 100000,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: null,
+  })
+  speichereJahreskontostand(anwendung, 2025, ruecklage, {
+    anfangsbestandCent: 0,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: null,
+  })
+
+  anwendung.buchungErfassen({ jahr: 2025, datum: '2025-05-01', betragCent: 20000, bankkontoId: bewirtschaftung, kostenartId, text: 'Einnahme' })
+  anwendung.buchungErfassen({ jahr: 2025, betragCent: -10000, bankkontoId: bewirtschaftung, kostenartId, text: 'Undatiert' })
+  anwendung.buchungErfassen({ jahr: 2025, datum: '2026-02-01', betragCent: -5000, bankkontoId: bewirtschaftung, kostenartId, text: 'Spätere Zahlung' })
+  anwendung.umbuchungErfassen({ datum: '2025-08-01', betragCent: 2000, vonBankkontoId: bewirtschaftung, nachBankkontoId: ruecklage, text: 'Umbuchung' })
+  anwendung.vorschussErfassen({ zuordnungsjahr: 2025, datum: '2026-01-02', betragCent: 3000, eigentuemerId, bankkontoId: bewirtschaftung })
+
+  const [giro2025, ruecklage2025] = anwendung.jahreskontostaende(2025)
+  assert.equal(giro2025?.bewegungenCent, 11000)
+  assert.equal(giro2025?.berechneterEndbestandCent, 111000)
+  assert.equal(ruecklage2025?.bewegungenCent, 2000)
+  assert.equal(ruecklage2025?.berechneterEndbestandCent, 2000)
+  assert.equal(anwendung.jahreskontostaende(2026)[0]?.bewegungenCent, -5000)
+  assert.equal(anwendung.jahreskontostaende(2026)[0]?.berechneterEndbestandCent, null)
+  assert.equal(anwendung.buchungsuebersicht({ jahr: 2025, von: '2025-01-01', bis: '2025-12-31' }).summeCent, 20000)
+  assert.equal(anwendung.jahreskontostaende(2025)[0]?.berechneterEndbestandCent, 111000)
+})
+
 test('eine Vorschussjahrkorrektur verändert keine übernommenen Jahresbestände', () => {
   const anwendung = frischeAnwendung()
   const bankkontoId = aufbau(anwendung)
@@ -385,6 +421,23 @@ test('die öffentliche API liest und speichert alle Jahresbestände gemeinsam', 
   )
   assert.equal(rechnungen2025Inhalt.uebersicht.summeCent, -20000)
   assert.equal(rechnungen2025Inhalt.uebersicht.bankkonten[0]?.standCent, 0)
+  const berechneterJahresstand = await rufeApi('GET', '/api/jahreskontostaende?jahr=2025')
+  const berechneterJahresstandInhalt = JSON.parse(berechneterJahresstand.text) as {
+    staende: readonly { bewegungenCent: number; berechneterEndbestandCent: number | null; endbestandCent: number | null }[]
+  }
+  assert.equal(berechneterJahresstand.status, 200)
+  assert.deepEqual(berechneterJahresstandInhalt.staende[0], {
+    jahr: 2025,
+    bankkonto: { id: bankkontoId, bezeichnung: 'Girokonto', zweck: 'bewirtschaftung' },
+    anfangsbestandCent: 0,
+    anfangsbestandHerkunft: 'kontoauszug',
+    endbestandCent: -1234,
+    endbestandHerkunft: 'kontoauszug',
+    bewegungenCent: -20000,
+    berechneterEndbestandCent: -20000,
+    vorgeschlagenerAnfangsbestandCent: null,
+    abweichungZumVorjahrCent: null,
+  })
   const kontostandNachRechnung = await rufeApi('GET', '/api/jahresabrechnung?jahr=2025')
   const kontostandInhalt = JSON.parse(kontostandNachRechnung.text) as {
     abrechnung: { jahreskontostaende: readonly { endbestandCent: number | null }[] | null }

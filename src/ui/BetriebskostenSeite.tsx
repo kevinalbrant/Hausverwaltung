@@ -27,12 +27,13 @@ import {
   type Betriebskostenantwort,
   type ExterneBetragsantwort,
   type Heizkostenantwort,
+  type Jahresabrechnungsantwort,
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
 import { Ladezeichen } from './Ladezeichen.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { ExterneBetragsFormular } from './ExterneBetragsFormular.tsx'
 
@@ -68,9 +69,8 @@ export function BetriebskostenSeite() {
     melde,
     uebernimm,
   } = useFormular<Betriebskostenantwort, Bearbeitung>()
-  // Leer heißt „die jüngste abgeschlossene Periode" — welche das ist, weiß die
-  // Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
+  const [offenePeriode, setOffenePeriode] = useState<number | null>(null)
   const [externe, setExterne] = useState<ExterneBetragsuebersicht | null>(null)
   const [alteHeizkosten, setAlteHeizkosten] = useState<Heizkostenuebersicht | null>(null)
   const [externeBearbeitung, setExterneBearbeitung] = useState<ExterneBearbeitung | null>(null)
@@ -79,25 +79,45 @@ export function BetriebskostenSeite() {
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
-    void Promise.all([
-      sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`),
-      sendeAnfrage<ExterneBetragsantwort>(`/api/externe-betraege${abfrage}`),
-      sendeAnfrage<Heizkostenantwort>(`/api/heizkosten${abfrage}`),
-    ])
-      .then(([antwort, externeAntwort, alteHeizkostenAntwort]) => {
+    let aktuell = true
+    async function laden(): Promise<void> {
+      setOffenePeriode(null)
+      if (jahr !== '') {
+        const { abrechnung } = await sendeAnfrage<Jahresabrechnungsantwort>(
+          `/api/jahresabrechnung${abfrage}`,
+        )
+        if (aktuell && abrechnung.jahr !== null && !abrechnung.abgeschlossen) {
+          setOffenePeriode(abrechnung.jahr)
+          melde('')
+          return
+        }
+      }
+
+      const [antwort, externeAntwort, alteHeizkostenAntwort] = await Promise.all([
+        sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`),
+        sendeAnfrage<ExterneBetragsantwort>(`/api/externe-betraege${abfrage}`),
+        sendeAnfrage<Heizkostenantwort>(`/api/heizkosten${abfrage}`),
+      ])
+      if (aktuell) {
         melde('')
         uebernimm(antwort.uebersicht)
         setExterne(externeAntwort.uebersicht)
         setAlteHeizkosten(alteHeizkostenAntwort.uebersicht)
-      })
-      .catch((fehler: unknown) =>
-        melde(
-          fehler instanceof Error
-            ? fehler.message
-            : 'Die Betriebskostenabrechnungen konnten nicht berechnet werden.',
-        ),
+      }
+    }
+
+    void laden().catch((fehler: unknown) => {
+      if (!aktuell) return
+      melde(
+        fehler instanceof Error
+          ? fehler.message
+          : 'Die Betriebskostenabrechnungen konnten nicht berechnet werden.',
       )
-  }, [abfrage, melde, uebernimm])
+    })
+    return () => {
+      aktuell = false
+    }
+  }, [abfrage, jahr, melde, uebernimm])
 
   async function speichern(bezug: Bearbeitung, betragCent: number): Promise<void> {
     if (
@@ -190,6 +210,14 @@ export function BetriebskostenSeite() {
     />
   )
 
+  if (jahr !== '' && offenePeriode === Number(jahr)) {
+    return <>{kopf}<p role="status">Die Betriebskostenabrechnung für {jahr} steht erst nach Abschluss dieser Wirtschaftsperiode zur Verfügung.</p></>
+  }
+
+  if (jahr !== '' && uebersicht?.jahr !== Number(jahr)) {
+    return <>{kopf}<p role="status" className={hinweis === '' ? undefined : 'abweichung'}>{hinweis || 'Wird geladen …'}</p></>
+  }
+
   if (uebersicht === null) {
     return (
       <>
@@ -204,13 +232,6 @@ export function BetriebskostenSeite() {
   return (
     <>
       {kopf}
-
-      <Periodenauswahl
-        jahr={uebersicht.jahr}
-        jahre={uebersicht.jahre}
-        gewaehlt={jahr}
-        waehlen={setJahr}
-      />
 
       {uebersicht.jahr === null ? (
         <p role="status">

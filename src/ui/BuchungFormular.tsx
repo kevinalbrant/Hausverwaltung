@@ -17,14 +17,15 @@ import { Ladezeichen } from './Ladezeichen.tsx'
 type Richtung = 'abfluss' | 'zufluss'
 
 /**
- * Erfasst eine Rechnung oder ändert sie.
+ * Erfasst eine Einnahme oder Ausgabe und ordnet sie fachlich ein.
  *
  * Das Vorzeichen ist im Feld eine Richtung und keine Rechenoperation: eine
- * Rechnung ist ein Abfluss, eine Gutschrift ein Zufluss. Gespeichert wird
+ * Eine Ausgabe ist ein Abfluss, eine Einnahme ein Zufluss. Gespeichert wird
  * daraus der vorzeichenbehaftete Betrag in Cent.
  */
 export function BuchungFormular(eigenschaften: {
   buchung: Buchung | null
+  jahr: number | null
   bankkonten: readonly Bankkonto[]
   kostenarten: readonly Kostenart[]
   speichern: (eingabe: BuchungEingabe) => Promise<void>
@@ -34,7 +35,7 @@ export function BuchungFormular(eigenschaften: {
   const { buchung, bankkonten, kostenarten } = eigenschaften
   const neu = buchung === null
 
-  const [jahr, setJahr] = useState<number | null>(buchung?.jahr ?? null)
+  const [jahr, setJahr] = useState<number | null>(buchung?.jahr ?? eigenschaften.jahr)
   const [datum, setDatum] = useState(buchung?.datum ?? '')
   const [richtung, setRichtung] = useState<Richtung>(
     buchung !== null && buchung.betragCent > 0 ? 'zufluss' : 'abfluss',

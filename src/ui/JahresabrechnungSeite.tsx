@@ -4,7 +4,6 @@ import type {
   Abrechnungsposten,
   Einzelabrechnung,
   Jahresabrechnung,
-  JahreskontostandSpeicherung,
   Vermoegensuebersicht,
 } from '../gemeinschaft/anwendung.ts'
 import {
@@ -24,8 +23,7 @@ import {
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { OeffnungFormular } from './OeffnungFormular.tsx'
-import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
-import { Periodenauswahl } from './Periodenauswahl.tsx'
+import { useJahreskontext } from './Jahreskontext.tsx'
 import { istZufuehrungZurErhaltungsruecklage } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
@@ -41,8 +39,7 @@ import { useSpeichernSperre } from './useSpeichernSperre.ts'
  */
 export function JahresabrechnungSeite() {
   const [abrechnung, setAbrechnung] = useState<Jahresabrechnung | null>(null)
-  // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
-  const [jahr, setJahr] = useState('')
+  const { jahr } = useJahreskontext()
   // Leer heißt „die geltende Fassung", und ohne eine: die neu gerechneten Zahlen.
   const [fassung, setFassung] = useState('')
   const [oeffnung, setOeffnung] = useState(false)
@@ -55,6 +52,8 @@ export function JahresabrechnungSeite() {
   // gleichzeitig sichtbar (siehe Fassungsstand), sie teilen sich denselben
   // Zustand wie jede andere Anfrage dieser Seite.
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
+
+  useEffect(() => setFassung(''), [jahr])
 
   const abfrage = [
     ...(jahr === '' ? [] : [`jahr=${jahr}`]),
@@ -91,27 +90,6 @@ export function JahresabrechnungSeite() {
     }
   }
 
-  async function jahreskontostaendeSpeichern(
-    eingaben: readonly JahreskontostandSpeicherung[],
-  ): Promise<void> {
-    if (gezeigtesJahr === null) return
-
-    await geschuetzt(async () => {
-      setHinweis('')
-      try {
-        const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(
-          `/api/jahreskontostaende?jahr=${gezeigtesJahr}`,
-          'PUT',
-          eingaben,
-        )
-        setFassung('')
-        setAbrechnung(antwort.abrechnung)
-      } catch (fehler) {
-        setHinweis(fehler instanceof Error ? fehler.message : 'Die Bestände konnten nicht gespeichert werden.')
-      }
-    })
-  }
-
   const kopf = (
     <Seitenkopf
       titel="Jahresabrechnung"
@@ -138,18 +116,6 @@ export function JahresabrechnungSeite() {
     <>
       {kopf}
 
-      <Periodenauswahl
-        jahr={gezeigtesJahr}
-        jahre={abrechnung.jahre}
-        gewaehlt={jahr}
-        waehlen={(gewaehlt) => {
-          // Eine Fassungsnummer gehört ihrer Periode: in einer anderen meint sie
-          // einen anderen Stand oder gar keinen.
-          setFassung('')
-          setJahr(gewaehlt)
-        }}
-      />
-
       {gezeigtesJahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Abgerechnet wird über ein Kalenderjahr — legen Sie
@@ -173,19 +139,6 @@ export function JahresabrechnungSeite() {
           <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
           <Gesamtaufstellung abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           <Einzelabrechnungen abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
-          <JahreskontostaendeFormular
-            key={JSON.stringify([
-              gezeigtesJahr,
-              abrechnung.abgeschlossen,
-              abrechnung.fassung,
-              abrechnung.jahreskontostaende,
-            ])}
-            jahr={gezeigtesJahr}
-            staende={abrechnung.jahreskontostaende}
-            bearbeitbar={!abrechnung.abgeschlossen && abrechnung.fassung === null}
-            gesperrt={gesperrt}
-            speichern={jahreskontostaendeSpeichern}
-          />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
         </>
       )}
@@ -350,7 +303,7 @@ function Fassungsstand(eigenschaften: {
       ) : abgeschlossen ? (
         <>
           <p className="nebenbei">
-            Die Periode ist abgeschlossen: Rechnungen, Vorschüsse und Umlageschlüssel sind nicht mehr
+            Die Periode ist abgeschlossen: Buchungen, Vorschüsse und Umlageschlüssel sind nicht mehr
             veränderbar, und die Abrechnung wird nicht mehr gerechnet, sondern gelesen.
           </p>
           <div className="knopfreihe">

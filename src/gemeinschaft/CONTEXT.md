@@ -55,11 +55,15 @@ Ein tatsächliches Konto der Gemeinschaft, auf dem Geld zu- und abfließt. Träg
 _Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
 
 **Jahresbestand laut Kontoauszug**:
-Der Anfangs- und Endbestand eines Bankkontos in einer Wirtschaftsperiode, direkt vom Kontoauszug übernommen. Er hängt nicht von den zugeordneten Rechnungen oder den erfassten Geldbewegungen ab. Ein fehlender Bestand ist etwas anderes als null Euro. Der Vorjahresendstand kann bewusst übernommen werden; eine abweichende Anfangszahl bleibt sichtbar. Historische Summen aus Buchungen, Umbuchungen und Vorschüssen bleiben als berechnete Stände erkennbar.
+Der Anfangs- und Endbestand eines Bankkontos in einer Wirtschaftsperiode, direkt vom Kontoauszug übernommen. Beide Werte bleiben von den erfassten Bewegungen getrennt; der Endbestand laut Auszug dient dem Abgleich und wird nicht aus der Differenz überschrieben. Ein fehlender Bestand ist etwas anderes als null Euro. Der Vorjahresendstand kann bewusst übernommen werden; eine abweichende Anfangszahl bleibt sichtbar.
 _Vermeiden_: Kontostand (mehrdeutig — kann auch die berechnete Summe der Geldbewegungen meinen)
 
+**Berechneter Endbestand**:
+Der Anfangsbestand laut Kontoauszug zuzüglich der Jahresbewegungen des Bankkontos. Ohne erfassten Anfangsbestand gibt es keinen berechneten Endbestand; ein bestätigter Nullbestand ist gültig. Bei **Buchungen** bestimmt der Zahlungstag das Bewegungsjahr, sofern er bekannt ist; fehlt er, zählt ersatzweise das Zuordnungsjahr. **Umbuchungen** zählen nach ihrem Bewegungsdatum gegenläufig auf Herkunfts- und Zielkonto, **Vorschüsse** nach ihrer eigenen Jahreszuordnung. Er ist ein eigener Abgleichswert und nicht der Endbestand laut Kontoauszug.
+_Vermeiden_: Kontostand (mehrdeutig), Endbestand (ohne Quelle oder Berechnungsart)
+
 **Buchung**:
-Ein einzelner Kostenposten mit Zuordnungsjahr, Betrag, Kostenart und Bankkonto. Ein bekannter Zahlungstag und eine freie Beschreibung sind optional. Das Zuordnungsjahr bestimmt, in welche Jahresabrechnung der Posten eingeht; der Zahlungstag ändert diese Zuordnung nicht. Trägt ein Merkmal, ob der Betrag in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
+Eine Einnahme oder Ausgabe mit Zuordnungsjahr, Betrag, Kostenart und Bankkonto. Ein bekannter Zahlungstag und eine freie Beschreibung sind optional. Das Zuordnungsjahr bestimmt, in welche Jahresabrechnung die Buchung eingeht; der Zahlungstag ändert diese Zuordnung nicht. Für den **berechneten Endbestand** bestimmt der Zahlungstag dagegen das Jahr der Kontobewegung; ohne Zahlungstag wird das Zuordnungsjahr verwendet, ohne einen Tag zu erfinden. Die Buchung trägt außerdem das Merkmal, ob der Betrag in die Verteilung eingeht; der Zweck des Bankkontos belegt es vor, die verwaltende Person kann es überschreiben.
 _Vermeiden_: Transaktion, Posten, Beleg
 
 **Umbuchung**:

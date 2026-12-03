@@ -53,8 +53,8 @@ export function JahreskontostaendeFormular(eigenschaften: {
       <p>
         Endbestände werden laut Jahreskontoauszug erfasst. Der Anfangsbestand kann ebenfalls aus dem
         Auszug kommen oder als sichtbare Übernahme des Vorjahresendstands gespeichert werden. Die
-        Vermögensübersicht darunter bleibt eine getrennte Berechnung aus Geldbewegungen; beim
-        Abschluss werden die Jahresbestände in der Fassung eingefroren.
+        Jahresbewegung wird unabhängig daraus berechnet. Ohne Anfangsbestand bleibt der berechnete
+        Endbestand offen; der Kontoauszugswert dient dem Abgleich und wird nicht überschrieben.
       </p>
 
       {staende === null ? (
@@ -244,6 +244,14 @@ function JahreskontostandAnzeige(eigenschaften: {
               {jahreskontostandHerkunftwort(stand.anfangsbestandHerkunft, vorjahr)}
             </dd>
           )}
+        </div>
+        <div>
+          <dt>Jahresbewegung</dt>
+          <dd>{alsEuro(stand.bewegungenCent)}</dd>
+        </div>
+        <div>
+          <dt>Berechneter Endbestand</dt>
+          <dd>{stand.berechneterEndbestandCent === null ? 'Anfangsbestand fehlt' : alsEuro(stand.berechneterEndbestandCent)}</dd>
         </div>
         <div>
           <dt>Endbestand laut Kontoauszug</dt>
