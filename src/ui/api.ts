@@ -12,6 +12,7 @@ import type {
   Heizkostenuebersicht,
   Mietverhaeltnisuebersicht,
   Personenzahlvorschlag,
+  Verbrauchsaufteilungsuebersicht,
 } from '../vermietung/anwendung.ts'
 
 /** Was jeder Aufruf rund um die Einheiten zurückgibt: den vollständigen Stand. */
@@ -74,6 +75,11 @@ export type Personenzahlvorschlagsantwort = {
 /** Was jeder Aufruf rund um die Heizkostenbeträge zurückgibt: den vollständigen Stand. */
 export type Heizkostenantwort = {
   readonly uebersicht: Heizkostenuebersicht
+}
+
+/** Die Verbrauchsmengen einer Kostenart je Nutzung und die zugehörigen Jahresgrundlagen. */
+export type Verbrauchsaufteilungsantwort = {
+  readonly uebersicht: Verbrauchsaufteilungsuebersicht
 }
 
 /**

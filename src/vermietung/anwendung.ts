@@ -16,12 +16,15 @@ import type {
   Mietverhaeltnisuebersicht,
   Personenzahlvorschlag,
   Vorauszahlungsart,
+  Verbrauchsaufteilungsuebersicht,
+  VerbrauchsmengenEingabe,
 } from './begriffe.ts'
 import * as betriebskosten from './betriebskostenabrechnung.ts'
 import * as heizkosten from './heizkosten.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 import * as personenzahl from './personenzahl.ts'
 import * as vorauszahlungen from './vorauszahlungen.ts'
+import * as verbrauch from './verbrauchsaufteilung.ts'
 
 export { Eingabefehler } from '../eingaben/pruefung.ts'
 
@@ -54,6 +57,16 @@ export type {
   VerwaisterHeizkostenbetrag,
   Vorauszahlungsangabe,
   Vorauszahlungsart,
+  Abrechnungsnutzung,
+  Einheitsverbrauchsaufteilung,
+  Nutzungsziel,
+  Verbrauchsaufteilungsstatus,
+  Verbrauchsaufteilungsuebersicht,
+  VerbrauchsmengeJeNutzung,
+  VerbrauchsmengeJeNutzungEingabe,
+  VerbrauchspositionAufteilung,
+  VerbrauchsmengenEingabe,
+  WiderspruechlicheVerbrauchsmenge,
 } from './begriffe.ts'
 
 /**
@@ -84,7 +97,10 @@ export type VermietungAnwendung = {
    * dessen Beginn ist ein `Eingabefehler`.
    */
   mietverhaeltnisBeenden(id: number, zum: string): void
-  /** Löscht ein Mietverhältnis, an dem weder Heizkostenbetrag noch geleistete Vorauszahlung hängt. */
+  /**
+   * Löscht ein Mietverhältnis, an dem weder Heizkostenbetrag, geleistete
+   * Vorauszahlung noch Verbrauchsmenge hängt.
+   */
   mietverhaeltnisLoeschen(id: number): void
   /**
    * Die Mietverhältnisse einer Wirtschaftsperiode, je Einheit und mit ihrem
@@ -161,12 +177,30 @@ export type VermietungAnwendung = {
   personenzahlvorschlaege(jahr?: number): readonly Personenzahlvorschlag[]
 
   /**
+   * Die direkt verbrauchten Mengen je Nutzung für die Verbrauchskosten einer
+   * abgeschlossenen Gemeinschaftsfassung. Bei einem noch offenen Jahr ist die
+   * Fassung nicht verteilbar; die Übersicht nennt das als `abgeschlossen: false`.
+   */
+  verbrauchsaufteilungen(jahr?: number): Verbrauchsaufteilungsuebersicht
+
+  /**
+   * Ersetzt alle erfassten Nutzungsmengen einer Verbrauchskostenart auf einer
+   * Einheit. Die gespeicherten Werte bleiben getrennt von der Gemeinschaft und
+   * verteilen deren eingefrorenen Einheitsbetrag.
+   */
+  verbrauchsmengenFestlegen(eingabe: VerbrauchsmengenEingabe): Verbrauchsaufteilungsuebersicht
+
+  /**
    * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode, je
    * Mietverhältnis.
    *
    * Der Mieteranteil folgt aus dem Betrag, den die Gemeinschaft auf die Einheit
-   * verteilt hat, und wird tagesanteilig auf die Nutzungszeiträume aufgeteilt
-   * (ADR-0002). Nur umlagefähige Kostenarten gehen ein.
+   * verteilt hat (ADR-0002). Nicht verbrauchsabhängige Positionen werden
+   * tagesanteilig aufgeteilt; Verbrauchspositionen nach den direkt erfassten
+   * Mengen aller Nutzungen, einschließlich der Eigentümernutzung.
+   * Verbrauchsmengen, die nicht zur eingefrorenen Jahresmenge passen, lassen
+   * den Anteil offen und sperren nur das betroffene Dokument. Nur
+   * umlagefähige Kostenarten gehen ein.
    *
    * Ohne Jahr die jüngste abgeschlossene Periode; ohne jede abgeschlossene eine
    * leere Auskunft. Ein offenes oder unbekanntes Jahr ist ein `Eingabefehler`:
@@ -222,6 +256,9 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
       vorauszahlungen.entfernen(datenbank, jahr, mietverhaeltnisId, art),
 
     personenzahlvorschlaege: (jahr) => personenzahl.vorschlaege(datenbank, jahr),
+
+    verbrauchsaufteilungen: (jahr) => verbrauch.uebersicht(datenbank, jahr),
+    verbrauchsmengenFestlegen: (eingabe) => verbrauch.festlegen(datenbank, eingabe),
 
     betriebskostenabrechnungen: (jahr) => betriebskosten.uebersicht(datenbank, jahr),
     betriebskostenabrechnung: (mietverhaeltnisId, jahr) =>

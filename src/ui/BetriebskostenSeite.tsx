@@ -35,8 +35,8 @@ type Bearbeitung = {
  *
  * Eine Seite, die nur zeigt: gerechnet wird aus dem, was anderswo erfasst ist —
  * die Kosten in der Gemeinschaft, die Mietverhältnisse und die
- * Heizkostenbeträge in der Vermietung. Wer hier eine Zahl für falsch hält,
- * ändert sie dort, wo sie herkommt.
+ * Heizkostenbeträge und Verbrauchsmengen in der Vermietung. Wer hier eine Zahl
+ * für falsch hält, ändert sie dort, wo sie herkommt.
  *
  * Zur Auswahl stehen nur abgeschlossene Perioden: eine Betriebskostenabrechnung
  * entsteht erst nach dem Abschluss, und eine offene Periode anzubieten hieße,
@@ -105,7 +105,7 @@ export function BetriebskostenSeite() {
   const kopf = (
     <Seitenkopf
       titel="Betriebskosten"
-      erklaerung="Was ein Mieter für eine abgeschlossene Wirtschaftsperiode schuldet oder zurückbekommt. Sein Anteil folgt aus dem Betrag, den die Gemeinschaft auf seine Einheit verteilt hat — tagesanteilig auf die Zeit, in der er dort wohnte."
+      erklaerung="Was ein Mieter für eine abgeschlossene Wirtschaftsperiode schuldet oder zurückbekommt. Nicht verbrauchsabhängige Kosten werden nach Tagen geteilt; Verbrauchskosten nach den direkt erfassten Mengen aller Nutzungen der Einheit."
     />
   )
 
@@ -143,6 +143,8 @@ export function BetriebskostenSeite() {
               Gerechnet aus Fassung {uebersicht.fassung} der Jahresabrechnung {uebersicht.jahr}.
               {uebersicht.offeneHeizkosten > 0 &&
                 ` ${uebersicht.offeneHeizkosten} Abrechnungen warten noch auf einen Heizkostenbetrag — bis dahin fehlt in ihnen die Hälfte.`}
+              {uebersicht.offeneVerbrauchsabrechnungen > 0 &&
+                ` ${uebersicht.offeneVerbrauchsabrechnungen} Abrechnungen bleiben wegen fehlender oder abweichender Nutzungsmengen Entwürfe.`}
               {' '}
               {geleisteteWerte(uebersicht.abrechnungen)} von{' '}
               {uebersicht.abrechnungen.length * 2} Vorauszahlungen sind als geleistete erfasst; für
@@ -207,14 +209,22 @@ function geleisteteWerte(abrechnungen: readonly Betriebskostenabrechnung[]): num
     abrechnungen.filter((eintrag) => eintrag.heizkostenvorauszahlung.herkunft === 'geleistet').length
 }
 
+function verbrauchsstatusText(status: Betriebskostenabrechnung['positionen'][number]['verbrauchsstatus']): string {
+  if (status === 'summe-weicht-ab') return 'Nutzungssumme weicht vom Jahresverbrauch ab.'
+  if (status === 'nutzung-widerspruechlich') return 'Menge ist verwaist oder einer anderen Nutzung zugeordnet.'
+  if (status === 'summe-zu-gross') return 'Nutzungssumme ist zu groß für eine sichere Verteilung.'
+  if (status === 'ohne-verteilbare-menge') return 'Keine positive Nutzungssumme zum Verteilen.'
+  return 'Für mindestens eine Nutzung fehlt eine Verbrauchsmenge.'
+}
+
 /**
  * Die Abrechnung eines Mietverhältnisses.
  *
  * Je Position stehen Einheitsbetrag, Maßstab und Mieteranteil nebeneinander:
- * erst alle drei zusammen machen die Zeile nachvollziehbar — der Anteil folgt
- * aus dem, was auf die Einheit entfiel, nach den Tagen dieses Mieters, und
- * nicht aus der Gesamtsumme der Gemeinschaft. Es sind dieselben drei Spalten
- * wie im erzeugten Dokument: was der Mieter liest, soll hier zu sehen sein.
+ * erst alle drei zusammen machen die Zeile nachvollziehbar. Nicht
+ * verbrauchsabhängige Kosten folgen den Tagen; Verbrauchskosten den direkt
+ * erfassten Mengen aller Nutzungen. Keine Position wird aus der Gesamtsumme
+ * der Gemeinschaft neu berechnet. Es sind dieselben Spalten wie im Dokument.
  */
 function Abrechnungskarte(eigenschaften: {
   abrechnung: Betriebskostenabrechnung
@@ -259,9 +269,23 @@ function Abrechnungskarte(eigenschaften: {
                 {position.verbrauch !== undefined && (
                   <span className="nebenbei">{alsVerbrauchsmasstab(position.verbrauch)}</span>
                 )}
-                <span className="nebenbei">{massstab}</span>
+                {position.verbrauchsNutzung !== undefined && (
+                  <span className="nebenbei">
+                    Nutzung: {position.verbrauchsNutzung.menge} {position.verbrauchsNutzung.masseinheit} ·
+                    {' '}Jahresmenge: {position.verbrauchsNutzung.jahresmenge}{' '}
+                    {position.verbrauchsNutzung.masseinheit}
+                  </span>
+                )}
+                {position.schluessel !== 'verbrauch' && <span className="nebenbei">{massstab}</span>}
+                {position.betragCent === null && (
+                  <span className="nebenbei abweichung">
+                    {verbrauchsstatusText(position.verbrauchsstatus)}
+                  </span>
+                )}
               </td>
-              <td className="zahl">{alsEuro(position.betragCent)}</td>
+              <td className="zahl">
+                {position.betragCent === null ? 'Entwurf' : alsEuro(position.betragCent)}
+              </td>
             </tr>
           ))}
           <tr>
@@ -280,7 +304,11 @@ function Abrechnungskarte(eigenschaften: {
         <tfoot>
           <tr>
             <td colSpan={3}>Kosten insgesamt</td>
-            <td className="zahl">{alsEuro(abrechnung.kostenCent)}</td>
+            <td className="zahl">
+              {abrechnung.positionen.some((position) => position.betragCent === null)
+                ? 'Entwurf'
+                : alsEuro(abrechnung.kostenCent)}
+            </td>
           </tr>
           <Vorauszahlungszeile
             was="Betriebskosten"
@@ -298,19 +326,28 @@ function Abrechnungskarte(eigenschaften: {
           </tr>
           <tr>
             <td colSpan={3}>Saldo</td>
-            <td className={`zahl ${betragsklasse(abrechnung.saldoCent)}`}>
-              {alsAbrechnungsspitze(abrechnung.saldoCent)}
+            <td
+              className={`zahl ${abrechnung.positionen.some((position) => position.betragCent === null) ? '' : betragsklasse(abrechnung.saldoCent)}`}
+            >
+              {abrechnung.positionen.some((position) => position.betragCent === null)
+                ? 'Entwurf'
+                : alsAbrechnungsspitze(abrechnung.saldoCent)}
             </td>
           </tr>
         </tfoot>
       </table>
 
       {/*
-        Das Dokument entsteht nur vollständig: ohne Heizkostenbetrag verschwiege
-        sein Saldo den halben Aufwand. Der Knopf steht deshalb gar nicht erst da
-        — mit der Auskunft, was fehlt, statt einer Fehlermeldung nach dem Klick.
+        Das Dokument entsteht nur vollständig: ohne Heizkostenbetrag oder
+        Verbrauchsanteil verschwiege sein Saldo Aufwand. Der Knopf steht deshalb
+        gar nicht erst da — mit der Auskunft, was fehlt, statt einer Fehlermeldung.
       */}
-      {abrechnung.heizkostenCent === null ? (
+      {abrechnung.positionen.some((position) => position.betragCent === null) ? (
+        <p role="status" className="abweichung">
+          Das Dokument bleibt ein Entwurf, bis die Verbrauchsmengen stimmen. Prüfen Sie die Mengen
+          im Bereich „Mieter &amp; Zeiträume“.
+        </p>
+      ) : abrechnung.heizkostenCent === null ? (
         <p className="nebenbei">
           Ein Dokument entsteht erst mit dem Heizkostenbetrag dieses Nutzungszeitraums — bitte im
           Bereich Heizkosten übertragen. Wo keine Heizkosten anfallen, ist null Euro die Angabe.

@@ -67,8 +67,36 @@ function bestand(jahr = 2026): Bestand {
 }
 
 /** Der Anteil des Mieters an einer Kostenart. */
-function position(abrechnung: Betriebskostenabrechnung, bezeichnung: string): number | undefined {
+function position(abrechnung: Betriebskostenabrechnung, bezeichnung: string): number | null | undefined {
   return abrechnung.positionen.find((eintrag) => eintrag.bezeichnung === bezeichnung)?.betragCent
+}
+
+/** Eine umlagefähige Verbrauchskostenart mit einer eingefrorenen Grundmenge je Einheit. */
+function verbrauchskostenart(aufbau: Bestand, mengen: readonly string[]): number {
+  const { gemeinschaft, einheiten, bankkontoId } = aufbau
+  if (mengen.length !== einheiten.length) throw new Error('Für jede Einheit braucht es eine Grundmenge.')
+  const kostenartId = gemeinschaft.kostenartAnlegen({
+    bezeichnung: 'Gartenwasser',
+    umlagefaehig: true,
+  })
+  gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    betragCent: -10000,
+    bankkontoId,
+    kostenartId,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, kostenartId, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 0,
+      mengen: einheiten.map((einheitId, stelle) => ({
+        einheitId,
+        menge: mengen[stelle] ?? '0',
+      })),
+    },
+  })
+  return kostenartId
 }
 
 test('der Mieteranteil leitet sich aus dem Einheitsbetrag ab und nicht aus der Gesamtsumme', () => {
@@ -148,10 +176,271 @@ test('die Vermietung liest eingefrorene Verbrauchsmenge und Maßeinheit der Geme
     gesamtmenge: '200',
   })
   assert.equal(gartenwasser?.schluessel, 'verbrauch')
+  assert.equal(gartenwasser?.verbrauchsNutzung?.menge, '50')
+  assert.equal(gartenwasser?.verbrauchsNutzung?.jahresmenge, '50')
+  assert.equal(
+    vermietung
+      .verbrauchsaufteilungen(2026)
+      .jeEinheit.find((zeile) => zeile.einheit.id === einheitId)
+      ?.positionen[0]?.nutzungen[0]?.herkunft,
+    'jahresmenge',
+  )
 
   const dokument = vermietung.betriebskostenabrechnungDokument(id)
   assert.match(dokument.html, /Direktverbrauch der Einheit: 50 m³; Gesamtverbrauch: 200 m³/)
   assert.match(dokument.html, /keine Zählerstände oder vollständige externe Heizkostenberechnung/)
+})
+
+test('direkte Verbrauchsmengen verteilen den eingefrorenen Einheitsbetrag centgenau weiter', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, einheitId, bankkontoId } = aufbau
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
+  const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
+  const wasser = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Gartenwasser', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({
+    jahr: 2026,
+    betragCent: -10001,
+    bankkontoId,
+    kostenartId: wasser,
+  })
+  gemeinschaft.umlageschluesselFestlegen(2026, wasser, {
+    typ: 'verbrauch',
+    verbrauch: {
+      masseinheit: 'm³',
+      dezimalstellen: 1,
+      mengen: [100, 0, 0, 0, 0, 0, 0, 0].map((menge, stelle) => ({
+        einheitId: einheiten[stelle] ?? 0,
+        menge: String(menge),
+      })),
+    },
+  })
+  const heizkostenZiele = [vornutzer, nachnutzer].map((mietverhaeltnisId) => ({
+    art: 'mietverhaeltnis' as const,
+    mietverhaeltnisId,
+  }))
+  heizkostenZiele.forEach((ziel) =>
+    vermietung.heizkostenbetragErfassen({ jahr: 2026, ziel, betragCent: 0 }),
+  )
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  const gemeinschaftsstand = gemeinschaft.jahresabrechnung(2026)
+
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [
+      { ziel: heizkostenZiele[0]!, menge: '30' },
+      { ziel: heizkostenZiele[1]!, menge: '70' },
+    ],
+  })
+
+  const vorne = vermietung.betriebskostenabrechnung(vornutzer)
+  const hinten = vermietung.betriebskostenabrechnung(nachnutzer)
+  const vorderePosition = vorne.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')
+  const hinterePosition = hinten.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')
+
+  assert.equal(vorderePosition?.einheitsbetragCent, -10001)
+  assert.equal(vorderePosition?.betragCent, -3000)
+  assert.equal(hinterePosition?.betragCent, -7001)
+  assert.deepEqual(
+    [
+      vorderePosition?.verbrauchsNutzung?.menge,
+      hinterePosition?.verbrauchsNutzung?.menge,
+    ],
+    ['30,0', '70,0'],
+  )
+  assert.equal((vorderePosition?.betragCent ?? 0) + (hinterePosition?.betragCent ?? 0), -10001)
+  assert.deepEqual(gemeinschaft.jahresabrechnung(2026), gemeinschaftsstand)
+
+  const dokument = vermietung.betriebskostenabrechnungDokument(vornutzer)
+  assert.match(
+    dokument.html,
+    /Direktverbrauch dieser Nutzung: 30,0 m³; Summe der Nutzungsmengen: 100,0 m³; Jahresverbrauch der Einheit: 100,0 m³/,
+  )
+})
+
+test('die Eigentümernutzung trägt ihre direkt verbrauchte Menge mit', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(einheitId),
+    ende: '2026-06-30',
+  })
+  const wasser = verbrauchskostenart(aufbau, ['100', '0', '0', '0', '0', '0', '0', '0'])
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+    betragCent: 0,
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  assert.equal(gemeinschaft.jahresabrechnung(2026).abgeschlossen, true)
+
+  const aufteilung = vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId }, menge: '30' },
+      { ziel: { art: 'einheit', einheitId }, menge: '70' },
+    ],
+  })
+
+  const anteil = position(
+    vermietung.betriebskostenabrechnung(mietverhaeltnisId),
+    'Gartenwasser',
+  )
+  const eigentuemeranteil = aufteilung.jeEinheit[0]?.positionen[0]?.nutzungen.find(
+    (nutzung) => nutzung.ziel.art === 'einheit',
+  )
+
+  assert.equal(anteil, -3000)
+  assert.equal(eigentuemeranteil?.menge, '70')
+  assert.equal(eigentuemeranteil?.betragCent, -7000)
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).abrechnungen.length, 1)
+  assert.equal(aufteilung.jeEinheit[0]?.positionen[0]?.status, 'vollstaendig')
+})
+
+test('fehlende und abweichende Nutzungsmengen lassen nur die betroffenen Mieterabrechnungen offen', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, einheitId } = aufbau
+  const zweiteEinheit = einheiten[1] ?? 0
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const erste = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
+  const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
+  const unbeteiligter = vermietung.mietverhaeltnisAnlegen(
+    beispielmietverhaeltnis(zweiteEinheit),
+  )
+  const wasser = verbrauchskostenart(aufbau, ['100', '0', '0', '0', '0', '0', '0', '0'])
+  for (const mietverhaeltnisId of [erste, zweite, unbeteiligter]) {
+    vermietung.heizkostenbetragErfassen({
+      jahr: 2026,
+      ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+      betragCent: 0,
+    })
+  }
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, menge: '30' },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, menge: null },
+    ],
+  })
+
+  const ersteAbrechnung = vermietung.betriebskostenabrechnung(erste)
+  const zweiteAbrechnung = vermietung.betriebskostenabrechnung(zweite)
+  const fremdeAbrechnung = vermietung.betriebskostenabrechnung(unbeteiligter)
+  assert.equal(
+    ersteAbrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')?.betragCent,
+    null,
+  )
+  assert.equal(
+    zweiteAbrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')?.betragCent,
+    null,
+  )
+  assert.equal(
+    fremdeAbrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')?.betragCent,
+    0,
+  )
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).offeneVerbrauchsabrechnungen, 2)
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(erste),
+    /Nutzungsmengen/,
+  )
+  assert.doesNotThrow(() => vermietung.betriebskostenabrechnungDokument(unbeteiligter))
+
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, menge: '30' },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, menge: '60' },
+    ],
+  })
+  const abweichend = vermietung.betriebskostenabrechnung(erste)
+  assert.equal(
+    abweichend.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')?.verbrauchsstatus,
+    'summe-weicht-ab',
+  )
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(erste),
+    /Jahresverbrauch der Einheit/,
+  )
+})
+
+test('eine nachträglich einer anderen Einheit zugeordnete Menge bleibt sichtbar und sperrt die Abrechnung', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, einheitId } = aufbau
+  const zweiteEinheit = einheiten[1] ?? 0
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen(vorlage)
+  const wasser = verbrauchskostenart(aufbau, ['100', '0', '0', '0', '0', '0', '0', '0'])
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
+    betragCent: 0,
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [{ ziel: { art: 'mietverhaeltnis', mietverhaeltnisId }, menge: '100' }],
+  })
+
+  vermietung.mietverhaeltnisAendern(mietverhaeltnisId, {
+    ...vorlage,
+    einheitId: zweiteEinheit,
+  })
+
+  const abrechnung = vermietung.betriebskostenabrechnung(mietverhaeltnisId)
+  const wasserPosition = abrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Gartenwasser')
+  const aufteilung = vermietung.verbrauchsaufteilungen(2026)
+    .jeEinheit.find((zeile) => zeile.einheit.id === zweiteEinheit)
+    ?.positionen[0]
+
+  assert.equal(wasserPosition?.betragCent, null)
+  assert.equal(wasserPosition?.verbrauchsstatus, 'nutzung-widerspruechlich')
+  assert.equal(aufteilung?.widerspruechlicheMengen[0]?.zugeordnetZuEinheitId, einheitId)
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(mietverhaeltnisId),
+    /anderen Nutzung zugeordnet/,
+  )
+})
+
+test('gespeicherte Nutzungsmengen müssen vor dem Löschen des Mietverhältnisses entfernt werden', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen(
+    beispielmietverhaeltnis(einheitId),
+  )
+  const wasser = verbrauchskostenart(aufbau, ['100', '0', '0', '0', '0', '0', '0', '0'])
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [{ ziel: { art: 'mietverhaeltnis', mietverhaeltnisId }, menge: '100' }],
+  })
+
+  assert.throws(
+    () => vermietung.mietverhaeltnisLoeschen(mietverhaeltnisId),
+    /gespeicherte Verbrauchsmengen/,
+  )
+  vermietung.verbrauchsmengenFestlegen({
+    jahr: 2026,
+    kostenartId: wasser,
+    einheitId,
+    mengen: [{ ziel: { art: 'mietverhaeltnis', mietverhaeltnisId }, menge: null }],
+  })
+
+  assert.doesNotThrow(() => vermietung.mietverhaeltnisLoeschen(mietverhaeltnisId))
+  assert.equal(vermietung.mietverhaeltnisse(2026).jeEinheit[0]?.mietverhaeltnisse.length, 0)
 })
 
 test('nur umlagefähige Kostenarten gehen ein', () => {

@@ -270,6 +270,16 @@ function beginnVon(datenbank: DatabaseSync, id: number): string {
 /** Löscht ein Mietverhältnis, an dem kein Heizkostenbetrag und keine geleistete Vorauszahlung hängt. */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
+  const hatVerbrauchsmengen = datenbank
+    .prepare(
+      'SELECT 1 FROM vermietungs_verbrauchsmenge WHERE mietverhaeltnis_id = ? LIMIT 1',
+    )
+    .get(id)
+  if (hatVerbrauchsmengen !== undefined) {
+    throw new Eingabefehler(
+      `Das Mietverhältnis ${id} hat gespeicherte Verbrauchsmengen. Entferne sie zuerst in der Verbrauchsaufteilung.`,
+    )
+  }
   loescheOhneVerweis(datenbank, 'mietverhaeltnis', id, 'Das Mietverhältnis')
 }
 

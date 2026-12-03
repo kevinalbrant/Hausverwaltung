@@ -334,7 +334,8 @@ test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', (
 test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sonst ausgeschaltet', () => {
   const mitMietverhaeltnis = frischeDatenbankdatei()
   const leer = frischeDatenbankdatei()
-  const bisherigeVersion = oeffneDatenbank(mitMietverhaeltnis, migrationen.slice(0, -2))
+  const vorOptionalerVermietung = migrationen.filter((migration) => migration.version <= 28)
+  const bisherigeVersion = oeffneDatenbank(mitMietverhaeltnis, vorOptionalerVermietung)
   bisherigeVersion.exec(`
     INSERT INTO eigentuemer (id, name, strasse, plz, ort)
       VALUES (1, 'Vera Brandt', 'Lindenstraße 7', '30159', 'Hannover');
@@ -350,7 +351,7 @@ test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sons
               '2026-01-01', NULL, 2, 9000, 6500, 78000);
   `)
   bisherigeVersion.close()
-  oeffneDatenbank(leer, migrationen.slice(0, -2)).close()
+  oeffneDatenbank(leer, vorOptionalerVermietung).close()
 
   const bestand = oeffneDatenbank(mitMietverhaeltnis)
   const ohneMieter = oeffneDatenbank(leer)

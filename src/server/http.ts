@@ -33,6 +33,7 @@ import type {
   MietverhaeltnisEingabe,
   VermietungAnwendung,
   Vorauszahlungsart,
+  VerbrauchsmengenEingabe,
 } from '../vermietung/anwendung.ts'
 
 /**
@@ -611,6 +612,34 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       const { ziel } = (await liesJson(anfrage)) as { ziel: Heizkostenziel }
       vermietung.heizkostenbetragEntfernen(jahrangabe(adresse), ziel)
       sendeJson(antwort, 200, heizkostenstand(vermietung, adresse))
+    },
+  },
+
+  // Verbrauchsmengen gehören zur zweiten Verteilung innerhalb einer Einheit.
+  // Die Periode und der eingefrorene Einheitsbetrag kommen ausschließlich aus
+  // der Leseschnittstelle der Gemeinschaft.
+  'verbrauchsmengen GET': {
+    bedingung: 'ohneKennung',
+    handler: async ({ vermietung, antwort, adresse }) => {
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.verbrauchsaufteilungen(zahl(adresse, 'jahr')),
+      })
+    },
+  },
+
+  'verbrauchsmengen PUT': {
+    bedingung: 'ohneKennung',
+    handler: async ({ vermietung, antwort, anfrage, adresse }) => {
+      const { kostenartId, einheitId, mengen } =
+        (await liesJson(anfrage)) as Omit<VerbrauchsmengenEingabe, 'jahr'>
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.verbrauchsmengenFestlegen({
+          jahr: jahrangabe(adresse),
+          kostenartId,
+          einheitId,
+          mengen,
+        }),
+      })
     },
   },
 

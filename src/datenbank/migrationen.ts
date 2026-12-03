@@ -985,4 +985,34 @@ export const migrationen: readonly Migration[] = [
         DEFAULT 1 CHECK (personenzahl_erfasst IN (0, 1));
     `,
   },
+  {
+    version: 31,
+    name: 'verbrauchsmengen-je-nutzung',
+    sql: `
+      -- Die zweite Verteilung gehört in die Vermietung: direkt verbrauchte
+      -- Mengen je Nutzung einer Einheit, getrennt nach Jahr und Kostenart.
+      -- Die Einheitenkennung bewahrt den Zuordnungskontext, damit ein später geändertes
+      -- Mietverhältnis seine alte Menge nicht still auf eine andere Einheit
+      -- überträgt. Ziele bleiben ohne Fremdschlüssel erhalten und werden beim
+      -- Lesen als verwaist oder widersprüchlich sichtbar.
+      CREATE TABLE vermietungs_verbrauchsmenge (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        mietverhaeltnis_id INTEGER,
+        ziel_einheit_id INTEGER,
+        menge INTEGER CHECK (menge IS NULL OR (typeof(menge) = 'integer' AND menge >= 0)),
+        CHECK ((mietverhaeltnis_id IS NOT NULL) <> (ziel_einheit_id IS NOT NULL))
+      );
+
+      CREATE UNIQUE INDEX vermietungs_verbrauchsmenge_mietverhaeltnis
+        ON vermietungs_verbrauchsmenge (jahr, kostenart_id, mietverhaeltnis_id)
+        WHERE mietverhaeltnis_id IS NOT NULL;
+      CREATE UNIQUE INDEX vermietungs_verbrauchsmenge_einheit
+        ON vermietungs_verbrauchsmenge (jahr, kostenart_id, ziel_einheit_id)
+        WHERE ziel_einheit_id IS NOT NULL;
+      CREATE INDEX vermietungs_verbrauchsmenge_zuordnung
+        ON vermietungs_verbrauchsmenge (jahr, kostenart_id, einheit_id);
+    `,
+  },
 ]

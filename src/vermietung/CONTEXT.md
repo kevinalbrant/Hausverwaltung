@@ -19,7 +19,7 @@ Die zeitlich begrenzte Überlassung einer Einheit von einem Vermieter an einen M
 _Vermeiden_: Mietvertrag (das ist das Dokument, nicht die Beziehung), Vertrag, Belegung
 
 **Nutzungszeitraum**:
-Der Teil einer Wirtschaftsperiode, in dem ein bestimmtes Mietverhältnis bestand — an der Periodengrenze abgeschnitten, mit beiden Tagen mitgezählt. Grundlage der tagesanteiligen Aufteilung bei Mieterwechsel.
+Der Teil einer Wirtschaftsperiode, in dem ein bestimmtes Mietverhältnis bestand — an der Periodengrenze abgeschnitten, mit beiden Tagen mitgezählt. Grundlage der tagesanteiligen Aufteilung nicht verbrauchsabhängiger Positionen bei Mieterwechsel.
 _Vermeiden_: Belegungszeitraum, Mietdauer, Zeitscheibe
 
 **Überschneidung**:
@@ -53,11 +53,11 @@ Das Merkmal einer Kostenart, ob ein Vermieter die Kosten an seinen Mieter weiter
 _Vermeiden_: Umlage (das ist die Verteilung selbst), Abwälzbarkeit
 
 **Betriebskostenabrechnung**:
-Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Zahlen, sondern nur, was bisher erfasst ist. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern. Als **Dokument** kommt sie vom Vermieter und nicht von der Gemeinschaft (ADR-0010) und entsteht nur vollständig: solange der **Heizkostenbetrag** des Nutzungszeitraums fehlt, gibt es am Bildschirm eine Abrechnung, aber kein Blatt — dort wäre der fehlende Betrag nicht zu sehen, und der Saldo verschwiege den halben Aufwand.
+Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Jahresgrundlage für den Mieteranteil. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern. Nicht verbrauchsabhängige Positionen werden tagesanteilig verteilt; bei direkten Verbrauchskosten entsteht der Anteil aus der erfassten **Nutzungsmenge**. Fehlende, abweichende oder widersprüchlich zugeordnete Mengen lassen die Abrechnung als Entwurf sichtbar und sperren ihr Dokument. Dasselbe gilt, solange der **Heizkostenbetrag** des Nutzungszeitraums fehlt.
 _Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
 
 **Maßstab**:
-Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Sie hat **zwei** Teile, weil die Verteilung kaskadiert ist (ADR-0002): der **Umlageschlüssel** der Gemeinschaft sagt, wie aus deren Aufwand der **Einheitsbetrag** wurde, und er unterscheidet sich je Kostenart; die Tage des Nutzungszeitraums gegen die Tage der Periode — „181 von 365 Tagen" — sagen, welcher Teil davon in die Zeit dieses Mieters fällt. Bei direkt verbrauchsabhängigen Positionen kommen die in der Gemeinschaftsfassung eingefrorene Menge dieser Einheit, die Gesamtmenge und die Maßeinheit als Herkunft hinzu. Sie sind keine Zählerstände und keine vollständige externe Heizkostenberechnung. Der Umlageschlüssel wird benannt und nicht angewandt: verteilt hat ihn die Gemeinschaft, und er kommt mit dem Einheitsbetrag aus der Fassung.
+Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Zuerst sagt der **Umlageschlüssel** der Gemeinschaft, wie aus deren Aufwand der **Einheitsbetrag** wurde; er wird benannt und nicht erneut angewandt, denn er kommt mit dem Einheitsbetrag aus der Fassung (ADR-0002). Bei nicht verbrauchsabhängigen Positionen sagen die Tage dieses Nutzungszeitraums gegen die Tage aller Nutzungen der Einheit, welcher Teil auf den Mieter entfällt. Bei direkten Verbrauchskosten tragen die in der Gemeinschaftsfassung eingefrorene Jahresmenge der Einheit und die Gesamtmenge die erste Stufe; die **Nutzungsmenge** und die Summe aller Nutzungsmengen tragen die zweite. Die Mengen sind keine Zählerstände und keine vollständige externe Heizkostenberechnung.
 _Vermeiden_: Verteilerschlüssel, Quote, Zeitanteil (das ist nur der zweite Teil)
 
 **Einheitsbetrag**:
@@ -65,8 +65,12 @@ Was die Gemeinschaft in einer abgeschlossenen Periode an einer Kostenart auf ein
 _Vermeiden_: Gesamtbetrag, Kostenanteil der Wohnung, Umlagebetrag
 
 **Mieteranteil**:
-Der Teil des **Einheitsbetrags**, der auf einen Nutzungszeitraum entfällt — tagesanteilig, mit derselben Verteilungsfunktion, mit der die Gemeinschaft auf die Einheiten verteilt. Gewichte sind die Tage **aller** Nutzungen der Einheit, die Tage ohne Mietverhältnis eingeschlossen: sie fallen dem Eigentümer zu, und wären sie kein Gewicht, trüge ein halbes Jahr lang anwesender Mieter die Kosten des ganzen Jahres.
+Der Teil des **Einheitsbetrags**, der einer Nutzung zufällt. Bei nicht verbrauchsabhängigen Positionen ist das der Tagesanteil, mit den Tagen **aller** Nutzungen der Einheit als Gewichten — auch die Tage ohne Mietverhältnis, die dem Eigentümer zufallen. Bei direkten Verbrauchskosten sind die erfassten **Nutzungsmengen** die Gewichte. Ihre Summe muss der eingefrorenen Jahresmenge der Einheit entsprechen; fehlende oder abweichende Mengen ergeben keinen endgültigen Anteil. In beiden Fällen wird der Einheitsbetrag mit derselben centgenauen Verteilungsfunktion geteilt, die auch die Gemeinschaft verwendet.
 _Vermeiden_: Umlage, Zeitanteil, Mietanteil
+
+**Nutzungsmenge**:
+Die direkt verbrauchte Menge einer Nutzung einer Einheit bei einer bestimmten Verbrauchskostenart und Wirtschaftsperiode, in derselben Maßeinheit und Dezimalgenauigkeit wie der eingefrorene Jahresverbrauch der Einheit. Je Mietverhältnis wird eine Menge erfasst; Tage ohne Mietverhältnis bilden zusammen die Nutzung des Eigentümers und tragen eine eigene Menge. Die Menge wird nicht aus Tagen geschätzt. Erst wenn die Summe aller Nutzungsmengen der eingefrorenen Jahresmenge entspricht, wird der **Einheitsbetrag** im Verhältnis der Mengen weiterverteilt.
+_Vermeiden_: Zählerstand, Verbrauchsanteil (das ist das berechnete Ergebnis), Tagesverbrauch
 
 **Saldo**:
 Was am Ende einer Betriebskostenabrechnung steht: Vorauszahlungen und Kosten zusammengenommen. Negativ heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie beim Zahlungssaldo der Gemeinschaft. Die **Vorauszahlung** eines Zeitraums wird dabei aus dem monatlichen Betrag abgeleitet und nicht aus erfassten Zahlungen: ein voller Monat zählt voll, ein angebrochener tagesanteilig, und Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat, erscheint hier deshalb als jemand, der gezahlt hat.
@@ -79,9 +83,9 @@ Er darf negativ sein: der Ablesedienst schreibt gut, meist für eine bereits abg
 _Vermeiden_: Heizkostenabrechnung (das ist das Dokument des Ablesedienstes), Verbrauch, Zählerstand
 
 **Nutzung**:
-Wem ein Heizkostenbetrag zufällt: einem Mietverhältnis oder — für die Tage ohne Mieter — der Einheit selbst. Im Code `Heizkostenziel`. Der zugehörige `Heizkostenzeitraum` ist bewusst **kein** Nutzungszeitraum: für die Einheit zählt er nur die Tage der Lücken und deckt damit nicht jeden Tag zwischen seinem ersten und seinem letzten.
+Wem ein Heizkostenbetrag oder eine **Nutzungsmenge** zufällt: einem Mietverhältnis oder — für die Tage ohne Mieter — der Einheit selbst. Die Nutzung des Eigentümers umfasst alle Lücken einer Periode als ein Ziel; ihre gezählten Tage können deshalb kürzer als der Abstand zwischen dem ersten und letzten Tag sein. Ein **Nutzungszeitraum** bezeichnet dagegen allein die zusammenhängende Zeit eines Mietverhältnisses.
 _Vermeiden_: Partei, Zuordnung, Bezugsobjekt
 
 **Tage ohne Mietverhältnis**:
-Der Teil einer Wirtschaftsperiode, in dem eine Einheit nicht vermietet war — die Nutzung durch den Eigentümer selbst. Liegt sie in mehreren Lücken, ist sie trotzdem **eine** Nutzung mit einem Betrag: der Ablesedienst weist dem Eigentümer eine Zahl aus und nicht eine je Lücke.
+Der Teil einer Wirtschaftsperiode, in dem eine Einheit nicht vermietet war — die Nutzung durch den Eigentümer selbst. Liegt sie in mehreren Lücken, ist sie trotzdem **eine** Nutzung mit einem eigenen Heizkostenbetrag und einer eigenen Verbrauchsmenge.
 _Vermeiden_: Leerstand (die Einheit ist meist nicht leer, sondern selbst bewohnt), Eigennutzung

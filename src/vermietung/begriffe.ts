@@ -159,9 +159,13 @@ export type Ueberschneidung = {
  * jemand mietet, ist er der Nutzer; für die Tage ohne Mieter ist es der
  * Eigentümer, und der ist in diesem Kontext niemand außer seiner Einheit.
  */
-export type Heizkostenziel =
+/** Die Nutzung einer Einheit, der ein Betrag oder Verbrauch zufallen kann. */
+export type Nutzungsziel =
   | { readonly art: 'mietverhaeltnis'; readonly mietverhaeltnisId: number }
   | { readonly art: 'einheit'; readonly einheitId: number }
+
+/** Der bisherige Name bleibt für öffentliche Heizkostenaufrufer erhalten. */
+export type Heizkostenziel = Nutzungsziel
 
 /**
  * Ein Heizkostenbetrag, wie er erfasst wird: für eine Wirtschaftsperiode und
@@ -221,6 +225,9 @@ export type Heizkostenzeitraum = {
   /** Der erfasste Betrag in Cent, oder `null`, solange keiner erfasst ist. */
   readonly betragCent: number | null
 }
+
+/** Ein Nutzungszeitraum der Vermietung, ohne an Heizkosten gebunden zu sein. */
+export type Abrechnungsnutzung = Omit<Heizkostenzeitraum, 'betragCent'>
 
 /** Die Heizkostenbeträge einer Einheit in einer Periode. */
 export type Einheitsheizkosten = {
@@ -313,6 +320,80 @@ export type Heizkostenuebersicht = {
    * keine Summe ein — sie sind das, was zu berichtigen ist.
    */
   readonly verwaisteBetraege: readonly VerwaisterHeizkostenbetrag[]
+}
+
+/** Eine direkt verbrauchte Menge für eine Nutzung, wie sie erfasst wird. */
+export type VerbrauchsmengeJeNutzungEingabe = {
+  readonly ziel: Nutzungsziel
+  /** Leer oder `null` lässt die Menge offen; `0` ist eine erfasste Menge. */
+  readonly menge: string | null
+}
+
+/** Alle Nutzungsverbräuche einer Kostenart auf einer Einheit. */
+export type VerbrauchsmengenEingabe = {
+  readonly jahr: number
+  readonly kostenartId: number
+  readonly einheitId: number
+  readonly mengen: readonly VerbrauchsmengeJeNutzungEingabe[]
+}
+
+export type Verbrauchsaufteilungsstatus =
+  | 'vollstaendig'
+  | 'mengen-fehlen'
+  | 'summe-weicht-ab'
+  | 'nutzung-widerspruechlich'
+  | 'summe-zu-gross'
+  | 'ohne-verteilbare-menge'
+
+/** Eine bekannte Nutzung samt Verbrauchsmenge und ihrem Kostenanteil. */
+export type VerbrauchsmengeJeNutzung = Abrechnungsnutzung & {
+  readonly menge: string | null
+  readonly herkunft: 'erfasst' | 'jahresmenge' | 'fehlt' | 'nicht-erforderlich'
+  /** `null`, solange die Verbrauchsaufteilung dieser Kostenart unvollständig ist. */
+  readonly betragCent: number | null
+}
+
+/** Eine gespeicherte Menge, deren Ziel oder Einheitszuordnung nicht mehr passt. */
+export type WiderspruechlicheVerbrauchsmenge = {
+  readonly ziel: Nutzungsziel
+  readonly menge: string | null
+  readonly zugeordnetZuEinheitId: number
+}
+
+/** Der Maßstab und die Prüfung für eine Verbrauchskostenart auf einer Einheit. */
+export type VerbrauchspositionAufteilung = {
+  readonly kostenartId: number
+  readonly bezeichnung: string
+  readonly einheitsbetragCent: number
+  readonly masseinheit: string
+  readonly dezimalstellen: number
+  /** Die im Abschluss eingefrorene Jahresmenge dieser Einheit. */
+  readonly einheitsmenge: string | null
+  readonly gesamtmenge: string | null
+  /** Die Summe aller erfassten Nutzungsmengen, falls sie sicher darstellbar ist. */
+  readonly summeNutzungsmengen: string | null
+  readonly status: Verbrauchsaufteilungsstatus
+  readonly nutzungen: readonly VerbrauchsmengeJeNutzung[]
+  /** Mengen, deren gespeichertes Ziel nicht zu den aktuellen Nutzungen passt. */
+  readonly widerspruechlicheMengen: readonly WiderspruechlicheVerbrauchsmenge[]
+}
+
+/** Die Verbrauchspositionen einer Einheit in einer Wirtschaftsperiode. */
+export type Einheitsverbrauchsaufteilung = {
+  readonly einheit: Einheit
+  readonly nutzungen: readonly Abrechnungsnutzung[]
+  readonly positionen: readonly VerbrauchspositionAufteilung[]
+}
+
+/** Was die Vermietung aus einer abgeschlossenen Gemeinschaftsfassung weiterverteilt. */
+export type Verbrauchsaufteilungsuebersicht = {
+  /** Das gewählte Jahr, auch wenn seine Gemeinschaftsfassung noch offen ist. */
+  readonly jahr: number | null
+  /** Nur die Jahre, für die ein unveränderlicher Einheitsbetrag vorliegt. */
+  readonly jahre: readonly number[]
+  readonly fassung: number | null
+  readonly abgeschlossen: boolean
+  readonly jeEinheit: readonly Einheitsverbrauchsaufteilung[]
 }
 
 /**
@@ -421,9 +502,19 @@ export type Abrechnungsposition = {
    */
   readonly einheitsbetragCent: number
   /** Was davon auf den Nutzungszeitraum dieses Mietverhältnisses entfällt. */
-  readonly betragCent: number
+  readonly betragCent: number | null
   /** Die im Abschluss eingefrorene Einheitsmenge samt Gesamtverbrauch. */
   readonly verbrauch?: Verbrauchsangabe
+  /** Die Menge dieser konkreten Nutzung, soweit sie vollständig zugeordnet ist. */
+  readonly verbrauchsNutzung?: {
+    readonly menge: string
+    readonly masseinheit: string
+    readonly jahresmenge: string
+    readonly summeNutzungsmengen: string | null
+    readonly gesamtmenge: string | null
+  }
+  /** Warum diese Verbrauchsposition noch keinen verlässlichen Mieteranteil hat. */
+  readonly verbrauchsstatus?: Verbrauchsaufteilungsstatus
 }
 
 /**
@@ -446,20 +537,23 @@ export type Betriebskostenabrechnung = {
    */
   readonly mietverhaeltnis: Periodenmietverhaeltnis
   /**
-   * Die Tage der Periode insgesamt — der Nenner des Maßstabs, nach dem sich der
-   * Mieteranteil aus dem Einheitsbetrag ergibt.
+   * Die Tage der Periode insgesamt — der Nenner des Zeitmaßstabs nicht
+   * verbrauchsabhängiger Positionen.
    *
-   * Er steht dabei, weil erst er die Abrechnung nachvollziehbar macht: „181 von
-   * 365 Tagen" ist die Auskunft, die ein Mieter braucht, und die Tage seines
-   * Nutzungszeitraums allein sagen sie nicht. Es sind die Tage **aller**
-   * Nutzungen der Einheit und damit die des Jahres — auch die ohne
-   * Mietverhältnis, die dem Eigentümer zufallen.
+   * Sie stehen dabei, weil erst sie eine tagesanteilige Zeile nachvollziehbar
+   * machen: „181 von 365 Tagen" ist die Auskunft, die ein Mieter braucht, und
+   * die Tage seines Nutzungszeitraums allein sagen sie nicht. Es sind die Tage
+   * **aller** Nutzungen der Einheit, einschließlich der Tage ohne
+   * Mietverhältnis, die dem Eigentümer zufallen. Verbrauchspositionen führen
+   * stattdessen die Menge dieser Nutzung und die Jahresgrundlage der Einheit.
    */
   readonly periodentage: number
   /**
-   * Je umlagefähiger Kostenart eine Zeile — auch die mit dem Betrag null. Nicht
-   * umlagefähige Kostenarten fehlen ganz: sie gehen den Mieter nichts an, und
-   * eine Zeile mit null Euro läse sich, als hätte man sie ihm vorgehalten.
+   * Je umlagefähiger Kostenart eine Zeile — auch die mit dem Betrag null.
+   * Unvollständige Verbrauchsmengen lassen ihren Betrag offen und halten das
+   * Dokument zurück. Nicht umlagefähige Kostenarten fehlen ganz: sie gehen
+   * den Mieter nichts an, und eine Zeile mit null Euro läse sich, als hätte
+   * man sie ihm vorgehalten.
    */
   readonly positionen: readonly Abrechnungsposition[]
   /** Die Summe der Positionen, ohne die Heizkosten. */
@@ -523,6 +617,8 @@ export type Betriebskostenuebersicht = {
    * Abschluss der Periode, und bis dahin fehlt die Hälfte.
    */
   readonly offeneHeizkosten: number
+  /** Abrechnungen, in denen mindestens eine Verbrauchsmenge noch ungeklärt ist. */
+  readonly offeneVerbrauchsabrechnungen: number
   /** Überschneidende Nutzungszeiträume in der gezeigten Periode sperren endgültige Dokumente. */
   readonly ueberschneidungen: readonly Ueberschneidung[]
   /**

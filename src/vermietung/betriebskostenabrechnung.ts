@@ -13,6 +13,7 @@ import type {
   Betriebskostenabrechnung,
   Betriebskostenuebersicht,
   Einheitsheizkosten,
+  Einheitsverbrauchsaufteilung,
   ErfassteVorauszahlung,
   Periodenmietverhaeltnis,
   Vorauszahlungsangabe,
@@ -22,6 +23,7 @@ import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 import { monate, tage } from './kalender.ts'
 import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
 import { erfasste as erfassteVorauszahlungen, schluessel } from './vorauszahlungen.ts'
+import { uebersicht as verbrauchsaufteilungsuebersicht } from './verbrauchsaufteilung.ts'
 
 /**
  * Das rechnende Herz der Vermieterseite: was ein Mieter für eine
@@ -33,12 +35,12 @@ import { erfasste as erfassteVorauszahlungen, schluessel } from './vorauszahlung
  * sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander prüfen: der
  * Einheitsbetrag steht in beiden, und er steht dort als dieselbe Zahl.
  *
- * Aufgeteilt wird **tagesanteilig** auf die Nutzungen der Einheit — mit
- * derselben Verteilungsfunktion wie in der Gemeinschaft, mit Tagen als
- * Gewichten, und damit mit derselben Zusicherung, dass die Summe der Anteile
- * exakt der Ausgangszahl entspricht. Zu den Nutzungen zählen auch die Tage ohne
- * Mietverhältnis: sie fallen dem Eigentümer zu, und wären sie kein Gewicht,
- * trüge ein halbes Jahr lang anwesender Mieter die Kosten des ganzen Jahres.
+ * Nicht verbrauchsabhängige Kosten werden **tagesanteilig** auf alle Nutzungen
+ * der Einheit verteilt, einschließlich der Tage ohne Mietverhältnis, die dem
+ * Eigentümer zufallen. Bei direkten Verbrauchskosten sind die erfassten Mengen
+ * aller Nutzungen die Gewichte; ihre Summe wird gegen den eingefrorenen
+ * Jahresverbrauch der Einheit geprüft. Beide Wege verwenden dieselbe
+ * Verteilungsfunktion und gehen centgenau auf.
  *
  * Diese Nutzungen sind dieselben, an denen die Heizkostenbeträge hängen — und
  * sie kommen deshalb aus derselben Aufstellung (`heizkosten.ts`) statt aus
@@ -65,6 +67,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       fassung: null,
       abrechnungen: [],
       offeneHeizkosten: 0,
+      offeneVerbrauchsabrechnungen: 0,
       ueberschneidungen: [],
       verwaisteVorauszahlungen: [],
     }
@@ -75,6 +78,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
   const anteile = kostenanteile(datenbank, gezeigt)
   const heizkosten = heizkostenuebersicht(datenbank, gezeigt)
   const vermietung = mietverhaeltnisuebersicht(datenbank, gezeigt)
+  const verbrauch = verbrauchsaufteilungsuebersicht(datenbank, gezeigt)
 
   const jeEinheit = new Map(anteile.jeEinheit.map((zeile) => [zeile.einheitId, zeile.anteile]))
   const mietverhaeltnisse = new Map(
@@ -91,6 +95,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       jeEinheit.get(zeile.einheit.id) ?? [],
       mietverhaeltnisse,
       anteile,
+      verbrauch.jeEinheit.find((verbrauchszeile) => verbrauchszeile.einheit.id === zeile.einheit.id),
       geleistet,
     ),
   )
@@ -101,6 +106,9 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     fassung: anteile.fassung,
     abrechnungen,
     offeneHeizkosten: abrechnungen.filter((eintrag) => eintrag.heizkostenCent === null).length,
+    offeneVerbrauchsabrechnungen: abrechnungen.filter((eintrag) =>
+      eintrag.positionen.some((position) => position.verbrauchsstatus !== undefined && position.betragCent === null),
+    ).length,
     ueberschneidungen: vermietung.ueberschneidungen.filter((ueberschneidung) =>
       ueberschneidungInPeriode(ueberschneidung, gezeigt),
     ),
@@ -185,12 +193,15 @@ function abrechnungenDerEinheit(
   anteile: readonly Einheitskostenanteil[],
   mietverhaeltnisse: ReadonlyMap<number, Periodenmietverhaeltnis>,
   periode: Kostenanteile,
+  verbrauch: Einheitsverbrauchsaufteilung | undefined,
   geleistet: ReadonlyMap<string, ErfassteVorauszahlung>,
 ): readonly Betriebskostenabrechnung[] {
   const gewichte = zeile.zeitraeume.map((zeitraum) => zeitraum.tage)
   const umlagefaehig = anteile.filter((anteil) => anteil.kostenart.umlagefaehig)
-  const verteilungen = umlagefaehig.map(
-    (anteil) => verteile(anteil.betragCent, gewichte) ?? gewichte.map(() => 0),
+  const verteilungen = umlagefaehig.map((anteil) =>
+    anteil.schluessel === 'verbrauch'
+      ? null
+      : verteile(anteil.betragCent, gewichte) ?? gewichte.map(() => 0),
   )
 
   return zeile.zeitraeume.flatMap((zeitraum, stelle) => {
@@ -206,15 +217,42 @@ function abrechnungenDerEinheit(
       )
     }
 
-    const positionen: readonly Abrechnungsposition[] = umlagefaehig.map((anteil, position) => ({
-      bezeichnung: anteil.kostenart.bezeichnung,
-      schluessel: anteil.schluessel,
-      einheitsbetragCent: anteil.betragCent,
-      betragCent: verteilungen[position]?.[stelle] ?? 0,
-      ...(anteil.verbrauch === undefined ? {} : { verbrauch: anteil.verbrauch }),
-    }))
+    const positionen: readonly Abrechnungsposition[] = umlagefaehig.map((anteil, position) => {
+      const verbrauchsposition = verbrauch?.positionen.find(
+        (eintrag) => eintrag.kostenartId === anteil.kostenart.id,
+      )
+      const verbrauchsNutzung = verbrauchsposition?.nutzungen.find(
+        (eintrag) => zielschluessel(eintrag.ziel) === zielschluessel(zeitraum.ziel),
+      )
+      const betragCent =
+        anteil.schluessel === 'verbrauch'
+          ? verbrauchsNutzung?.betragCent ?? null
+          : verteilungen[position]?.[stelle] ?? 0
 
-    const betriebskostenCent = summe(positionen.map((eintrag) => eintrag.betragCent))
+      return {
+        bezeichnung: anteil.kostenart.bezeichnung,
+        schluessel: anteil.schluessel,
+        einheitsbetragCent: anteil.betragCent,
+        betragCent,
+        ...(anteil.verbrauch === undefined ? {} : { verbrauch: anteil.verbrauch }),
+        ...(verbrauchsposition === undefined
+          ? {}
+          : { verbrauchsstatus: verbrauchsposition.status }),
+        ...(verbrauchsNutzung?.menge === null || verbrauchsNutzung === undefined || verbrauchsposition === undefined
+          ? {}
+          : {
+              verbrauchsNutzung: {
+                menge: verbrauchsNutzung.menge,
+                masseinheit: verbrauchsposition.masseinheit,
+                jahresmenge: verbrauchsposition.einheitsmenge ?? '',
+                summeNutzungsmengen: verbrauchsposition.summeNutzungsmengen,
+                gesamtmenge: verbrauchsposition.gesamtmenge,
+              },
+            }),
+      }
+    })
+
+    const betriebskostenCent = summe(positionen.map((eintrag) => eintrag.betragCent ?? 0))
     // Der Ablesedienst weist einen Betrag ohne Vorzeichen aus; in dieser
     // Abrechnung ist er Aufwand und trägt damit dasselbe Vorzeichen wie jede
     // andere Kostenzeile.
@@ -340,4 +378,10 @@ function vorauszahlung(monatlichCent: number, von: string, bis: string): number 
 
 function summe(betraege: readonly number[]): number {
   return betraege.reduce((bisher, betrag) => bisher + betrag, 0)
+}
+
+function zielschluessel(ziel: { readonly art: 'einheit'; readonly einheitId: number } | { readonly art: 'mietverhaeltnis'; readonly mietverhaeltnisId: number }): string {
+  return ziel.art === 'mietverhaeltnis'
+    ? `mietverhaeltnis/${ziel.mietverhaeltnisId}`
+    : `einheit/${ziel.einheitId}`
 }

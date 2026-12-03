@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
 
 import type {
+  Einheitsverbrauchsaufteilung,
   Einheitsvermietung,
   Mietverhaeltnis,
   MietverhaeltnisEingabe,
   Mietverhaeltnisuebersicht,
   Periodenmietverhaeltnis,
+  VerbrauchsmengeJeNutzungEingabe,
+  VerbrauchspositionAufteilung,
 } from '../vermietung/anwendung.ts'
+import { istSichereDezimalsumme, leseDezimalmenge } from '../eingaben/dezimal.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
-import { jahrAbfrage, sendeAnfrage, type Mietverhaeltnisantwort } from './api.ts'
+import {
+  jahrAbfrage,
+  sendeAnfrage,
+  type Mietverhaeltnisantwort,
+  type Verbrauchsaufteilungsantwort,
+} from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Feld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
@@ -104,14 +113,53 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
   } = useFormular<Mietverhaeltnisantwort, Bearbeitung>()
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const [jahr, setJahr] = useState('')
+  const [verbrauch, setVerbrauch] = useState<readonly Einheitsverbrauchsaufteilung[] | null>(null)
+  const [verbrauchFassung, setVerbrauchFassung] = useState<number | null>(null)
+  const [verbrauchAbgeschlossen, setVerbrauchAbgeschlossen] = useState(false)
+  const [verbrauchsHinweis, setVerbrauchsHinweis] = useState('')
+  const [verbrauchSpeichert, setVerbrauchSpeichert] = useState(false)
+  const [verbrauchLadeStand, setVerbrauchLadeStand] = useState(0)
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
+  const verbrauchJahr = jahr === '' ? uebersicht?.jahr : Number(jahr)
+  const verbrauchAbfrage = verbrauchJahr === null || verbrauchJahr === undefined
+    ? ''
+    : `?jahr=${verbrauchJahr}`
 
   useEffect(() => {
     void sendeAnfrage<Mietverhaeltnisantwort>(`/api/mietverhaeltnisse${abfrage}`)
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Mietverhältnisse konnten nicht geladen werden.'))
   }, [abfrage, melde, uebernimm])
+
+  useEffect(() => {
+    if (uebersicht === null) return
+    let aktuell = true
+    setVerbrauch(null)
+    setVerbrauchFassung(null)
+    setVerbrauchAbgeschlossen(false)
+    setVerbrauchsHinweis('')
+    void sendeAnfrage<Verbrauchsaufteilungsantwort>('/api/verbrauchsmengen' + verbrauchAbfrage)
+      .then((antwort) => {
+        if (!aktuell) return
+        setVerbrauch(antwort.uebersicht.jeEinheit)
+        setVerbrauchFassung(antwort.uebersicht.fassung)
+        setVerbrauchAbgeschlossen(antwort.uebersicht.abgeschlossen)
+        setVerbrauchsHinweis('')
+      })
+      .catch((fehler: unknown) => {
+        if (!aktuell) return
+        setVerbrauch(null)
+        setVerbrauchsHinweis(
+          fehler instanceof Error
+            ? fehler.message
+            : 'Die Verbrauchsmengen konnten nicht geladen werden.',
+        )
+      })
+    return () => {
+      aktuell = false
+    }
+  }, [uebersicht, verbrauchAbfrage, verbrauchLadeStand])
 
   async function speichern(id: number | null, eingabe: MietverhaeltnisEingabe): Promise<void> {
     const angefragt = jahrAbfrage(uebersicht)
@@ -120,6 +168,32 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
         ? `/api/mietverhaeltnisse${angefragt}`
         : `/api/mietverhaeltnisse/${id}${angefragt}`
     if (await aendere(() => sendeAnfrage(ziel, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+  }
+
+  async function verbrauchsmengenSpeichern(
+    einheitId: number,
+    position: VerbrauchspositionAufteilung,
+    mengen: readonly VerbrauchsmengeJeNutzungEingabe[],
+  ): Promise<void> {
+    if (verbrauchSpeichert || verbrauchJahr === null || verbrauchJahr === undefined) return
+    setVerbrauchSpeichert(true)
+    setVerbrauchsHinweis('')
+    try {
+      const antwort = await sendeAnfrage<Verbrauchsaufteilungsantwort>(
+        `/api/verbrauchsmengen?jahr=${verbrauchJahr}`,
+        'PUT',
+        { kostenartId: position.kostenartId, einheitId, mengen },
+      )
+      setVerbrauch(antwort.uebersicht.jeEinheit)
+      setVerbrauchFassung(antwort.uebersicht.fassung)
+      setVerbrauchAbgeschlossen(antwort.uebersicht.abgeschlossen)
+    } catch (fehler) {
+      setVerbrauchsHinweis(
+        fehler instanceof Error ? fehler.message : 'Die Verbrauchsmengen konnten nicht gespeichert werden.',
+      )
+    } finally {
+      setVerbrauchSpeichert(false)
+    }
   }
 
   async function beenden(id: number, ende: string): Promise<void> {
@@ -178,6 +252,47 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
 
       <Ueberschneidungshinweis uebersicht={uebersicht} />
 
+      {verbrauchsHinweis !== '' && (
+        <div role="status" className="abweichung">
+          <p>{verbrauchsHinweis}</p>
+          <button
+            type="button"
+            className="leise"
+            onClick={() => setVerbrauchLadeStand((stand) => stand + 1)}
+          >
+            Erneut laden
+          </button>
+        </div>
+      )}
+
+      {uebersicht.jahr !== null && verbrauch === null && verbrauchsHinweis === '' && (
+        <p role="status">Verbrauchsmengen werden geladen …</p>
+      )}
+
+      {uebersicht.jahr !== null && !verbrauchAbgeschlossen && verbrauch !== null && (
+        <p role="status" className="nebenbei">
+          Verbrauchsmengen werden nach dem Abschluss der Gemeinschaftsabrechnung für {uebersicht.jahr}{' '}
+          aus dem eingefrorenen Jahresverbrauch erfasst.
+        </p>
+      )}
+
+      {verbrauchAbgeschlossen && verbrauchFassung !== null && (
+        <p className="nebenbei">
+          Direktverbrauch je Nutzung zur Gemeinschaftsfassung {verbrauchFassung}. Die Mengen werden
+          gegen den eingefrorenen Jahresverbrauch der jeweiligen Einheit geprüft.
+        </p>
+      )}
+
+      {verbrauchAbgeschlossen &&
+        verbrauch !== null &&
+        verbrauch.length > 0 &&
+        verbrauch.every((zeile) => zeile.positionen.length === 0) && (
+          <p role="status">
+            In dieser Gemeinschaftsfassung gibt es keine Verbrauchskostenarten. Nicht verbrauchsabhängige
+            Positionen werden weiterhin nach Tagen aufgeteilt.
+          </p>
+        )}
+
       {uebersicht.jahr === null ? (
         <p role="status">
           Noch keine Wirtschaftsperiode angelegt. Ein Mietverhältnis wird für eine Periode
@@ -200,6 +315,11 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
             }
             beenden={(mietverhaeltnis) => bearbeite({ art: 'beendigung', mietverhaeltnis })}
             loeschen={loeschen}
+            verbrauch={verbrauch?.find((eintrag) => eintrag.einheit.id === zeile.einheit.id)}
+            speichernVerbrauch={(position, mengen) =>
+              verbrauchsmengenSpeichern(zeile.einheit.id, position, mengen)
+            }
+            verbrauchSpeichert={verbrauchSpeichert}
           />
         ))
       )}
@@ -260,10 +380,16 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
  */
 function Einheitskarte(eigenschaften: {
   zeile: Einheitsvermietung
+  verbrauch?: Einheitsverbrauchsaufteilung
   erfassen: () => void
   aendern: (mietverhaeltnis: Periodenmietverhaeltnis) => void
   beenden: (mietverhaeltnis: Periodenmietverhaeltnis) => void
   loeschen: (mietverhaeltnis: Periodenmietverhaeltnis) => void
+  speichernVerbrauch: (
+    position: VerbrauchspositionAufteilung,
+    mengen: readonly VerbrauchsmengeJeNutzungEingabe[],
+  ) => void
+  verbrauchSpeichert: boolean
 }) {
   const { einheit, mietverhaeltnisse } = eigenschaften.zeile
 
@@ -345,8 +471,194 @@ function Einheitskarte(eigenschaften: {
           Mietverhältnis erfassen
         </button>
       </div>
+
+      {eigenschaften.verbrauch?.positionen.map((position) => (
+        <Nutzungsverbrauchsformular
+          key={
+            position.kostenartId +
+            '/' +
+            position.nutzungen.map((nutzung) => zielkennung(nutzung.ziel)).join('/')
+          }
+          position={position}
+          speichern={(mengen) => eigenschaften.speichernVerbrauch(position, mengen)}
+          gesperrt={eigenschaften.verbrauchSpeichert}
+        />
+      ))}
     </div>
   )
+}
+
+/** Die Mengen einer Verbrauchskostenart über alle Nutzungen dieser Einheit. */
+function Nutzungsverbrauchsformular(eigenschaften: {
+  position: VerbrauchspositionAufteilung
+  speichern: (mengen: readonly VerbrauchsmengeJeNutzungEingabe[]) => void
+  gesperrt: boolean
+}) {
+  const { position } = eigenschaften
+  const [mengen, setMengen] = useState(
+    () => new Map(position.nutzungen.map((nutzung) => [zielkennung(nutzung.ziel), nutzung.menge ?? ''])),
+  )
+  const leseergebnisse = position.nutzungen.map((nutzung) => {
+    const text = mengen.get(zielkennung(nutzung.ziel)) ?? ''
+    return {
+      nutzung,
+      text,
+      ergebnis: text.trim() === '' ? null : leseDezimalmenge(text, position.dezimalstellen),
+    }
+  })
+  const fehlerhafte = leseergebnisse.filter(
+    ({ ergebnis }) => ergebnis !== null && ergebnis.fehler !== null,
+  )
+  const summeSicher = istSichereDezimalsumme(
+    leseergebnisse.map(({ ergebnis }) =>
+      ergebnis === null || ergebnis.fehler !== null ? null : ergebnis.menge,
+    ),
+  )
+  const einzelneJahresmenge =
+    position.status === 'vollstaendig' &&
+    position.nutzungen.length === 1 &&
+    position.nutzungen[0]?.herkunft === 'jahresmenge'
+  const keinBetragZuVerteilen =
+    position.einheitsbetragCent === 0 &&
+    position.status === 'vollstaendig' &&
+    position.nutzungen.every((nutzung) => nutzung.herkunft === 'nicht-erforderlich')
+
+  return (
+    <section>
+      <h2>{position.bezeichnung} — direkt verbrauchte Mengen</h2>
+      <p className="nebenbei">
+        Jahresverbrauch dieser Einheit: {position.einheitsmenge ?? 'nicht erfasst'} {position.masseinheit}.
+        {' '}
+        {position.summeNutzungsmengen === null
+          ? 'Die Summe der Nutzungsmengen ist noch offen.'
+          : 'Erfasste Nutzungssumme: ' + position.summeNutzungsmengen + ' ' + position.masseinheit + '.'}
+      </p>
+      {position.status !== 'vollstaendig' && (
+        <p role="status" className="abweichung">
+          {verbrauchsstatusText(position.status)}
+        </p>
+      )}
+      {position.widerspruechlicheMengen.length > 0 && (
+        <ul>
+          {position.widerspruechlicheMengen.map((eintrag) => (
+            <li key={zielkennung(eintrag.ziel) + '/' + eintrag.zugeordnetZuEinheitId}>
+              {eintrag.ziel.art === 'mietverhaeltnis'
+                ? 'Mietverhältnis ' + eintrag.ziel.mietverhaeltnisId
+                : 'Nutzung der Einheit ' + eintrag.ziel.einheitId}
+              : {eintrag.menge ?? 'keine Menge'} — gespeichert bei Einheit {eintrag.zugeordnetZuEinheitId}.
+            </li>
+          ))}
+        </ul>
+      )}
+      {einzelneJahresmenge && (
+        <p role="status">
+          Der einzige Nutzungszeitraum umfasst das ganze Jahr. Die Jahresmenge wird als
+          Nutzungsmenge übernommen: {position.nutzungen[0]?.menge} {position.masseinheit}.
+          {' '}
+          Anteil: {alsEuro(position.nutzungen[0]?.betragCent ?? 0)}.
+        </p>
+      )}
+      {keinBetragZuVerteilen && (
+        <p role="status">Der Einheitsbetrag beträgt 0 €. Für diese Position sind keine Nutzungsmengen nötig.</p>
+      )}
+      {!einzelneJahresmenge && !keinBetragZuVerteilen && (
+        <form
+          onSubmit={(ereignis) => {
+            ereignis.preventDefault()
+            if (fehlerhafte.length > 0 || !summeSicher) return
+            eigenschaften.speichern(
+              leseergebnisse.map(({ nutzung, text }) => ({
+                ziel: nutzung.ziel,
+                menge: text.trim() === '' ? null : text.trim(),
+              })),
+            )
+          }}
+        >
+          <fieldset className="blank">
+            <p className="nebenbei">
+              Die Menge jeder Nutzung wird direkt erfasst. Bei mehreren Nutzungen werden keine
+              Tagesanteile geschätzt. Die Summe muss dem eingefrorenen Jahresverbrauch entsprechen.
+            </p>
+            {leseergebnisse.map(({ nutzung, text, ergebnis }) => {
+              const label = nutzung.mieter?.name ?? 'Eigentümer — Tage ohne Mietverhältnis'
+              const lueckenhinweis = nutzung.unterbrochen ? ' · über mehrere Lücken' : ''
+              const fehler = ergebnis !== null && ergebnis.fehler !== null
+              const kennung = zielkennung(nutzung.ziel)
+              const beschreibungsId = 'menge-' + position.kostenartId + '-' + kennung
+              return (
+                <label key={kennung} className="kurz">
+                  {label}{lueckenhinweis} · {alsTag(nutzung.von)} bis {alsTag(nutzung.bis)} ({nutzung.tage} Tage)
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={text}
+                    aria-invalid={fehler}
+                    aria-describedby={beschreibungsId}
+                    placeholder={
+                      position.dezimalstellen === 0
+                        ? '0'
+                        : '0,' + '0'.repeat(position.dezimalstellen - 1) + '1'
+                    }
+                    onChange={(ereignis) =>
+                      setMengen(new Map(mengen).set(kennung, ereignis.target.value))
+                    }
+                  />
+                  <span
+                    id={beschreibungsId}
+                    className={fehler ? 'feldmeldung' : 'nebenbei'}
+                  >
+                    {fehler
+                      ? dezimalfehlerText(ergebnis.fehler, position.dezimalstellen)
+                      : position.masseinheit +
+                        ' · Anteil ' +
+                        (nutzung.betragCent === null ? 'noch offen' : alsEuro(nutzung.betragCent))}
+                  </span>
+                </label>
+              )
+            })}
+          </fieldset>
+          {!summeSicher && (
+            <p role="status" className="feldmeldung">
+              Die Nutzungssumme ist zu groß, um sie zuverlässig zu verteilen.
+            </p>
+          )}
+          <div className="knopfreihe">
+            <button
+              type="submit"
+              className="haupt"
+              disabled={fehlerhafte.length > 0 || !summeSicher || eigenschaften.gesperrt}
+            >
+              {eigenschaften.gesperrt ? 'Speichert …' : 'Verbrauchsmengen speichern'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function zielkennung(ziel: VerbrauchsmengeJeNutzungEingabe['ziel']): string {
+  return ziel.art === 'mietverhaeltnis'
+    ? 'mietverhaeltnis-' + ziel.mietverhaeltnisId
+    : 'einheit-' + ziel.einheitId
+}
+
+function verbrauchsstatusText(status: VerbrauchspositionAufteilung['status']): string {
+  if (status === 'summe-weicht-ab') return 'Die Nutzungssumme weicht vom eingefrorenen Jahresverbrauch ab.'
+  if (status === 'nutzung-widerspruechlich') return 'Eine Menge fehlt, ist verwaist oder einer anderen Nutzung zugeordnet.'
+  if (status === 'summe-zu-gross') return 'Die Nutzungssumme ist zu groß, um sie zuverlässig zu verteilen.'
+  if (status === 'ohne-verteilbare-menge') return 'Es gibt keine positive Nutzungssumme für den Einheitsbetrag.'
+  if (status === 'mengen-fehlen') return 'Für mindestens eine Nutzung fehlt eine Verbrauchsmenge.'
+  return 'Die Mengen passen zum Jahresverbrauch.'
+}
+
+function dezimalfehlerText(
+  fehler: 'ungueltig' | 'zu-genau' | 'zu-gross',
+  dezimalstellen: number,
+): string {
+  if (fehler === 'zu-genau') return 'Höchstens ' + dezimalstellen + ' Nachkommastellen eingeben.'
+  if (fehler === 'zu-gross') return 'Die Menge ist zu groß, um sie zuverlässig zu verteilen.'
+  return 'Nicht negative Dezimalzahl ohne Tausendertrennzeichen eingeben.'
 }
 
 /**
