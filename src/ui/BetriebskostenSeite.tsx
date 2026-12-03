@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react'
 import type {
   Betriebskostenabrechnung,
   Betriebskostenuebersicht,
+  ExterneBetragsposition,
+  ExterneBetragsuebersicht,
+  Heizkostenuebersicht,
+  Nutzungsziel,
+  VerwaisteExterneBetragsposition,
   VerwaisteVorauszahlung,
   Vorauszahlungsangabe,
   Vorauszahlungsart,
@@ -16,13 +21,22 @@ import {
   betragsklasse,
   schluesselwort,
 } from './anzeige.ts'
-import { jahrAbfrage, sendeAnfrage, type Betriebskostenantwort } from './api.ts'
+import {
+  jahrAbfrage,
+  sendeAnfrage,
+  type Betriebskostenantwort,
+  type ExterneBetragsantwort,
+  type Heizkostenantwort,
+} from './api.ts'
 import { Dialog } from './Dialog.tsx'
-import { Zahlenfeld } from './Feld.tsx'
+import { Feld, Zahlenfeld } from './Feld.tsx'
 import { useFormular } from './formular.ts'
 import { Ladezeichen } from './Ladezeichen.tsx'
 import { Periodenauswahl } from './Periodenauswahl.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
+import { ExterneBetragsFormular } from './ExterneBetragsFormular.tsx'
+
+type ExterneBearbeitung = ExterneBetragsposition
 
 /** Das Fenster, in dem eine geleistete Vorauszahlung erfasst wird. */
 type Bearbeitung = {
@@ -57,14 +71,24 @@ export function BetriebskostenSeite() {
   // Leer heißt „die jüngste abgeschlossene Periode" — welche das ist, weiß die
   // Anwendung.
   const [jahr, setJahr] = useState('')
+  const [externe, setExterne] = useState<ExterneBetragsuebersicht | null>(null)
+  const [alteHeizkosten, setAlteHeizkosten] = useState<Heizkostenuebersicht | null>(null)
+  const [externeBearbeitung, setExterneBearbeitung] = useState<ExterneBearbeitung | null>(null)
+  const [uebernahme, setUebernahme] = useState<Record<number, { kostenartId: string; quelle: string }>>({})
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
-    void sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`)
-      .then((antwort) => {
+    void Promise.all([
+      sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`),
+      sendeAnfrage<ExterneBetragsantwort>(`/api/externe-betraege${abfrage}`),
+      sendeAnfrage<Heizkostenantwort>(`/api/heizkosten${abfrage}`),
+    ])
+      .then(([antwort, externeAntwort, alteHeizkostenAntwort]) => {
         melde('')
         uebernimm(antwort.uebersicht)
+        setExterne(externeAntwort.uebersicht)
+        setAlteHeizkosten(alteHeizkostenAntwort.uebersicht)
       })
       .catch((fehler: unknown) =>
         melde(
@@ -102,10 +126,67 @@ export function BetriebskostenSeite() {
     }
   }
 
+  async function speichernExterneBetraege(
+    position: ExterneBearbeitung,
+    quelle: string,
+    betraege: ReadonlyMap<string, number | null>,
+  ): Promise<void> {
+    const gelungen = await aendere(async () => {
+      const antwort = await sendeAnfrage<ExterneBetragsantwort>(
+        `/api/externe-betraege${jahrAbfrage(uebersicht)}`,
+        'PUT',
+        {
+          kostenartId: position.kostenartId,
+          einheitId: position.einheit.id,
+          quelle,
+          betraege: position.nutzungen.map((nutzung) => ({
+            ziel: nutzung.ziel,
+            betragCent: betraege.get(nutzungSchluessel(nutzung.ziel)) ?? null,
+          })),
+        },
+      )
+      setExterne(antwort.uebersicht)
+      return sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${jahrAbfrage(uebersicht)}`)
+    })
+    if (gelungen) setExterneBearbeitung(null)
+  }
+
+  async function externeZuordnungEntfernen(position: ExterneBearbeitung): Promise<void> {
+    const gelungen = await aendere(async () => {
+      const antwort = await sendeAnfrage<ExterneBetragsantwort>(
+        `/api/externe-betraege${jahrAbfrage(uebersicht)}`,
+        'DELETE',
+        { kostenartId: position.kostenartId, einheitId: position.einheit.id },
+      )
+      setExterne(antwort.uebersicht)
+      return sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${jahrAbfrage(uebersicht)}`)
+    })
+    if (gelungen) setExterneBearbeitung(null)
+  }
+
+  async function alteHeizkostenUebernehmen(
+    einheitId: number,
+    kostenartId: number,
+    quelle: string,
+  ): Promise<void> {
+    const gelungen = await aendere(async () => {
+      const antwort = await sendeAnfrage<ExterneBetragsantwort>(
+        `/api/externe-betraege/uebernehmen-heizkosten${jahrAbfrage(uebersicht)}`,
+        'POST',
+        { einheitId, kostenartId, quelle },
+      )
+      setExterne(antwort.uebersicht)
+      return sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${jahrAbfrage(uebersicht)}`)
+    })
+    if (gelungen) {
+      setUebernahme((vorher) => ({ ...vorher, [einheitId]: { kostenartId: '', quelle: '' } }))
+    }
+  }
+
   const kopf = (
     <Seitenkopf
       titel="Betriebskosten"
-      erklaerung="Was ein Mieter für eine abgeschlossene Wirtschaftsperiode schuldet oder zurückbekommt. Nicht verbrauchsabhängige Kosten werden nach Tagen geteilt; Verbrauchskosten nach den direkt erfassten Mengen aller Nutzungen der Einheit."
+      erklaerung="Was ein Mieter für eine abgeschlossene Wirtschaftsperiode schuldet oder zurückbekommt. Allgemeine Kosten werden nach Tagen oder Verbrauch aufgeteilt; fertige externe Eurobeträge können je Nutzung übernommen werden."
     />
   )
 
@@ -142,9 +223,11 @@ export function BetriebskostenSeite() {
             <p className="nebenbei">
               Gerechnet aus Fassung {uebersicht.fassung} der Jahresabrechnung {uebersicht.jahr}.
               {uebersicht.offeneHeizkosten > 0 &&
-                ` ${uebersicht.offeneHeizkosten} Abrechnungen warten noch auf einen Heizkostenbetrag — bis dahin fehlt in ihnen die Hälfte.`}
+                ` ${uebersicht.offeneHeizkosten} alte Heizkostenübernahmen sind noch unvollständig.`}
               {uebersicht.offeneVerbrauchsabrechnungen > 0 &&
                 ` ${uebersicht.offeneVerbrauchsabrechnungen} Abrechnungen bleiben wegen fehlender oder abweichender Nutzungsmengen Entwürfe.`}
+              {uebersicht.offeneExterneBetragsabrechnungen > 0 &&
+                ` ${uebersicht.offeneExterneBetragsabrechnungen} Abrechnungen brauchen noch eine eindeutige externe Zuordnung oder passende Beträge.`}
               {' '}
               {geleisteteWerte(uebersicht.abrechnungen)} von{' '}
               {uebersicht.abrechnungen.length * 2} Vorauszahlungen sind als geleistete erfasst; für
@@ -153,6 +236,24 @@ export function BetriebskostenSeite() {
           </div>
 
           <Ueberschneidungshinweis uebersicht={uebersicht} />
+
+          {externe !== null && alteHeizkosten !== null && (
+            <ExterneBetragsbereich
+              positionen={externe.positionen}
+              verwaiste={externe.verwaiste}
+              alteHeizkosten={alteHeizkosten}
+              uebernahme={uebernahme}
+              uebernahmeAendern={(einheitId, werte) =>
+                setUebernahme((vorher) => ({
+                  ...vorher,
+                  [einheitId]: { ...(vorher[einheitId] ?? { kostenartId: '', quelle: '' }), ...werte },
+                }))
+              }
+              bearbeiten={setExterneBearbeitung}
+              alteHeizkostenUebernehmen={alteHeizkostenUebernehmen}
+              gesperrt={gesperrt}
+            />
+          )}
 
           <Verwaistenhinweis
             betraege={uebersicht.verwaisteVorauszahlungen}
@@ -217,6 +318,27 @@ export function BetriebskostenSeite() {
         </Dialog>
       )}
 
+      {externeBearbeitung !== null && (
+        <Dialog
+          titel={`Externe Beträge: ${externeBearbeitung.bezeichnung} · ${externeBearbeitung.einheit.bezeichnung}`}
+          hinweis={hinweis}
+          schliessen={() => {
+            if (!gesperrt) setExterneBearbeitung(null)
+          }}
+        >
+          <ExterneBetragsFormular
+            key={`${externeBearbeitung.jahr}-${externeBearbeitung.kostenartId}-${externeBearbeitung.einheit.id}`}
+            position={externeBearbeitung}
+            speichern={(quelle, betraege) =>
+              speichernExterneBetraege(externeBearbeitung, quelle, betraege)
+            }
+            entfernen={() => externeZuordnungEntfernen(externeBearbeitung)}
+            abbrechen={() => setExterneBearbeitung(null)}
+            gesperrt={gesperrt}
+          />
+        </Dialog>
+      )}
+
       {bearbeitung === null && hinweis !== '' && (
         <p role="status" className="abweichung">
           {hinweis}
@@ -233,7 +355,276 @@ function geleisteteWerte(abrechnungen: readonly Betriebskostenabrechnung[]): num
     abrechnungen.filter((eintrag) => eintrag.heizkostenvorauszahlung.herkunft === 'geleistet').length
 }
 
-function verbrauchsstatusText(status: Betriebskostenabrechnung['positionen'][number]['verbrauchsstatus']): string {
+/** Die neue gemeinsame Erfassungs- und Korrekturstelle für externe Eurobeträge. */
+function ExterneBetragsbereich(eigenschaften: {
+  positionen: readonly ExterneBetragsposition[]
+  verwaiste: readonly VerwaisteExterneBetragsposition[]
+  alteHeizkosten: Heizkostenuebersicht
+  uebernahme: Readonly<Record<number, { kostenartId: string; quelle: string }>>
+  uebernahmeAendern: (
+    einheitId: number,
+    werte: Partial<{ kostenartId: string; quelle: string }>,
+  ) => void
+  bearbeiten: (position: ExterneBetragsposition) => void
+  alteHeizkostenUebernehmen: (einheitId: number, kostenartId: number, quelle: string) => void
+  gesperrt: boolean
+}) {
+  const gruppen = new Map<number, { einheit: ExterneBetragsposition['einheit']; positionen: ExterneBetragsposition[] }>()
+  for (const position of eigenschaften.positionen) {
+    const gruppe = gruppen.get(position.einheit.id) ?? { einheit: position.einheit, positionen: [] }
+    gruppe.positionen.push(position)
+    gruppen.set(position.einheit.id, gruppe)
+  }
+  const alteWerte = eigenschaften.alteHeizkosten.jeEinheit.filter((einheit) =>
+    einheit.zeitraeume.some((zeitraum) => zeitraum.betragCent !== null),
+  )
+  const hatVerwaisteAltwerte = eigenschaften.alteHeizkosten.verwaisteBetraege.length > 0
+  if (eigenschaften.positionen.length === 0 && alteWerte.length === 0 && !hatVerwaisteAltwerte) return null
+
+  return (
+    <section className="karte">
+      <h2>Fertige externe Beträge</h2>
+      <p>
+        Verknüpfen Sie einen Betrag je Nutzung mit der allgemeinen Kostenposition derselben Einheit.
+        Quelle, Nutzungszuordnung und Einheitsbetrag werden gemeinsam geprüft; der Betrag wird nur
+        einmal in der Abrechnung verwendet. Er ersetzt dort die Tages- oder Verbrauchsverteilung;
+        beide Wege werden nicht addiert.
+      </p>
+
+      {eigenschaften.positionen.length > 0 && (
+        <details>
+          <summary>
+            Externe Eurobeträge je Nutzung ({eigenschaften.positionen.length} Kostenpositionen in {gruppen.size} Einheiten)
+          </summary>
+          <ul>
+            {[...gruppen.values()].map((gruppe) => (
+              <li key={gruppe.einheit.id}>
+                <details>
+                  <summary>{gruppe.einheit.bezeichnung}</summary>
+                  <ul>
+                    {gruppe.positionen.map((position) => (
+                      <li key={position.kostenartId}>
+                        <ExternePosition
+                          position={position}
+                          bearbeiten={() => eigenschaften.bearbeiten(position)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {(alteWerte.length > 0 || hatVerwaisteAltwerte) && (
+        <details>
+          <summary>Alte Heizkostenbeträge und ihre ursprünglichen Nutzungen ({alteWerte.length})</summary>
+          <p className="nebenbei">
+            Die alten Angaben bleiben erhalten. Bei einer passenden allgemeinen Kostenposition
+            übernehmen Sie sie ausdrücklich dorthin; die neue Zuordnung ersetzt dann den separaten
+            Altbetrag.
+          </p>
+          {alteWerte.map((zeile) => {
+            const betraege = eigenschaften.positionen.filter(
+              (position) => position.einheit.id === zeile.einheit.id,
+            )
+            const uebernommenePosition = betraege.find((position) => position.alteHeizkostenUebernommen)
+            const auswahl = eigenschaften.uebernahme[zeile.einheit.id] ?? {
+              kostenartId: '',
+              quelle: '',
+            }
+            return (
+              <div className="formularzeile" key={zeile.einheit.id}>
+                <h3>{zeile.einheit.bezeichnung}</h3>
+                <ul>
+                  {zeile.zeitraeume.map((zeitraum) => (
+                    <li key={nutzungSchluessel(zeitraum.ziel)}>
+                      {zeitraum.mieter?.name ?? 'Eigentümernutzung'} · {alsTag(zeitraum.von)} bis{' '}
+                      {alsTag(zeitraum.bis)} ·{' '}
+                      {zeitraum.betragCent === null
+                        ? 'Betrag fehlt'
+                        : alsEuro(zeitraum.betragCent)}
+                    </li>
+                  ))}
+                </ul>
+                {uebernommenePosition !== undefined ? (
+                  <p role="status">
+                    Übernommen zu „{uebernommenePosition.bezeichnung}“ aus „
+                    {uebernommenePosition.quelle ?? 'Quelle fehlt'}“.
+                  </p>
+                ) : betraege.length === 0 ? (
+                  <p role="status" className="abweichung">
+                    Für diese Einheit gibt es in der abgeschlossenen Fassung keine umlagefähige
+                    allgemeine Kostenposition. Die alte Zuordnung bleibt offen; legen Sie erst die
+                    passende Kostenposition fest.
+                  </p>
+                ) : (
+                  <div className="knopfreihe">
+                    <label className="mittel">
+                      Allgemeine Kostenposition
+                      <select
+                        value={auswahl.kostenartId}
+                        onChange={(ereignis) =>
+                          eigenschaften.uebernahmeAendern(zeile.einheit.id, {
+                            kostenartId: ereignis.target.value,
+                          })
+                        }
+                        disabled={eigenschaften.gesperrt}
+                      >
+                        <option value="">Kostenart auswählen</option>
+                        {betraege.map((position) => (
+                          <option key={position.kostenartId} value={position.kostenartId}>
+                            {position.bezeichnung} — {alsEuro(position.einheitsbetragCent)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Feld
+                      beschriftung="Quelle oder externe Abrechnung"
+                      wert={auswahl.quelle}
+                      aendern={(quelle) =>
+                        eigenschaften.uebernahmeAendern(zeile.einheit.id, { quelle })
+                      }
+                      platzhalter="z. B. Ablesedienst 2026"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        eigenschaften.alteHeizkostenUebernehmen(
+                          zeile.einheit.id,
+                          Number(auswahl.kostenartId),
+                          auswahl.quelle,
+                        )
+                      }
+                      disabled={
+                        eigenschaften.gesperrt ||
+                        auswahl.kostenartId === '' ||
+                        auswahl.quelle.trim() === ''
+                      }
+                    >
+                      Alte Beträge zuordnen
+                    </button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+          {hatVerwaisteAltwerte && (
+            <div className="formularzeile">
+              <h3>Verwaiste alte Beträge</h3>
+              <p className="abweichung" role="status">
+                Diese Beträge passen zu keiner aktuellen Nutzung und bleiben ungeändert, bis die
+                Zuordnung geklärt ist.
+              </p>
+              <ul>
+                {eigenschaften.alteHeizkosten.verwaisteBetraege.map((betrag, stelle) => (
+                  <li key={`${nutzungSchluessel(betrag.ziel)}-${stelle}`}>
+                    {nutzungSchluessel(betrag.ziel)} · {alsEuro(betrag.betragCent)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </details>
+      )}
+      {eigenschaften.verwaiste.length > 0 && (
+        <div role="status" className="abweichung">
+          <p>
+            Externe Zuordnungen passen nicht mehr zu einer allgemeinen Kostenposition. Quelle und
+            gespeicherte Beträge bleiben erhalten und müssen geprüft werden.
+          </p>
+          <ul>
+            {eigenschaften.verwaiste.map((position) => (
+              <li key={`${position.kostenartId}-${position.einheitId}`}>
+                Einheit {position.einheitId} · Kostenart {position.kostenartId} · Quelle:{' '}
+                {position.quelle.trim() === '' ? 'fehlt' : position.quelle} ·{' '}
+                {position.betraege
+                  .map(
+                    (betrag) =>
+                      `${nutzungSchluessel(betrag.ziel)} ${betrag.betragCent === null ? 'ohne Betrag' : alsEuro(betrag.betragCent)}`,
+                  )
+                  .join('; ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ExternePosition(eigenschaften: {
+  position: ExterneBetragsposition
+  bearbeiten: () => void
+}) {
+  const { position } = eigenschaften
+  return (
+    <div className="formularzeile">
+      <strong>
+        {position.bezeichnung} — {position.einheit.bezeichnung}
+      </strong>
+      <span className="nebenbei">
+        Einheitsbetrag: {alsEuro(position.einheitsbetragCent)} · Quellensumme:{' '}
+        {position.summeCent === null ? 'noch nicht erfasst' : alsEuro(position.summeCent)} ·{' '}
+        {externeStatusText(position.status)}
+      </span>
+      {position.quelle !== null && <span className="nebenbei">Quelle: {position.quelle}</span>}
+      <ul>
+        {position.nutzungen.map((nutzung) => (
+          <li key={nutzungSchluessel(nutzung.ziel)}>
+            {nutzung.mieter?.name ?? 'Eigentümernutzung'} · {alsTag(nutzung.von)} bis{' '}
+            {alsTag(nutzung.bis)} · {nutzung.tage} Tage ·{' '}
+            {nutzung.betragCent === null ? 'Betrag fehlt' : alsEuro(nutzung.betragCent)}
+          </li>
+        ))}
+      </ul>
+      {position.widerspruechlicheBetraege.length > 0 && (
+        <div className="abweichung" role="status">
+          <strong>Gespeicherte Zielzuordnung passt nicht mehr:</strong>
+          <ul>
+            {position.widerspruechlicheBetraege.map((betrag, stelle) => (
+              <li key={`${nutzungSchluessel(betrag.ziel)}-${stelle}`}>
+                {nutzungSchluessel(betrag.ziel)} · Einheit {betrag.zugeordnetZuEinheitId} ·{' '}
+                {betrag.betragCent === null ? 'Betrag fehlt' : alsEuro(betrag.betragCent)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button type="button" className="leise" onClick={eigenschaften.bearbeiten}>
+        {position.status === 'nicht-erfasst' ? 'Externe Beträge erfassen' : 'Externe Beträge korrigieren'}
+      </button>
+    </div>
+  )
+}
+
+function externeStatusText(status: ExterneBetragsposition['status']): string {
+  if (status === 'nicht-erfasst') return 'kein externer Verteilungsweg ausgewählt'
+  if (status === 'vollstaendig') return 'Summe entspricht dem Einheitsbetrag'
+  if (status === 'quelle-fehlt') return 'Quelle fehlt'
+  if (status === 'betraege-fehlen') return 'Beträge je Nutzung fehlen'
+  if (status === 'summe-weicht-ab') return 'Summe weicht vom Einheitsbetrag ab'
+  if (status === 'nutzung-widerspruechlich') return 'Nutzungszuordnung ist widersprüchlich'
+  return 'Summe ist zu groß'
+}
+
+function nutzungSchluessel(ziel: Nutzungsziel): string {
+  return ziel.art === 'mietverhaeltnis'
+    ? `mietverhaeltnis/${ziel.mietverhaeltnisId}`
+    : `einheit/${ziel.einheitId}`
+}
+
+function positionsstatusText(position: Betriebskostenabrechnung['positionen'][number]): string {
+  const externerStatus = position.externeBetragsstatus
+  if (externerStatus === 'quelle-fehlt') return 'Quelle der externen Abrechnung fehlt.'
+  if (externerStatus === 'summe-weicht-ab') return 'Beträge einschließlich Eigentümernutzung stimmen nicht mit dem Einheitsbetrag überein.'
+  if (externerStatus === 'nutzung-widerspruechlich') return 'Beträge sind verwaist oder einer anderen Nutzung zugeordnet.'
+  if (externerStatus === 'summe-zu-gross') return 'Summe ist zu groß für eine sichere Prüfung.'
+  if (externerStatus !== undefined) return 'Für mindestens eine Nutzung fehlt ein externer Betrag.'
+
+  const status = position.verbrauchsstatus
   if (status === 'summe-weicht-ab') return 'Nutzungssumme weicht vom Jahresverbrauch ab.'
   if (status === 'nutzung-widerspruechlich') return 'Menge ist verwaist oder einer anderen Nutzung zugeordnet.'
   if (status === 'summe-zu-gross') return 'Nutzungssumme ist zu groß für eine sichere Verteilung.'
@@ -259,6 +650,10 @@ function Abrechnungskarte(eigenschaften: {
   const { mietverhaeltnis, einheit } = abrechnung
   const { nutzungszeitraum } = mietverhaeltnis
   const massstab = alsZeitanteil(nutzungszeitraum.tage, abrechnung.periodentage)
+  const hatEntwurf =
+    abrechnung.positionen.some((position) => position.betragCent === null) ||
+    abrechnung.klaerungsbedarf.length > 0 ||
+    (abrechnung.alteHeizkostenAusgewiesen && abrechnung.heizkostenCent === null)
 
   return (
     <div className="karte">
@@ -290,6 +685,12 @@ function Abrechnungskarte(eigenschaften: {
               <td className="zahl">{alsEuro(position.einheitsbetragCent)}</td>
               <td>
                 {schluesselwort[position.schluessel]}
+                {position.externeBetragsquelle !== undefined && (
+                  <span className="nebenbei">
+                    Quelle: {position.externeBetragsquelle} · externer Nutzungsbetrag:{' '}
+                    {alsEuro(position.externerBetragCent ?? 0)}
+                  </span>
+                )}
                 {position.verbrauch !== undefined && (
                   <span className="nebenbei">{alsVerbrauchsmasstab(position.verbrauch)}</span>
                 )}
@@ -303,7 +704,7 @@ function Abrechnungskarte(eigenschaften: {
                 {position.schluessel !== 'verbrauch' && <span className="nebenbei">{massstab}</span>}
                 {position.betragCent === null && (
                   <span className="nebenbei abweichung">
-                    {verbrauchsstatusText(position.verbrauchsstatus)}
+                    {positionsstatusText(position)}
                   </span>
                 )}
               </td>
@@ -312,26 +713,26 @@ function Abrechnungskarte(eigenschaften: {
               </td>
             </tr>
           ))}
-          <tr>
-            <td>Heizkosten</td>
-            <td className="zahl nebenbei">nach Ablesedienst</td>
-            <td className="nebenbei">für den Nutzungszeitraum abgelesen</td>
-            <td className="zahl">
-              {abrechnung.heizkostenCent === null ? (
-                <span className="abweichung">nicht erfasst</span>
-              ) : (
-                alsEuro(abrechnung.heizkostenCent)
-              )}
-            </td>
-          </tr>
+          {abrechnung.alteHeizkostenAusgewiesen && (
+            <tr>
+              <td>Übernommene alte Heizkosten</td>
+              <td className="zahl nebenbei">nach alter Abrechnung</td>
+              <td className="nebenbei">für den Nutzungszeitraum übernommen</td>
+              <td className="zahl">
+                {abrechnung.heizkostenCent === null ? (
+                  <span className="abweichung">nicht erfasst</span>
+                ) : (
+                  alsEuro(abrechnung.heizkostenCent)
+                )}
+              </td>
+            </tr>
+          )}
         </tbody>
         <tfoot>
           <tr>
             <td colSpan={3}>Kosten insgesamt</td>
             <td className="zahl">
-              {abrechnung.positionen.some((position) => position.betragCent === null)
-                ? 'Entwurf'
-                : alsEuro(abrechnung.kostenCent)}
+              {hatEntwurf ? 'Entwurf' : alsEuro(abrechnung.kostenCent)}
             </td>
           </tr>
           <Vorauszahlungszeile
@@ -351,11 +752,9 @@ function Abrechnungskarte(eigenschaften: {
           <tr>
             <td colSpan={3}>Saldo</td>
             <td
-              className={`zahl ${abrechnung.positionen.some((position) => position.betragCent === null) ? '' : betragsklasse(abrechnung.saldoCent)}`}
+              className={`zahl ${hatEntwurf ? '' : betragsklasse(abrechnung.saldoCent)}`}
             >
-              {abrechnung.positionen.some((position) => position.betragCent === null)
-                ? 'Entwurf'
-                : alsAbrechnungsspitze(abrechnung.saldoCent)}
+              {hatEntwurf ? 'Entwurf' : alsAbrechnungsspitze(abrechnung.saldoCent)}
             </td>
           </tr>
         </tfoot>
@@ -366,15 +765,19 @@ function Abrechnungskarte(eigenschaften: {
         Verbrauchsanteil verschwiege sein Saldo Aufwand. Der Knopf steht deshalb
         gar nicht erst da — mit der Auskunft, was fehlt, statt einer Fehlermeldung.
       */}
-      {abrechnung.positionen.some((position) => position.betragCent === null) ? (
+      {abrechnung.klaerungsbedarf.length > 0 ? (
         <p role="status" className="abweichung">
-          Das Dokument bleibt ein Entwurf, bis die Verbrauchsmengen stimmen. Prüfen Sie die Mengen
-          im Bereich „Mieter &amp; Zeiträume“.
+          {abrechnung.klaerungsbedarf.join(' ')}
         </p>
-      ) : abrechnung.heizkostenCent === null ? (
-        <p className="nebenbei">
-          Ein Dokument entsteht erst mit dem Heizkostenbetrag dieses Nutzungszeitraums — bitte im
-          Bereich Heizkosten übertragen. Wo keine Heizkosten anfallen, ist null Euro die Angabe.
+      ) : abrechnung.positionen.some((position) => position.betragCent === null) ? (
+        <p role="status" className="abweichung">
+          Das Dokument bleibt ein Entwurf, bis Verbrauchsmengen oder externe Beträge stimmen.
+          Korrigieren Sie sie oben im Bereich „Fertige externe Beträge“ oder unter „Mieter &amp; Zeiträume“.
+        </p>
+      ) : abrechnung.alteHeizkostenAusgewiesen && abrechnung.heizkostenCent === null ? (
+        <p role="status" className="abweichung">
+          Das Dokument bleibt ein Entwurf, bis die alte externe Abrechnung vollständig übernommen
+          oder die offene Zuordnung geklärt ist.
         </p>
       ) : eigenschaften.dokumentGesperrt ? (
         <p className="nebenbei abweichung">

@@ -207,27 +207,20 @@ test('je Mietverhältnis entsteht ein eigenes Dokument mit dem eigenen Zeitraum'
   assert.notEqual(vorne.dateiname, hinten.dateiname)
 })
 
-test('ohne erfassten Heizkostenbetrag entsteht kein Dokument', () => {
+test('ohne alten separaten Heizkostenbestand ist der allgemeine Kostenweg vollständig', () => {
   const aufbau = bestand()
   const id = aufbau.vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
   buchenUndAbschliessen(aufbau)
 
-  // Am Bildschirm steht die Abrechnung trotzdem — dort ist zu sehen, dass sie
-  // unvollständig ist. Im Brief verschwiege der Saldo den halben Aufwand.
-  assert.equal(aufbau.vermietung.betriebskostenabrechnung(id).heizkostenCent, null)
-  assert.throws(
-    () => aufbau.vermietung.betriebskostenabrechnungDokument(id),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.equal(aufbau.vermietung.betriebskostenabrechnungen(2026).ausgabestaende.length, 0)
+  const abrechnung = aufbau.vermietung.betriebskostenabrechnung(id)
+  assert.equal(abrechnung.heizkostenCent, 0)
+  assert.equal(abrechnung.alteHeizkostenAusgewiesen, false)
 
-  // Null Euro ist eine Angabe und keine fehlende: wer nicht heizt, rechnet ab.
-  aufbau.vermietung.heizkostenbetragErfassen({
-    jahr: 2026,
-    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
-    betragCent: 0,
-  })
-  assert.match(aufbau.vermietung.betriebskostenabrechnungDokument(id, undefined, '2026-09-18').html, /Heiz- und Warmwasser/)
+  // Der gemeinsame Kostenweg deckt die Abrechnung ab. Ein gesonderter
+  // Heizkostenbetrag ist nur für erhaltene alte Angaben relevant.
+  const dokument = aufbau.vermietung.betriebskostenabrechnungDokument(id, undefined, '2026-09-18')
+  assert.doesNotMatch(dokument.html, /Übernommene alte Heizkosten/)
+  assert.equal(aufbau.vermietung.betriebskostenabrechnungen(2026).offeneHeizkosten, 0)
 })
 
 test('eine offene Periode und ein fremdes Mietverhältnis geben kein Dokument her', () => {

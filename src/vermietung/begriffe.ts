@@ -167,6 +167,81 @@ export type Nutzungsziel =
 /** Der bisherige Name bleibt für öffentliche Heizkostenaufrufer erhalten. */
 export type Heizkostenziel = Nutzungsziel
 
+/** Ein aus einer externen Abrechnung übernommener Betrag für genau eine Nutzung. */
+export type ExternerBetragJeNutzungEingabe = {
+  readonly ziel: Nutzungsziel
+  /** Betrag wie auf der externen Abrechnung: Kosten positiv, Gutschriften negativ. */
+  readonly betragCent: number | null
+}
+
+/** Die fertige externe Aufteilung einer allgemeinen Kostenposition auf eine Einheit. */
+export type ExterneBetragsaufteilungEingabe = {
+  readonly jahr: number
+  readonly kostenartId: number
+  readonly einheitId: number
+  readonly quelle: string
+  readonly betraege: readonly ExternerBetragJeNutzungEingabe[]
+}
+
+export type ExterneHeizkostenUebernahmeEingabe = {
+  readonly jahr: number
+  readonly kostenartId: number
+  readonly einheitId: number
+  readonly quelle: string
+}
+
+export type ExterneBetragsstatus =
+  | 'nicht-erfasst'
+  | 'vollstaendig'
+  | 'quelle-fehlt'
+  | 'betraege-fehlen'
+  | 'summe-weicht-ab'
+  | 'nutzung-widerspruechlich'
+  | 'summe-zu-gross'
+
+/** Eine bekannte Nutzung mit dem unverändert übernommenen externen Betrag. */
+export type ExternerBetragJeNutzung = Abrechnungsnutzung & {
+  readonly betragCent: number | null
+}
+
+/** Eine Kostenposition, für die externe Eurobeträge je Nutzung übernommen werden können. */
+export type ExterneBetragsposition = {
+  readonly jahr: number
+  readonly einheit: Einheit
+  readonly kostenartId: number
+  readonly bezeichnung: string
+  readonly schluessel: Schluesseltyp
+  /** Der eingefrorene Betrag der Gemeinschaft, mit deren Vorzeichen. */
+  readonly einheitsbetragCent: number
+  readonly quelle: string | null
+  readonly status: ExterneBetragsstatus
+  readonly summeCent: number | null
+  readonly nutzungen: readonly ExternerBetragJeNutzung[]
+  readonly widerspruechlicheBetraege: readonly {
+    readonly ziel: Nutzungsziel
+    readonly betragCent: number | null
+    readonly zugeordnetZuEinheitId: number
+  }[]
+  readonly alteHeizkostenUebernommen: boolean
+}
+
+export type VerwaisteExterneBetragsposition = {
+  readonly jahr: number
+  readonly kostenartId: number
+  readonly einheitId: number
+  readonly quelle: string
+  readonly betraege: readonly ExternerBetragJeNutzungEingabe[]
+}
+
+/** Externe Eurobeträge je allgemeiner Kostenposition und Einheit. */
+export type ExterneBetragsuebersicht = {
+  readonly jahr: number | null
+  readonly jahre: readonly number[]
+  readonly fassung: number | null
+  readonly positionen: readonly ExterneBetragsposition[]
+  readonly verwaiste: readonly VerwaisteExterneBetragsposition[]
+}
+
 /**
  * Ein Heizkostenbetrag, wie er erfasst wird: für eine Wirtschaftsperiode und
  * eine Nutzung darin.
@@ -515,6 +590,11 @@ export type Abrechnungsposition = {
   }
   /** Warum diese Verbrauchsposition noch keinen verlässlichen Mieteranteil hat. */
   readonly verbrauchsstatus?: Verbrauchsaufteilungsstatus
+  /** Quelle und Originalbetrag, wenn fertige Eurobeträge der externen Abrechnung gelten. */
+  readonly externeBetragsquelle?: string
+  readonly externerBetragCent?: number
+  /** Warum eine noch nicht passende externe Aufteilung keinen Anteil ergibt. */
+  readonly externeBetragsstatus?: ExterneBetragsstatus
 }
 
 /**
@@ -556,18 +636,14 @@ export type Betriebskostenabrechnung = {
    * man sie ihm vorgehalten.
    */
   readonly positionen: readonly Abrechnungsposition[]
+  /** Klärungsbedarf aus alten, noch nicht eindeutig einer Kostenposition zugeordneten Angaben. */
+  readonly klaerungsbedarf: readonly string[]
   /** Die Summe der Positionen, ohne die Heizkosten. */
   readonly betriebskostenCent: number
-  /**
-   * Die Heizkosten des Nutzungszeitraums — mit dem Vorzeichen der Abrechnung
-   * und damit negativ, während der Ablesedienst einen Betrag ohne Vorzeichen
-   * ausweist.
-   *
-   * `null`, solange für diesen Zeitraum keiner erfasst ist. Das ist etwas
-   * anderes als null Euro: die Abrechnung ist dann noch nicht vollständig, und
-   * die Summen führen den fehlenden Betrag als nichts, statt ihn zu erfinden.
-   */
+  /** Ein alter separater Heizkostenbetrag, sofern er noch keinem allgemeinen Kostenweg zugeordnet wurde. */
   readonly heizkostenCent: number | null
+  /** Ob hier noch ein alter, eigenständiger Heizkostenbetrag ausgewiesen wird. */
+  readonly alteHeizkostenAusgewiesen: boolean
   /** Betriebs- und Heizkosten zusammen; ein fehlender Heizkostenbetrag zählt als nichts. */
   readonly kostenCent: number
   /**
@@ -622,16 +698,12 @@ export type Betriebskostenuebersicht = {
    * Beginn geordnet. Leer, solange keine Einheit vermietet war.
    */
   readonly abrechnungen: readonly Betriebskostenabrechnung[]
-  /**
-   * Wie viele Abrechnungen noch auf einen Heizkostenbetrag warten.
-   *
-   * Sie steht dabei, weil eine unvollständige Abrechnung sonst wie eine fertige
-   * aussähe: die Abrechnung des Ablesedienstes kommt fast immer nach dem
-   * Abschluss der Periode, und bis dahin fehlt die Hälfte.
-   */
+  /** Unvollständige alte, separat erfasste Heizkostenangaben. */
   readonly offeneHeizkosten: number
   /** Abrechnungen, in denen mindestens eine Verbrauchsmenge noch ungeklärt ist. */
   readonly offeneVerbrauchsabrechnungen: number
+  /** Abrechnungen mit unvollständiger externer Zuordnung oder ungeklärten Altangaben. */
+  readonly offeneExterneBetragsabrechnungen: number
   /** Bereits erzeugte, reproduzierbare PDF-Ausgabestände je Mietverhältnis. */
   readonly ausgabestaende: readonly BetriebskostenAusgabestand[]
   /** Überschneidende Nutzungszeiträume in der gezeigten Periode sperren endgültige Dokumente. */

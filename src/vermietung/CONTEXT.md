@@ -33,63 +33,14 @@ Sie hat zwei Gestalten, und die Abrechnung muss sagen, welche sie ausweist. Die 
 _Vermeiden_: Nebenkostenvorauszahlung, Abschlag, Pauschale (eine Pauschale wird gerade nicht abgerechnet)
 
 **Geleistete Vorauszahlung**:
-Die in einer Wirtschaftsperiode tatsächlich eingegangene Summe der **Vorauszahlungen** eines Mietverhältnisses, getrennt nach Betriebs- und Heizkosten. Eine Angabe von außen, wie der **Heizkostenbetrag**: das System nimmt sie entgegen und rechnet sie nicht nach. Kein erfasster Wert ist etwas anderes als null — das eine heißt „es gilt die vereinbarte", das andere „es kam nichts an".
-
-Sie ist kein Zahlungsjournal: erfasst wird eine Jahressumme und keine einzelne Zahlung, und aus einem Fehlbetrag folgt hier keine Forderung. Er erscheint auf der Abrechnung nur darin, dass die ausgewiesene Zahl die geleistete ist und nicht die vereinbarte.
-_Vermeiden_: Ist-Vorauszahlung, Zahlungseingang, Mietzahlung (die gibt es in diesem System nicht)
-
-**Personenzahlvorschlag**:
-Die Antwort der Vermietung auf die Frage, welche **Personenzahl** die Mietverhältnisse einer Einheit für eine Wirtschaftsperiode nahelegen. Eindeutig nur bei genau einem Mietverhältnis; bei mehreren nennt er die Zeiträume mit ihren Zahlen und schlägt nichts vor — welche Zahl fürs Jahr gilt, ist eine Entscheidung der verwaltenden Person und keine Rechnung (ADR-0012).
-
-Er trägt keine Zahlen der Gemeinschaft und schreibt nichts dorthin. Er ist eine Auskunft; das Festlegen bleibt ein Befehl der Gemeinschaft.
-_Vermeiden_: Personenzahl (das ist die der Gemeinschaft), Vorbelegung, Übernahme
-
-**Kaltmiete**:
-Die monatliche Miete ohne Betriebs- und Heizkosten. Ein erhaltenes Bestandsdatum, das die vereinfachte Eingabe nicht mehr erhebt und das in keine Abrechnung eingeht, weil Mietzahlungen nicht Gegenstand dieses Kontexts sind.
-_Vermeiden_: Grundmiete, Nettomiete, Nettokaltmiete
-
-**Umlagefähigkeit**:
-Das Merkmal einer Kostenart, ob ein Vermieter die Kosten an seinen Mieter weitergeben darf. Nach Betriebskostenkatalog vorbelegt und überschreibbar. Es kommt mit dem **Einheitsbetrag** aus der Fassung und damit in dem Stand, in dem es beim Abschluss galt: wer eine Kostenart später anders einordnet, ändert keine herausgegebene Abrechnung. Was nicht umlagefähig ist, fehlt in der Abrechnung ganz — eine Zeile mit null Euro läse sich, als hätte man sie dem Mieter vorgehalten.
-_Vermeiden_: Umlage (das ist die Verteilung selbst), Abwälzbarkeit
-
-**Betriebskostenabrechnung**:
-Die Abrechnung eines Vermieters gegenüber seinem Mieter über die umlagefähigen Kosten einer Wirtschaftsperiode. Entsteht erst nach Abschluss der Wirtschaftsperiode — vorher gibt es keine Jahresgrundlage für den Mieteranteil. Sie trägt deshalb die **Fassung**, aus der ihre Einheitsbeträge stammen. Je Mietverhältnis eine: bei einem Mieterwechsel wird dieselbe Einheit zweimal abgerechnet, für zwei Zeiträume und gegenüber zwei Mietern. Nicht verbrauchsabhängige Positionen werden tagesanteilig verteilt; bei direkten Verbrauchskosten entsteht der Anteil aus der erfassten **Nutzungsmenge**. Fehlende, abweichende oder widersprüchlich zugeordnete Mengen lassen die Abrechnung als Entwurf sichtbar und sperren ihr Dokument. Dasselbe gilt, solange der **Heizkostenbetrag** des Nutzungszeitraums fehlt. Ein erzeugtes Dokument erhält zusätzlich einen **Ausgabestand**, der seine damaligen Zahlen für einen späteren Nachdruck bewahrt.
-_Vermeiden_: Nebenkostenabrechnung, Mieterabrechnung, Jahresabrechnung (das ist die Abrechnung gegenüber Eigentümern)
-
-**Ausgabestand**:
-Die gespeicherten Abrechnungszahlen eines erzeugten Mieterdokuments. Er umfasst auch die Mengen und Ergebnisse, aus denen der **Mieteranteil** entstand. Gleiche Zahlen behalten dieselbe Nummer; geänderte Zahlen erhalten eine neue. So kann ein früheres Dokument mit seinem damaligen Rechenergebnis erneut gedruckt werden, auch wenn Mengen oder Angaben später geändert wurden. Der Ausgabestand bewahrt keine Druckgestaltung und keinen Drucktag; die **Fassung** der Gemeinschaft bleibt separat ausgewiesen.
-_Vermeiden_: Fassung (das ist der abgeschlossene Stand der Gemeinschaft)
-
-**Maßstab**:
-Wonach der Anteil eines Mieters zustande kam — die Angabe, die je Position in seiner Abrechnung steht. Zuerst sagt der **Umlageschlüssel** der Gemeinschaft, wie aus deren Aufwand der **Einheitsbetrag** wurde; er wird benannt und nicht erneut angewandt, denn er kommt mit dem Einheitsbetrag aus der Fassung (ADR-0002). Bei nicht verbrauchsabhängigen Positionen sagen die Tage dieses Nutzungszeitraums gegen die Tage aller Nutzungen der Einheit, welcher Teil auf den Mieter entfällt. Bei direkten Verbrauchskosten tragen die in der Gemeinschaftsfassung eingefrorene Jahresmenge der Einheit und die Gesamtmenge die erste Stufe; die **Nutzungsmenge** und die Summe aller Nutzungsmengen tragen die zweite. Die Mengen sind keine Zählerstände und keine vollständige externe Heizkostenberechnung.
-_Vermeiden_: Verteilerschlüssel, Quote, Zeitanteil (das ist nur der zweite Teil)
-
-**Einheitsbetrag**:
-Was die Gemeinschaft in einer abgeschlossenen Periode an einer Kostenart auf eine Einheit verteilt hat — die eine Zahl, aus der ein Mieteranteil hervorgeht. Sie wird gelesen und nicht nachgerechnet: derselbe Betrag steht in der Einzelabrechnung derselben Fassung, und daran lassen sich die beiden Abrechnungen gegeneinander prüfen (ADR-0002). Aus einer Gesamtsumme der Gemeinschaft wird nie gerechnet; sie fließt gar nicht erst über die Grenze.
-_Vermeiden_: Gesamtbetrag, Kostenanteil der Wohnung, Umlagebetrag
-
-**Mieteranteil**:
-Der Teil des **Einheitsbetrags**, der einer Nutzung zufällt. Bei nicht verbrauchsabhängigen Positionen ist das der Tagesanteil, mit den Tagen **aller** Nutzungen der Einheit als Gewichten — auch die Tage ohne Mietverhältnis, die dem Eigentümer zufallen. Bei direkten Verbrauchskosten sind die erfassten **Nutzungsmengen** die Gewichte. Ihre Summe muss der eingefrorenen Jahresmenge der Einheit entsprechen; fehlende oder abweichende Mengen ergeben keinen endgültigen Anteil. In beiden Fällen wird der Einheitsbetrag mit derselben centgenauen Verteilungsfunktion geteilt, die auch die Gemeinschaft verwendet.
-_Vermeiden_: Umlage, Zeitanteil, Mietanteil
-
-**Nutzungsmenge**:
-Die direkt verbrauchte Menge einer Nutzung einer Einheit bei einer bestimmten Verbrauchskostenart und Wirtschaftsperiode, in derselben Maßeinheit und Dezimalgenauigkeit wie der eingefrorene Jahresverbrauch der Einheit. Je Mietverhältnis wird eine Menge erfasst; Tage ohne Mietverhältnis bilden zusammen die Nutzung des Eigentümers und tragen eine eigene Menge. Die Menge wird nicht aus Tagen geschätzt. Erst wenn die Summe aller Nutzungsmengen der eingefrorenen Jahresmenge entspricht, wird der **Einheitsbetrag** im Verhältnis der Mengen weiterverteilt.
-_Vermeiden_: Zählerstand, Verbrauchsanteil (das ist das berechnete Ergebnis), Tagesverbrauch
-
-**Saldo**:
-Was am Ende einer Betriebskostenabrechnung steht: Vorauszahlungen und Kosten zusammengenommen. Negativ heißt Nachzahlung, positiv Guthaben — dasselbe Vorzeichen wie beim Zahlungssaldo der Gemeinschaft. Die **Vorauszahlung** eines Zeitraums wird dabei aus dem monatlichen Betrag abgeleitet und nicht aus erfassten Zahlungen: ein voller Monat zählt voll, ein angebrochener tagesanteilig, und Mietzahlungen sind nicht Gegenstand dieses Kontexts. Wer nicht gezahlt hat, erscheint hier deshalb als jemand, der gezahlt hat.
-_Vermeiden_: Abrechnungsspitze (das ist dieselbe Größe gegenüber einem Eigentümer), Differenz, Nachforderung
-
-**Heizkostenbetrag**:
-Der für eine Einheit und einen Nutzungszeitraum extern ermittelte Heizkostenanteil, ganzzahlig in Cent und je Wirtschaftsperiode. Wird händisch erfasst; das System rechnet die Heizkostenverordnung nicht selbst nach. Er hängt an genau einer Nutzung: an einem Mietverhältnis oder — für die Tage ohne Mieter — an der Einheit selbst. Kein erfasster Betrag ist etwas anderes als ein Betrag von null: das eine ist eine fehlende Angabe, das andere eine des Ablesedienstes.
-
-Er darf negativ sein: der Ablesedienst schreibt gut, meist für eine bereits abgeschlossene Periode. Ein negativer Betrag ist eine Angabe wie jede andere und macht die Abrechnung nicht unvollständig. Der sauberere Weg bleibt, die betroffene Periode zu öffnen und zu berichtigen; das System legt ihn nahe und erzwingt ihn nicht.
-_Vermeiden_: Heizkostenabrechnung (das ist das Dokument des Ablesedienstes), Verbrauch, Zählerstand
+Die in einer Wirtschaftsperiode tatsächlich eingegangene Summe der **Vorauszahlungen** eines Mietverhältnisses, getrennt nach Betriebs- und Heizkosten. Eine Angabe von außen, wie der **Heizkostenbetrag**:
+Ein historisch getrennt erfasster, externer Heizkostenanteil einer Einheit und einer Nutzung. Er bleibt mit seinem ursprünglichen Bezug prüfbar. Weil ihm die allgemeine Kostenposition fehlt, darf er nicht ohne ausdrückliche Zuordnung zusätzlich zu einer allgemeinen Heizkostenposition angesetzt werden. Für neue externe Beträge gilt die **externe Eurobetragsaufteilung**.
+_Vermeiden_: Heizkostenabrechnung (das ist das externe Dokument selbst), Verbrauch, Zählerstand
 
 **Nutzung**:
-Wem ein Heizkostenbetrag oder eine **Nutzungsmenge** zufällt: einem Mietverhältnis oder — für die Tage ohne Mieter — der Einheit selbst. Die Nutzung des Eigentümers umfasst alle Lücken einer Periode als ein Ziel; ihre gezählten Tage können deshalb kürzer als der Abstand zwischen dem ersten und letzten Tag sein. Ein **Nutzungszeitraum** bezeichnet dagegen allein die zusammenhängende Zeit eines Mietverhältnisses.
+Wem eine **Nutzungsmenge** oder ein Betrag der **externen Eurobetragsaufteilung** zufällt: einem Mietverhältnis oder — für die Tage ohne Mieter — der Einheit selbst. Die Nutzung des Eigentümers umfasst alle Lücken einer Periode als ein Ziel; ihre gezählten Tage können deshalb kürzer als der Abstand zwischen dem ersten und letzten Tag sein. Ein **Nutzungszeitraum** bezeichnet dagegen allein die zusammenhängende Zeit eines Mietverhältnisses.
 _Vermeiden_: Partei, Zuordnung, Bezugsobjekt
 
 **Tage ohne Mietverhältnis**:
-Der Teil einer Wirtschaftsperiode, in dem eine Einheit nicht vermietet war — die Nutzung durch den Eigentümer selbst. Liegt sie in mehreren Lücken, ist sie trotzdem **eine** Nutzung mit einem eigenen Heizkostenbetrag und einer eigenen Verbrauchsmenge.
+Der Teil einer Wirtschaftsperiode, in dem eine Einheit nicht vermietet war — die Nutzung durch den Eigentümer selbst. Liegt sie in mehreren Lücken, ist sie trotzdem **eine** Nutzung mit einem eigenen externen Betrag oder einer eigenen Verbrauchsmenge.
 _Vermeiden_: Leerstand (die Einheit ist meist nicht leer, sondern selbst bewohnt), Eigennutzung

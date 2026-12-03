@@ -9,6 +9,7 @@ import type {
 } from '../gemeinschaft/anwendung.ts'
 import type {
   Betriebskostenuebersicht,
+  ExterneBetragsuebersicht,
   Heizkostenuebersicht,
   Mietverhaeltnisuebersicht,
   Personenzahlvorschlag,
@@ -90,6 +91,11 @@ export type Verbrauchsaufteilungsantwort = {
  */
 export type Betriebskostenantwort = {
   readonly uebersicht: Betriebskostenuebersicht
+}
+
+/** Die allgemeinen Kostenpositionen mit externen Beträgen je Nutzung. */
+export type ExterneBetragsantwort = {
+  readonly uebersicht: ExterneBetragsuebersicht
 }
 
 /** Was jeder Aufruf rund um den Wirtschaftsplan zurückgibt: den vollständigen Stand. */

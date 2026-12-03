@@ -76,8 +76,10 @@ export function betriebskostenabrechnung(
       fusszeile: erfasst.fusszeile,
       abschnitte: [
         umlagefaehigeKosten(abrechnung),
-        heizkosten(heizkostenCent, zeitraum),
-        abschluss(abrechnung, heizkostenCent),
+        ...(abrechnung.alteHeizkostenAusgewiesen
+          ? [alteHeizkosten(heizkostenCent, zeitraum)]
+          : []),
+        abschluss(abrechnung),
       ],
     }),
   }
@@ -108,7 +110,7 @@ type VollstaendigeAbrechnung = Omit<
 > & {
   readonly positionen: readonly (Omit<Abrechnungsposition, 'betragCent'> & { readonly betragCent: number })[]
   readonly betriebskostenCent: number
-  readonly heizkostenCent: number
+  readonly heizkostenCent: number | null
   readonly kostenCent: number
   readonly saldoCent: number
 }
@@ -116,22 +118,41 @@ type VollstaendigeAbrechnung = Omit<
 function pruefeVollstaendigeAbrechnung(
   abrechnung: Betriebskostenabrechnung,
 ): asserts abrechnung is VollstaendigeAbrechnung {
+  if (abrechnung.klaerungsbedarf.length > 0) {
+    throw new Eingabefehler(`Betriebskostenabrechnung: ${abrechnung.klaerungsbedarf.join(' ')}`)
+  }
   const offeneVerbrauchsposition = abrechnung.positionen.find((position) => position.betragCent === null)
   if (offeneVerbrauchsposition !== undefined) {
+    if (offeneVerbrauchsposition.externeBetragsstatus !== undefined) {
+      throw new Eingabefehler(
+        `Für „${offeneVerbrauchsposition.bezeichnung}“ ist die externe Aufteilung noch nicht ` +
+          `${meldungExterneBetragsstatus(offeneVerbrauchsposition.externeBetragsstatus)}. ` +
+          'Prüfen Sie Quelle, Nutzungszuordnung und Summe im Bereich Betriebskosten.',
+      )
+    }
     throw new Eingabefehler(
       'Für die Verbrauchskostenart „' + offeneVerbrauchsposition.bezeichnung + '“ sind die ' +
         meldungVerbrauchsstatus(offeneVerbrauchsposition.verbrauchsstatus) + '. ' +
         'Ohne vollständige Nutzungsmengen entsteht kein endgültiges Dokument.',
     )
   }
-  if (abrechnung.heizkostenCent === null) {
+  if (abrechnung.alteHeizkostenAusgewiesen && abrechnung.heizkostenCent === null) {
     throw new Eingabefehler(
       `Für den Nutzungszeitraum von ${abrechnung.mietverhaeltnis.mieter.name} ist noch kein ` +
-        `Heizkostenbetrag erfasst. Ohne ihn wäre der Saldo der Abrechnung eine Zahl, die den ` +
-        'halben Aufwand verschweigt — bitte den Betrag im Bereich Heizkosten übertragen. Wo ' +
-        'keine Heizkosten anfallen, ist null Euro die Angabe.',
+        `alter Heizkostenbetrag erfasst. Korrigieren oder übernehmen Sie ihn im gemeinsamen ` +
+        'Eingabeweg unter Betriebskosten. Wo keine Kosten anfallen, ist null Euro eine Angabe.',
     )
   }
+}
+
+function meldungExterneBetragsstatus(
+  status: Abrechnungsposition['externeBetragsstatus'],
+): string {
+  if (status === 'quelle-fehlt') return 'die Quelle fehlt'
+  if (status === 'summe-weicht-ab') return 'die Nutzungssumme nicht dem Einheitsbetrag entspricht'
+  if (status === 'nutzung-widerspruechlich') return 'die Nutzungszuordnung nicht mehr passt'
+  if (status === 'summe-zu-gross') return 'die Summe zu groß ist'
+  return 'mindestens ein Betrag fehlt'
 }
 
 function meldungVerbrauchsstatus(status: Abrechnungsposition['verbrauchsstatus']): string {
@@ -184,29 +205,33 @@ function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
       { wert: alsEuro(position.einheitsbetragCent) },
       {
         wert: schluesselwort[position.schluessel],
-        nebenbei: position.verbrauch === undefined
-          ? massstab
-          : [
+        nebenbei: [
+          position.verbrauch === undefined ? massstab :
               position.einheitsbetragCent === 0
                 ? 'Kein Einheitsbetrag auf Nutzungen zu verteilen.'
                 : alsVerbrauchsmasstab(position.verbrauch),
-              position.verbrauchsNutzung === undefined
-                ? undefined
-                : 'Direktverbrauch dieser Nutzung: ' +
-                  position.verbrauchsNutzung.menge +
-                  ' ' +
-                  position.verbrauchsNutzung.masseinheit +
-                  '; Summe der Nutzungsmengen: ' +
-                  (position.verbrauchsNutzung.summeNutzungsmengen ?? 'nicht vollständig erfasst') +
-                  ' ' +
-                  position.verbrauchsNutzung.masseinheit +
-                  '; Jahresverbrauch der Einheit: ' +
-                  position.verbrauchsNutzung.jahresmenge +
-                  ' ' +
-                  position.verbrauchsNutzung.masseinheit,
-            ]
-              .filter((text): text is string => text !== undefined)
-              .join(' · '),
+          position.externeBetragsquelle === undefined
+            ? undefined
+            : `Quelle: ${position.externeBetragsquelle}; externer Nutzungsbetrag: ${alsEuro(position.externerBetragCent ?? 0)}.`,
+          position.verbrauch === undefined
+            ? undefined
+            : position.verbrauchsNutzung === undefined
+              ? undefined
+              : 'Direktverbrauch dieser Nutzung: ' +
+                position.verbrauchsNutzung.menge +
+                ' ' +
+                position.verbrauchsNutzung.masseinheit +
+                '; Summe der Nutzungsmengen: ' +
+                (position.verbrauchsNutzung.summeNutzungsmengen ?? 'nicht vollständig erfasst') +
+                ' ' +
+                position.verbrauchsNutzung.masseinheit +
+                '; Jahresverbrauch der Einheit: ' +
+                position.verbrauchsNutzung.jahresmenge +
+                ' ' +
+                position.verbrauchsNutzung.masseinheit,
+        ]
+          .filter((text): text is string => text !== undefined)
+          .join(' · '),
       },
       { wert: alsEuro(position.betragCent) },
     ]),
@@ -235,9 +260,9 @@ function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
  * dem, was der Ablesedienst für diesen Nutzungszeitraum ausgewiesen hat. In der
  * Aufstellung darüber trügen sie einen Maßstab, den niemand angewandt hat.
  */
-function heizkosten(betragCent: number, zeitraum: string): string {
+function alteHeizkosten(betragCent: number | null, zeitraum: string): string {
   return tabelle({
-    titel: 'Heizkosten',
+    titel: 'Übernommene alte Heizkosten',
     spalten: [{ kopf: 'Position' }, { kopf: 'Ihr Anteil', zahl: true }],
     zeilen: [
       [
@@ -245,7 +270,7 @@ function heizkosten(betragCent: number, zeitraum: string): string {
           wert: 'Heiz- und Warmwasserkosten',
           nebenbei: `Nach der Abrechnung des Ablesedienstes für den Zeitraum ${zeitraum}.`,
         },
-        { wert: alsEuro(betragCent) },
+        { wert: betragCent === null ? 'nicht vollständig erfasst' : alsEuro(betragCent) },
       ],
     ],
     ungeteilt: true,
@@ -264,13 +289,18 @@ function heizkosten(betragCent: number, zeitraum: string): string {
  * Abrechnungsschreiben versteckte Forderung ginge unter und machte die
  * Abrechnung angreifbar. Er wirkt auf den Saldo; der Vermieter mahnt getrennt.
  */
-function abschluss(abrechnung: VollstaendigeAbrechnung, heizkostenCent: number): string {
+function abschluss(abrechnung: VollstaendigeAbrechnung): string {
+  const kostenzeilen = [
+    [{ wert: 'Umlagefähige Betriebskosten' }, { wert: alsEuro(abrechnung.betriebskostenCent) }],
+    ...(abrechnung.alteHeizkostenAusgewiesen
+      ? [[{ wert: 'Übernommene alte Heizkosten' }, { wert: alsEuro(abrechnung.heizkostenCent ?? 0) }]]
+      : []),
+  ]
   return tabelle({
     titel: 'Vorauszahlungen und Saldo',
     spalten: [{ kopf: 'Posten' }, { kopf: 'Betrag', zahl: true }],
     zeilen: [
-      [{ wert: 'Umlagefähige Betriebskosten' }, { wert: alsEuro(abrechnung.betriebskostenCent) }],
-      [{ wert: 'Heizkosten' }, { wert: alsEuro(heizkostenCent) }],
+      ...kostenzeilen,
       vorauszahlungszeile('Betriebskosten', abrechnung.betriebskostenvorauszahlung),
       vorauszahlungszeile('Heizkosten', abrechnung.heizkostenvorauszahlung),
     ],

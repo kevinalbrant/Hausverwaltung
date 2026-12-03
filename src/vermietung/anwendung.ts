@@ -8,6 +8,9 @@ import { dokumentangaben } from '../gemeinschaft/leseschnittstelle.ts'
 import type {
   Betriebskostenabrechnung,
   Betriebskostenuebersicht,
+  ExterneBetragsaufteilungEingabe,
+  ExterneBetragsuebersicht,
+  ExterneHeizkostenUebernahmeEingabe,
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,
   Heizkostenziel,
@@ -22,6 +25,7 @@ import type {
 import * as betriebskosten from './betriebskostenabrechnung.ts'
 import * as betriebskostenAusgabestaende from './betriebskostenAusgabestaende.ts'
 import * as heizkosten from './heizkosten.ts'
+import * as externeBetragsaufteilung from './externeBetragsaufteilung.ts'
 import * as mietverhaeltnisse from './mietverhaeltnisse.ts'
 import * as personenzahl from './personenzahl.ts'
 import * as vorauszahlungen from './vorauszahlungen.ts'
@@ -41,6 +45,12 @@ export type {
   Einheitsheizkosten,
   Einheitsvermietung,
   ErfassteVorauszahlung,
+  ExterneBetragsaufteilungEingabe,
+  ExterneBetragsposition,
+  ExterneBetragsstatus,
+  ExterneBetragsuebersicht,
+  ExterneHeizkostenUebernahmeEingabe,
+  ExternerBetragJeNutzung,
   GeleisteteVorauszahlungEingabe,
   HeizkostenbetragEingabe,
   Heizkostenuebersicht,
@@ -69,6 +79,7 @@ export type {
   VerbrauchspositionAufteilung,
   VerbrauchsmengenEingabe,
   WiderspruechlicheVerbrauchsmenge,
+  VerwaisteExterneBetragsposition,
 } from './begriffe.ts'
 
 /**
@@ -113,14 +124,8 @@ export type VermietungAnwendung = {
    */
   mietverhaeltnisse(jahr?: number): Mietverhaeltnisuebersicht
 
-  /**
-   * Übernimmt den Heizkostenbetrag, den der Ablesedienst für einen Zeitraum
-   * ausgewiesen hat — oder ersetzt den, der schon dasteht.
-   *
-   * Übernimmt, nicht rechnet: die Heizkostenverordnung wird hier nicht
-   * nachvollzogen. Das Ziel muss ein Zeitraum sein, den die Periode kennt;
-   * alles andere ist ein `Eingabefehler`, weil ein Betrag, den keine
-   * Aufstellung zeigt, als erfasst gälte, ohne es zu sein.
+  /** Kompatibilitätsbefehl für alte, separat erfasste Heizkostenbeträge. Neue externe Beträge
+   * werden über `externeBetragsaufteilungFestlegen` einer allgemeinen Kostenposition zugeordnet.
    */
   heizkostenbetragErfassen(eingabe: HeizkostenbetragEingabe): void
   /**
@@ -129,14 +134,26 @@ export type VermietungAnwendung = {
    * steht, geschieht nichts.
    */
   heizkostenbetragEntfernen(jahr: number, ziel: Heizkostenziel): void
-  /**
-   * Die Zeiträume einer Periode je Einheit, jeder mit seinem Betrag, dazu die
-   * Summe je Einheit und für die Periode.
-   *
-   * Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist ein
-   * `Eingabefehler`. Ohne jede angelegte Periode eine leere Auskunft.
-   */
+  /** Liest den unveränderten Altbestand alter Heizkostenbeträge samt Nutzungszielen. */
   heizkosten(jahr?: number): Heizkostenuebersicht
+
+  /**
+   * Die fertigen Eurobeträge einer externen Abrechnung, einer allgemeinen
+   * Kostenposition und den konkreten Nutzungen zugeordnet.
+   */
+  externeBetragsaufteilungen(jahr?: number): ExterneBetragsuebersicht
+  externeBetragsaufteilungFestlegen(
+    eingabe: ExterneBetragsaufteilungEingabe,
+  ): ExterneBetragsuebersicht
+  /** Ordnet alte Heizkosten erst nach bewusster Auswahl einer allgemeinen Kostenart zu. */
+  alteHeizkostenUebernehmen(
+    eingabe: ExterneHeizkostenUebernahmeEingabe,
+  ): ExterneBetragsuebersicht
+  externeBetragsaufteilungEntfernen(
+    jahr: number,
+    kostenartId: number,
+    einheitId: number,
+  ): ExterneBetragsuebersicht
 
   /**
    * Erfasst, was ein Mieter in einer Wirtschaftsperiode tatsächlich
@@ -197,12 +214,11 @@ export type VermietungAnwendung = {
    * Mietverhältnis.
    *
    * Der Mieteranteil folgt aus dem Betrag, den die Gemeinschaft auf die Einheit
-   * verteilt hat (ADR-0002). Nicht verbrauchsabhängige Positionen werden
-   * tagesanteilig aufgeteilt; Verbrauchspositionen nach den direkt erfassten
-   * Mengen aller Nutzungen, einschließlich der Eigentümernutzung.
-   * Verbrauchsmengen, die nicht zur eingefrorenen Jahresmenge passen, lassen
-   * den Anteil offen und sperren nur das betroffene Dokument. Nur
-   * umlagefähige Kostenarten gehen ein.
+   * verteilt hat (ADR-0002). Er entsteht nach Tagen, Verbrauchsmengen oder den
+   * ausdrücklich übernommenen Eurobeträgen einer externen Abrechnung. Die
+   * externen Beträge schließen die Eigentümernutzung ein und müssen zusammen
+   * dem Einheitsbetrag entsprechen. Unvollständige Angaben sperren nur das
+   * betroffene Dokument. Nur umlagefähige Kostenarten gehen ein.
    *
    * Ohne Jahr die jüngste abgeschlossene Periode; ohne jede abgeschlossene eine
    * leere Auskunft. Ein offenes oder unbekanntes Jahr ist ein `Eingabefehler`:
@@ -219,8 +235,9 @@ export type VermietungAnwendung = {
    * Dieselbe Abrechnung als Dokument — das Blatt, das der vermietende
    * Eigentümer unverändert an seinen Mieter weitergibt.
    *
-   * Es entsteht nur vollständig: fehlen Nutzungsmengen, der Heizkostenbetrag
-   * des Nutzungszeitraums oder die Stammdaten, ist das ein `Eingabefehler`.
+   * Es entsteht nur vollständig: fehlen Nutzungsmengen, eine erforderliche
+   * externe Quelle/Betragszuordnung, eine Klärung alter Heizkosten oder die
+   * Stammdaten, ist das ein `Eingabefehler`.
    * Ohne Drucktag im Format JJJJ-MM-TT gilt heute; er gehört nicht zum
    * Ausgabestand (ADR-0013). Gleiche Abrechnungszahlen verwenden denselben
    * Ausgabestand; geänderte Mengen oder Angaben frieren eine neue Nummer ein.
@@ -259,6 +276,13 @@ export function vermietungAnwendung(datenbankpfad: string): VermietungAnwendung 
     heizkostenbetragErfassen: (eingabe) => heizkosten.erfassen(datenbank, eingabe),
     heizkostenbetragEntfernen: (jahr, ziel) => heizkosten.entfernen(datenbank, jahr, ziel),
     heizkosten: (jahr) => heizkosten.uebersicht(datenbank, jahr),
+    externeBetragsaufteilungen: (jahr) => externeBetragsaufteilung.uebersicht(datenbank, jahr),
+    externeBetragsaufteilungFestlegen: (eingabe) =>
+      externeBetragsaufteilung.festlegen(datenbank, eingabe),
+    alteHeizkostenUebernehmen: (eingabe) =>
+      externeBetragsaufteilung.heizkostenUebernehmen(datenbank, eingabe),
+    externeBetragsaufteilungEntfernen: (jahr, kostenartId, einheitId) =>
+      externeBetragsaufteilung.entfernen(datenbank, jahr, kostenartId, einheitId),
 
     geleisteteVorauszahlungErfassen: (eingabe) => vorauszahlungen.erfassen(datenbank, eingabe),
     geleisteteVorauszahlungEntfernen: (jahr, mietverhaeltnisId, art) =>

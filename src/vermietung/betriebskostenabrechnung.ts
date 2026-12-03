@@ -15,11 +15,13 @@ import type {
   Einheitsheizkosten,
   Einheitsverbrauchsaufteilung,
   ErfassteVorauszahlung,
+  ExterneBetragsposition,
   Periodenmietverhaeltnis,
   Vorauszahlungsangabe,
   Ueberschneidung,
 } from './begriffe.ts'
 import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
+import { uebersicht as externeBetragsuebersicht } from './externeBetragsaufteilung.ts'
 import { monate, tage } from './kalender.ts'
 import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
 import * as ausgabestaende from './betriebskostenAusgabestaende.ts'
@@ -69,6 +71,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       abrechnungen: [],
       offeneHeizkosten: 0,
       offeneVerbrauchsabrechnungen: 0,
+      offeneExterneBetragsabrechnungen: 0,
       ausgabestaende: [],
       ueberschneidungen: [],
       verwaisteVorauszahlungen: [],
@@ -79,6 +82,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
   // und dass sie abgeschlossen ist.
   const anteile = kostenanteile(datenbank, gezeigt)
   const heizkosten = heizkostenuebersicht(datenbank, gezeigt)
+  const externe = externeBetragsuebersicht(datenbank, gezeigt)
   const vermietung = mietverhaeltnisuebersicht(datenbank, gezeigt)
   const verbrauch = verbrauchsaufteilungsuebersicht(datenbank, gezeigt)
 
@@ -91,6 +95,40 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
 
   const geleistet = erfassteVorauszahlungen(datenbank, gezeigt)
 
+  const externeJeEinheit = new Map<number, ExterneBetragsposition[]>()
+  for (const position of externe.positionen) {
+    const liste = externeJeEinheit.get(position.einheit.id) ?? []
+    liste.push(position)
+    externeJeEinheit.set(position.einheit.id, liste)
+  }
+  const uebernommeneAltbetraege = new Set(
+    externe.positionen
+      .filter((position) => position.alteHeizkostenUebernommen)
+      .map((position) => position.einheit.id),
+  )
+  const gemeinschaftlicheHeizkostenEinheiten = new Set(
+    anteile.jeEinheit
+      .filter((zeile) =>
+        zeile.anteile.some(
+          (anteil) =>
+            anteil.kostenart.umlagefaehig && /heiz|warmwasser/iu.test(anteil.kostenart.bezeichnung),
+        ),
+      )
+      .map((zeile) => zeile.einheitId),
+  )
+  const legacyZeilen = new Set(
+    heizkosten.jeEinheit
+      .filter((zeile) => zeile.zeitraeume.some((zeitraum) => zeitraum.betragCent !== null))
+      .map((zeile) => zeile.einheit.id),
+  )
+  const unklareAltzuordnungen = new Set(
+    [...legacyZeilen].filter(
+      (einheitId) =>
+        gemeinschaftlicheHeizkostenEinheiten.has(einheitId) &&
+        !uebernommeneAltbetraege.has(einheitId),
+    ),
+  )
+
   const abrechnungen = heizkosten.jeEinheit.flatMap((zeile) =>
     abrechnungenDerEinheit(
       zeile,
@@ -98,6 +136,9 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
       mietverhaeltnisse,
       anteile,
       verbrauch.jeEinheit.find((verbrauchszeile) => verbrauchszeile.einheit.id === zeile.einheit.id),
+      externeJeEinheit.get(zeile.einheit.id) ?? [],
+      legacyZeilen.has(zeile.einheit.id) && !uebernommeneAltbetraege.has(zeile.einheit.id),
+      unklareAltzuordnungen.has(zeile.einheit.id),
       geleistet,
     ),
   )
@@ -107,9 +148,19 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     jahre,
     fassung: anteile.fassung,
     abrechnungen,
-    offeneHeizkosten: abrechnungen.filter((eintrag) => eintrag.heizkostenCent === null).length,
+    offeneHeizkosten: abrechnungen.filter(
+      (eintrag) => eintrag.alteHeizkostenAusgewiesen && eintrag.heizkostenCent === null,
+    ).length,
     offeneVerbrauchsabrechnungen: abrechnungen.filter((eintrag) =>
       eintrag.positionen.some((position) => position.verbrauchsstatus !== undefined && position.betragCent === null),
+    ).length,
+    offeneExterneBetragsabrechnungen: abrechnungen.filter(
+      (eintrag) =>
+        eintrag.klaerungsbedarf.length > 0 ||
+        eintrag.positionen.some(
+          (position) =>
+            position.externeBetragsstatus !== undefined && position.betragCent === null,
+        ),
     ).length,
     ausgabestaende: ausgabestaende.liste(datenbank, gezeigt),
     ueberschneidungen: vermietung.ueberschneidungen.filter((ueberschneidung) =>
@@ -136,12 +187,17 @@ export function pruefeDokumentOhneUeberschneidung(
       eintrag.mietverhaeltnisIds.includes(mietverhaeltnisId) &&
       ueberschneidungInPeriode(eintrag, jahr),
   )
-  if (ueberschneidung === undefined) return
+  if (ueberschneidung !== undefined) {
+    const bis = ueberschneidung.bis ?? 'offen'
+    throw new Eingabefehler(
+      `Betriebskostenabrechnung: die Nutzungszeiträume überschneiden sich vom ${ueberschneidung.von} bis ${bis}. Korrigiere die Mietverhältnisse, bevor ein endgültiges Dokument entsteht.`,
+    )
+  }
 
-  const bis = ueberschneidung.bis ?? 'offen'
-  throw new Eingabefehler(
-    `Betriebskostenabrechnung: die Nutzungszeiträume überschneiden sich vom ${ueberschneidung.von} bis ${bis}. Korrigiere die Mietverhältnisse, bevor ein endgültiges Dokument entsteht.`,
-  )
+  const abrechnungDerNutzung = abrechnung(datenbank, mietverhaeltnisId, jahr)
+  if (abrechnungDerNutzung.klaerungsbedarf.length > 0) {
+    throw new Eingabefehler(`Betriebskostenabrechnung: ${abrechnungDerNutzung.klaerungsbedarf.join(' ')}`)
+  }
 }
 
 function ueberschneidungInPeriode(ueberschneidung: Ueberschneidung, jahr: number): boolean {
@@ -197,6 +253,9 @@ function abrechnungenDerEinheit(
   mietverhaeltnisse: ReadonlyMap<number, Periodenmietverhaeltnis>,
   periode: Kostenanteile,
   verbrauch: Einheitsverbrauchsaufteilung | undefined,
+  externePositionen: readonly ExterneBetragsposition[],
+  alteHeizkostenAusweisen: boolean,
+  alteZuordnungUnklar: boolean,
   geleistet: ReadonlyMap<string, ErfassteVorauszahlung>,
 ): readonly Betriebskostenabrechnung[] {
   const gewichte = zeile.zeitraeume.map((zeitraum) => zeitraum.tage)
@@ -221,14 +280,25 @@ function abrechnungenDerEinheit(
     }
 
     const positionen: readonly Abrechnungsposition[] = umlagefaehig.map((anteil, position) => {
+      const externePosition = externePositionen.find(
+        (eintrag) => eintrag.kostenartId === anteil.kostenart.id,
+      )
+      const externeNutzung = externePosition?.nutzungen.find(
+        (eintrag) => zielschluessel(eintrag.ziel) === zielschluessel(zeitraum.ziel),
+      )
       const verbrauchsposition = verbrauch?.positionen.find(
         (eintrag) => eintrag.kostenartId === anteil.kostenart.id,
       )
       const verbrauchsNutzung = verbrauchsposition?.nutzungen.find(
         (eintrag) => zielschluessel(eintrag.ziel) === zielschluessel(zeitraum.ziel),
       )
-      const betragCent =
-        anteil.schluessel === 'verbrauch'
+      const nutztExterneBetraege =
+        externePosition !== undefined && externePosition.status !== 'nicht-erfasst'
+      const betragCent = nutztExterneBetraege
+        ? externePosition.status === 'vollstaendig' && externeNutzung?.betragCent !== null
+          ? -(externeNutzung?.betragCent ?? 0)
+          : null
+        : anteil.schluessel === 'verbrauch'
           ? verbrauchsNutzung?.betragCent ?? null
           : verteilungen[position]?.[stelle] ?? 0
 
@@ -252,6 +322,15 @@ function abrechnungenDerEinheit(
                 gesamtmenge: verbrauchsposition.gesamtmenge,
               },
             }),
+        ...(nutztExterneBetraege && externePosition.quelle !== null
+          ? { externeBetragsquelle: externePosition.quelle }
+          : {}),
+        ...(nutztExterneBetraege && externeNutzung?.betragCent !== null && externeNutzung !== undefined
+          ? { externerBetragCent: externeNutzung.betragCent ?? undefined }
+          : {}),
+        ...(nutztExterneBetraege && externePosition.status !== 'vollstaendig'
+          ? { externeBetragsstatus: externePosition.status }
+          : {}),
       }
     })
 
@@ -259,7 +338,12 @@ function abrechnungenDerEinheit(
     // Der Ablesedienst weist einen Betrag ohne Vorzeichen aus; in dieser
     // Abrechnung ist er Aufwand und trägt damit dasselbe Vorzeichen wie jede
     // andere Kostenzeile.
-    const heizkostenCent = zeitraum.betragCent === null ? null : -zeitraum.betragCent
+    const heizkostenCent =
+      !alteHeizkostenAusweisen || alteZuordnungUnklar
+        ? 0
+        : zeitraum.betragCent === null
+          ? null
+          : -zeitraum.betragCent
 
     const { von, bis } = mietverhaeltnis.nutzungszeitraum
     const betriebskostenvorauszahlung = vorauszahlungsangabe(
@@ -289,8 +373,14 @@ function abrechnungenDerEinheit(
         // die Zahl nennen, mit der tatsächlich geteilt wurde.
         periodentage: summe(gewichte),
         positionen,
+        klaerungsbedarf: alteZuordnungUnklar
+          ? [
+              'Alte externe Heizkosten und eine allgemeine Heizkostenposition sind noch nicht eindeutig verbunden. Ordnen Sie die alte Abrechnung im gemeinsamen Eingabeweg einer Kostenart zu.',
+            ]
+          : [],
         betriebskostenCent,
         heizkostenCent,
+        alteHeizkostenAusgewiesen: alteHeizkostenAusweisen && !alteZuordnungUnklar,
         kostenCent,
         betriebskostenvorauszahlung,
         heizkostenvorauszahlung,

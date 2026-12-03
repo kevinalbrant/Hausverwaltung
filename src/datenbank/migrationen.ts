@@ -1036,4 +1036,53 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 33,
+    name: 'externe-betraege-je-nutzung',
+    sql: `
+      -- Bereits fertig ermittelte Beträge einer allgemeinen Kostenposition
+      -- können je Nutzung übernommen werden. Quelle, Einheit und Kostenart
+      -- bleiben zusammen sichtbar; Beträge ohne eindeutiges Ziel werden nicht
+      -- still auf eine andere Position übertragen.
+      CREATE TABLE vermietungs_externe_position (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        quelle TEXT NOT NULL DEFAULT '',
+        alte_heizkosten_uebernommen INTEGER NOT NULL DEFAULT 0
+          CHECK (alte_heizkosten_uebernommen IN (0, 1)),
+        PRIMARY KEY (jahr, kostenart_id, einheit_id)
+      );
+
+      CREATE TABLE vermietungs_externer_betrag (
+        jahr INTEGER NOT NULL,
+        kostenart_id INTEGER NOT NULL,
+        einheit_id INTEGER NOT NULL,
+        mietverhaeltnis_id INTEGER,
+        ziel_einheit_id INTEGER,
+        betrag_cent INTEGER CHECK (betrag_cent IS NULL OR typeof(betrag_cent) = 'integer'),
+        CHECK ((mietverhaeltnis_id IS NOT NULL) <> (ziel_einheit_id IS NOT NULL)),
+        FOREIGN KEY (jahr, kostenart_id, einheit_id)
+          REFERENCES vermietungs_externe_position (jahr, kostenart_id, einheit_id)
+          ON DELETE CASCADE
+      );
+
+      CREATE UNIQUE INDEX vermietungs_externer_betrag_mietverhaeltnis
+        ON vermietungs_externer_betrag (jahr, kostenart_id, einheit_id, mietverhaeltnis_id)
+        WHERE mietverhaeltnis_id IS NOT NULL;
+      CREATE UNIQUE INDEX vermietungs_externer_betrag_einheit
+        ON vermietungs_externer_betrag (jahr, kostenart_id, einheit_id, ziel_einheit_id)
+        WHERE ziel_einheit_id IS NOT NULL;
+
+      -- Ein alter Heizkostenbetrag bekommt erst durch eine ausdrückliche
+      -- Entscheidung seine neue allgemeine Kostenposition. Die alte Tabelle
+      -- bleibt unverändert erhalten und weiterhin lesbar.
+      CREATE TABLE vermietungs_heizkosten_uebernahme (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id),
+        kostenart_id INTEGER NOT NULL,
+        PRIMARY KEY (jahr, einheit_id)
+      );
+    `,
+  },
 ]

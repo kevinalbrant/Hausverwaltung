@@ -4,7 +4,6 @@ import { BetriebskostenSeite } from './BetriebskostenSeite.tsx'
 import { BuchungenSeite } from './BuchungenSeite.tsx'
 import { EinheitenSeite } from './EinheitenSeite.tsx'
 import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
-import { HeizkostenSeite } from './HeizkostenSeite.tsx'
 import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
 import { MietverhaeltnisseSeite } from './MietverhaeltnisseSeite.tsx'
@@ -25,7 +24,6 @@ const gemeinschaftsseiten = {
 } as const
 
 const vermietungsseiten = {
-  heizkosten: { beschriftung: 'Heizkosten', inhalt: HeizkostenSeite },
   betriebskosten: { beschriftung: 'Betriebskosten', inhalt: BetriebskostenSeite },
 } as const
 
@@ -86,7 +84,7 @@ export function Anwendung() {
   const Inhaltsseite =
     seite === 'mieterzeitraeume'
       ? null
-      : seite === 'heizkosten' || seite === 'betriebskosten'
+      : seite === 'betriebskosten'
         ? vermietungsseiten[seite].inhalt
         : gemeinschaftsseiten[seite].inhalt
 

@@ -959,3 +959,217 @@ test('eine Gutschrift des Ablesedienstes wirkt auf den Saldo und sperrt das Doku
   // Und sie ist eine Angabe: die Abrechnung ist vollständig.
   assert.equal(vermietung.betriebskostenabrechnungen(2026).offeneHeizkosten, 0)
 })
+
+test('externe Eurobeträge je Nutzung ersetzen die Zeitverteilung genau einmal und nennen ihre Quelle', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, bankkontoId } = aufbau
+  gemeinschaft.stammdatenPflegen(beispielStammdaten)
+  const einheitId = einheiten[0] ?? 0
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const erste = vermietung.mietverhaeltnisAnlegen({
+    ...vorlage,
+    beginn: '2026-01-01',
+    ende: '2026-06-30',
+  })
+  const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
+  const heizung = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Heizung', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({ jahr: 2026, betragCent: -80000, bankkontoId, kostenartId: heizung })
+  gemeinschaft.umlageschluesselFestlegen(2026, heizung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  const extern = vermietung.externeBetragsaufteilungFestlegen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: 'Messdienst-Abrechnung 2026, Seite 4',
+    betraege: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, betragCent: 4000 },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, betragCent: 6000 },
+    ],
+  })
+
+  const ersteAbrechnung = vermietung.betriebskostenabrechnung(erste)
+  const zweiteAbrechnung = vermietung.betriebskostenabrechnung(zweite)
+  const positionErste = ersteAbrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Heizung')
+  const positionZweite = zweiteAbrechnung.positionen.find((zeile) => zeile.bezeichnung === 'Heizung')
+  assert.equal(extern.positionen.find((zeile) => zeile.einheit.id === einheitId)?.status, 'vollstaendig')
+  assert.equal(positionErste?.betragCent, -4000)
+  assert.equal(positionErste?.externeBetragsquelle, 'Messdienst-Abrechnung 2026, Seite 4')
+  assert.equal(positionZweite?.betragCent, -6000)
+  assert.equal(ersteAbrechnung.heizkostenCent, 0)
+  assert.equal(ersteAbrechnung.alteHeizkostenAusgewiesen, false)
+  assert.equal(ersteAbrechnung.kostenCent, -4000)
+  assert.equal(zweiteAbrechnung.kostenCent, -6000)
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).offeneExterneBetragsabrechnungen, 0)
+
+  const dokument = vermietung.betriebskostenabrechnungDokument(erste)
+  assert.match(dokument.html, /Messdienst-Abrechnung 2026, Seite 4/u)
+  assert.match(dokument.html, /Ihr Anteil[\s\S]*?40,00/u)
+  assert.doesNotMatch(dokument.html, /Übernommene alte Heizkosten/u)
+})
+
+test('externe Beträge werden mit fehlender Quelle, fehlendem Ziel und abweichender Summe nicht ausgegeben', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, bankkontoId, einheitId } = aufbau
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const erste = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
+  const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
+  const heizung = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Heizung', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({ jahr: 2026, betragCent: -80000, bankkontoId, kostenartId: heizung })
+  gemeinschaft.umlageschluesselFestlegen(2026, heizung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  vermietung.externeBetragsaufteilungFestlegen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: '',
+    betraege: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, betragCent: 4000 },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, betragCent: null },
+    ],
+  })
+  let externe = vermietung.externeBetragsaufteilungen(2026).positionen.find(
+    (zeile) => zeile.einheit.id === einheitId,
+  )
+  assert.equal(externe?.status, 'betraege-fehlen')
+  assert.equal(vermietung.betriebskostenabrechnung(erste).positionen.find((zeile) => zeile.bezeichnung === 'Heizung')?.betragCent, null)
+
+  vermietung.externeBetragsaufteilungFestlegen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: 'Ablesedienst 2026',
+    betraege: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, betragCent: 4000 },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, betragCent: 6001 },
+    ],
+  })
+  externe = vermietung.externeBetragsaufteilungen(2026).positionen.find(
+    (zeile) => zeile.einheit.id === einheitId,
+  )
+  assert.equal(externe?.status, 'summe-weicht-ab')
+  assert.equal(externe?.summeCent, 10001)
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(erste),
+    (fehler: unknown) => fehler instanceof Eingabefehler && /Summe/u.test(fehler.message),
+  )
+
+  vermietung.externeBetragsaufteilungFestlegen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: '',
+    betraege: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste }, betragCent: 4000 },
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite }, betragCent: 6000 },
+    ],
+  })
+  externe = vermietung.externeBetragsaufteilungen(2026).positionen.find(
+    (zeile) => zeile.einheit.id === einheitId,
+  )
+  assert.equal(externe?.status, 'quelle-fehlt')
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(erste),
+    (fehler: unknown) => fehler instanceof Eingabefehler && /Quelle/u.test(fehler.message),
+  )
+})
+
+test('alte Heizkosten werden erst nach ausdrücklicher Zuordnung übernommen und nicht doppelt belastet', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, bankkontoId, einheitId } = aufbau
+  const vorlage = beispielmietverhaeltnis(einheitId)
+  const erste = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
+  const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
+  const heizung = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Heizung', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({ jahr: 2026, betragCent: -80000, bankkontoId, kostenartId: heizung })
+  gemeinschaft.umlageschluesselFestlegen(2026, heizung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste },
+    betragCent: 4000,
+  })
+  vermietung.heizkostenbetragErfassen({
+    jahr: 2026,
+    ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: zweite },
+    betragCent: 6000,
+  })
+
+  const vorUebernahme = vermietung.betriebskostenabrechnung(erste)
+  assert.equal(vorUebernahme.klaerungsbedarf.length, 1)
+  assert.equal(vorUebernahme.heizkostenCent, 0)
+  assert.equal(vorUebernahme.kostenCent, -4959)
+  assert.throws(
+    () => vermietung.betriebskostenabrechnungDokument(erste),
+    (fehler: unknown) => fehler instanceof Eingabefehler && /eindeutig verbunden/u.test(fehler.message),
+  )
+
+  const nachUebernahme = vermietung.alteHeizkostenUebernehmen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: 'Alte Messdienstabrechnung, 2026',
+  })
+  assert.equal(nachUebernahme.positionen.find((zeile) => zeile.einheit.id === einheitId)?.status, 'vollstaendig')
+  assert.equal(vermietung.heizkosten(2026).summeCent, 10000, 'alte Beträge bleiben erhalten')
+
+  const ersteNachUebernahme = vermietung.betriebskostenabrechnung(erste)
+  const zweiteNachUebernahme = vermietung.betriebskostenabrechnung(zweite)
+  assert.equal(ersteNachUebernahme.positionen.find((zeile) => zeile.bezeichnung === 'Heizung')?.betragCent, -4000)
+  assert.equal(zweiteNachUebernahme.positionen.find((zeile) => zeile.bezeichnung === 'Heizung')?.betragCent, -6000)
+  assert.equal(ersteNachUebernahme.kostenCent, -4000)
+  assert.equal(zweiteNachUebernahme.kostenCent, -6000)
+  assert.equal(ersteNachUebernahme.alteHeizkostenAusgewiesen, false)
+  assert.equal(ersteNachUebernahme.klaerungsbedarf.length, 0)
+})
+
+test('externe Eurobeträge prüfen die Eigentümernutzung gegen den Einheitsbetrag', () => {
+  const aufbau = bestand()
+  const { gemeinschaft, vermietung, einheiten, bankkontoId, einheitId } = aufbau
+  const mieter = vermietung.mietverhaeltnisAnlegen({
+    ...beispielmietverhaeltnis(einheitId),
+    ende: '2026-06-30',
+  })
+  const heizung = gemeinschaft.kostenartAnlegen({ bezeichnung: 'Heizung', umlagefaehig: true })
+  gemeinschaft.buchungErfassen({ jahr: 2026, betragCent: -80000, bankkontoId, kostenartId: heizung })
+  gemeinschaft.umlageschluesselFestlegen(2026, heizung, {
+    typ: 'festeEurobetraege',
+    festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
+  })
+  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
+
+  const externe = vermietung.externeBetragsaufteilungFestlegen({
+    jahr: 2026,
+    kostenartId: heizung,
+    einheitId,
+    quelle: 'Abrechnung 2026',
+    betraege: [
+      { ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: mieter }, betragCent: 5500 },
+      { ziel: { art: 'einheit', einheitId }, betragCent: 4500 },
+    ],
+  })
+  const aufteilung = externe.positionen.find((zeile) => zeile.einheit.id === einheitId)
+
+  assert.equal(aufteilung?.status, 'vollstaendig')
+  assert.deepEqual(
+    aufteilung?.nutzungen.map((nutzung) => [nutzung.mieter?.name ?? 'Eigentümer', nutzung.betragCent]),
+    [
+      ['Katrin Uhlig', 5500],
+      ['Eigentümer', 4500],
+    ],
+  )
+  assert.equal(
+    vermietung.betriebskostenabrechnung(mieter).positionen.find((zeile) => zeile.bezeichnung === 'Heizung')?.betragCent,
+    -5500,
+  )
+})

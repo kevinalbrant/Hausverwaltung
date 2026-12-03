@@ -28,6 +28,8 @@ import {
 } from '../gemeinschaft/anwendung.ts'
 import type {
   GeleisteteVorauszahlungEingabe,
+  ExterneBetragsaufteilungEingabe,
+  ExterneHeizkostenUebernahmeEingabe,
   HeizkostenbetragEingabe,
   Heizkostenziel,
   MietverhaeltnisEingabe,
@@ -612,6 +614,61 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       const { ziel } = (await liesJson(anfrage)) as { ziel: Heizkostenziel }
       vermietung.heizkostenbetragEntfernen(jahrangabe(adresse), ziel)
       sendeJson(antwort, 200, heizkostenstand(vermietung, adresse))
+    },
+  },
+
+  // Fertige externe Eurobeträge werden je allgemeiner Kostenposition und
+  // Nutzung übernommen. Die alte Heizkostentabelle bleibt lesbar, ist aber
+  // kein zweiter automatischer Abrechnungsposten.
+  'externe-betraege GET': {
+    bedingung: 'ohneKennung',
+    handler: async ({ vermietung, antwort, adresse }) => {
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.externeBetragsaufteilungen(zahl(adresse, 'jahr')),
+      })
+    },
+  },
+
+  'externe-betraege PUT': {
+    bedingung: 'ohneKennung',
+    handler: async ({ vermietung, antwort, anfrage, adresse }) => {
+      const eingabe = (await liesJson(anfrage)) as Omit<ExterneBetragsaufteilungEingabe, 'jahr'>
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.externeBetragsaufteilungFestlegen({
+          ...eingabe,
+          jahr: jahrangabe(adresse),
+        }),
+      })
+    },
+  },
+
+  'externe-betraege DELETE': {
+    bedingung: 'ohneKennung',
+    handler: async ({ vermietung, antwort, anfrage, adresse }) => {
+      const { kostenartId, einheitId } = (await liesJson(anfrage)) as {
+        kostenartId: number
+        einheitId: number
+      }
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.externeBetragsaufteilungEntfernen(
+          jahrangabe(adresse),
+          kostenartId,
+          einheitId,
+        ),
+      })
+    },
+  },
+
+  'externe-betraege/uebernehmen-heizkosten POST': {
+    bedingung: 'mitKennung',
+    handler: async ({ vermietung, antwort, anfrage, adresse }) => {
+      const eingabe = (await liesJson(anfrage)) as Omit<ExterneHeizkostenUebernahmeEingabe, 'jahr'>
+      sendeJson(antwort, 200, {
+        uebersicht: vermietung.alteHeizkostenUebernehmen({
+          ...eingabe,
+          jahr: jahrangabe(adresse),
+        }),
+      })
     },
   },
 
