@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { verteile } from '../rechnen/verteilung.ts'
 import {
+  zufuehrungErhaltungsruecklage,
   type Einheit,
   type Kostenart,
   type Posten,
@@ -9,12 +10,14 @@ import {
   type Schluesseltyp,
   type Verteilungsposten,
 } from './begriffe.ts'
+import type { RuecklagenVorjahrSchluessel } from './wirtschaftsplan-begriffe.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import {
   gespeicherteAnteile,
   gespeicherteEurobetraege,
   gespeicherteSchluessel,
   gespeicherteVerbrauchsverteilungen,
+  gespeicherteErhaltungsruecklageVerteilung,
   alsVerbrauchsmenge,
 } from './umlageschluessel.ts'
 
@@ -60,6 +63,34 @@ export function gewichtsquellen(
     // Feste Eurobeträge verwenden keine Gewichte; der Eintrag hält die Zuordnung vollständig.
     festeEurobetraege: () => 0,
   }
+}
+
+/** Verteilt die Rücklagensumme des Vorjahres nach ihrem eigenen Schlüssel. */
+export function ruecklagenVorjahrVerteilen(
+  betragCent: number,
+  schluessel: RuecklagenVorjahrSchluessel,
+  einheiten: readonly Einheit[],
+  personenzeiten: readonly PersonenzahlGewicht[],
+): ReadonlyMap<number, number | null> {
+  const personentage = new Map(
+    personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
+  )
+  const posten = verteilePosten(
+    { kostenart: null, bezeichnung: 'Rücklagen gesamt im Vorjahr' },
+    schluessel,
+    betragCent,
+    einheiten,
+    gewichtsquellen(personentage, undefined),
+    undefined,
+    undefined,
+    personenzeiten,
+  )
+  return new Map(
+    posten.anteile.map((anteil) => [
+      anteil.einheitId,
+      anteil.betragErfasst ? anteil.betragCent : null,
+    ]),
+  )
 }
 
 /**
@@ -182,6 +213,30 @@ export function verteilePosten(
       : {}),
     ...(schluessel === 'personenzahl' ? { personenzeiten: personenzeiten ?? [] } : {}),
   }
+}
+
+/** Wendet denselben Jahres-Umlageschlüssel auf tatsächliche oder geplante Rücklagen an. */
+export function erhaltungsruecklageVerteilen(
+  datenbank: DatabaseSync,
+  jahr: number,
+  betragCent: number,
+  einheiten: readonly Einheit[],
+  personenzeiten: readonly PersonenzahlGewicht[],
+): Verteilungsposten {
+  const werte = gespeicherteErhaltungsruecklageVerteilung(datenbank, jahr)
+  const personentage = new Map(
+    personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
+  )
+  return verteilePosten(
+    { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
+    werte.schluessel,
+    betragCent,
+    einheiten,
+    gewichtsquellen(personentage, werte.festeAnteile),
+    werte.festeEurobetraege,
+    werte.verbrauch,
+    personenzeiten,
+  )
 }
 
 /**

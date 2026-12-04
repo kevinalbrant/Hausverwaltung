@@ -106,8 +106,9 @@ export function WirtschaftsplanSeite() {
       )}
       {plan.jahr !== null && !plan.vorschussplanungVollstaendig && (
         <p role="status" className="abweichung">
-          Bisherige Monatsrate und Rücklagen je Einheit fehlen noch. Erfassen Sie beide auf der
-          Seite „Vorschüsse“, damit die neuen Monatsbeträge vollständig berechnet werden können.
+          Rücklagen-Jahressumme, Rücklagen im Vorjahr oder deren Verteilung fehlen noch. Erfassen
+          Sie die Planwerte auf der Seite „Rücklagen“, damit die Jahres- und Monatsbeträge vollständig
+          berechnet werden können.
         </p>
       )}
 
@@ -134,7 +135,7 @@ export function WirtschaftsplanSeite() {
 
       {bearbeitung && (
         <Dialog
-          titel={`Geplante Kosten ${plan.jahr}`}
+          titel={`Geplante Ausgaben und Einnahmen ${plan.jahr}`}
           hinweis={hinweis}
           schliessen={schliessen}
         >
@@ -167,12 +168,12 @@ function GeplanteKosten(eigenschaften: {
   jahr: number
   erfassen: () => void
 }) {
-  const { posten, kostenCent, verteiltCent, abgeschlossen } = eigenschaften.plan
+  const { posten, kostenCent, ausgabenCent, einnahmenCent, verteiltCent, abgeschlossen } = eigenschaften.plan
 
   return (
     <div className="karte">
       <table>
-        <caption>Geplante Kosten {eigenschaften.jahr}</caption>
+        <caption>Geplante Ausgaben und Einnahmen {eigenschaften.jahr}</caption>
         <thead>
           <tr>
             <th scope="col">Kostenart</th>
@@ -220,12 +221,20 @@ function GeplanteKosten(eigenschaften: {
         {posten.length > 0 && (
           <tfoot>
             <tr>
-              <td colSpan={2}>Geplante Kosten insgesamt</td>
+              <td colSpan={2}>Ausgaben insgesamt</td>
+              <td className="zahl">{alsEuro(ausgabenCent)}</td>
+            </tr>
+            <tr>
+              <td colSpan={2}>Einnahmen insgesamt</td>
+              <td className="zahl">{alsEuro(einnahmenCent)}</td>
+            </tr>
+            <tr>
+              <td colSpan={2}>Nach Einnahmen aufzubringen</td>
               <td className="zahl">{alsEuro(kostenCent)}</td>
             </tr>
             {verteiltCent !== kostenCent && (
               <tr>
-                <td colSpan={2}>davon auf die Einheiten verteilt</td>
+                <td colSpan={2}>Davon auf die Einheiten verteilt</td>
                 <td className="zahl">{alsEuro(verteiltCent)}</td>
               </tr>
             )}
@@ -245,7 +254,7 @@ function GeplanteKosten(eigenschaften: {
             disabled={posten.length === 0}
             onClick={eigenschaften.erfassen}
           >
-            Geplante Kosten erfassen
+              Planwerte erfassen
           </button>
         </div>
       )}
@@ -259,7 +268,7 @@ function GeplanteKosten(eigenschaften: {
  * auf den Cent trifft.
  */
 function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
-  const { jeEinheit } = eigenschaften.plan
+  const { jeEinheit, ruecklagenVerteilungVollstaendig } = eigenschaften.plan
   if (jeEinheit.length === 0) return null
 
   return (
@@ -279,8 +288,8 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                 i
               </span>
               <p id="wirtschaftsplan-vorschuesse-hinweis" role="tooltip">
-                Für jede Einheit werden die verteilten Kostenanteile und zwölf Monatsbeträge für
-                Rücklagen addiert. Je Kostenart gilt der in „Verteilung“ gewählte Umlageschlüssel.
+                Für jede Einheit werden die verteilten Ausgaben abzüglich der Einnahmen und der Jahresanteil an der
+                Rücklage addiert. Der Rücklagenanteil folgt dem in „Verteilung“ gewählten Umlageschlüssel.
                 Der Betrag ist ein Jahresvorschuss, kein Zahlungsplan.
               </p>
             </span>
@@ -302,7 +311,7 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                 <span className="nebenbei">{eintrag.einheit.eigentuemer.name}</span>
               </td>
               <td className="zahl">
-                {eintrag.ruecklagenMonatlichCent === null
+                {!ruecklagenVerteilungVollstaendig
                   ? 'Noch offen'
                   : alsEuro(eintrag.vorschussCent)}
               </td>
@@ -313,7 +322,7 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
           <tr>
             <td>Summe</td>
             <td className="zahl">
-              {jeEinheit.some((eintrag) => eintrag.ruecklagenMonatlichCent === null)
+              {!ruecklagenVerteilungVollstaendig
                 ? 'Noch offen'
                 : alsEuro(summe(jeEinheit.map((eintrag) => eintrag.vorschussCent)))}
             </td>
@@ -335,9 +344,7 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
  */
 function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
   const { jeEigentuemer } = eigenschaften.plan
-  const ruecklagenFehlen = eigenschaften.plan.jeEinheit.some(
-    (eintrag) => eintrag.ruecklagenMonatlichCent === null,
-  )
+  const ruecklagenFehlen = !eigenschaften.plan.ruecklagenVerteilungVollstaendig
 
   return (
     <div className="karte">

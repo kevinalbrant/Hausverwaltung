@@ -25,7 +25,7 @@ import {
   type UmlageschluesselEingabe,
   type VorschussEingabe,
   type VorschussStapelEingabe,
-  type WirtschaftsplanEinheitswerteEingabe,
+  type WirtschaftsplanPlanwerteEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import type {
   GeleisteteVorauszahlungEingabe,
@@ -425,6 +425,16 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
+  'personenzahlen DELETE': {
+    bedingung: 'ohneKennung',
+    handler: async ({ anwendung, antwort, adresse }) => {
+      const jahr = jahrangabe(adresse)
+      const einheitId = zahl(adresse, 'einheitId') ?? Number.NaN
+      anwendung.personenzahlLoeschen(jahr, einheitId, text(adresse, 'gueltigAb'))
+      sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
+    },
+  },
+
   // Der Wirtschaftsplan wird wie die Verteilung immer für ein Jahr gezeigt.
   'wirtschaftsplan GET': {
     bedingung: 'ohneKennung',
@@ -442,13 +452,13 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
-  'wirtschaftsplan/einheitswerte PUT': {
+  'wirtschaftsplan/planwerte PUT': {
     bedingung: 'mitKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse }) => {
       const jahr = jahrangabe(adresse)
-      anwendung.wirtschaftsplanEinheitswerteFestlegen(
+      anwendung.wirtschaftsplanPlanwerteFestlegen(
         jahr,
-        (await liesJson(anfrage)) as readonly WirtschaftsplanEinheitswerteEingabe[],
+        (await liesJson(anfrage)) as WirtschaftsplanPlanwerteEingabe,
       )
       sendeJson(antwort, 200, planstand(anwendung, jahr))
     },

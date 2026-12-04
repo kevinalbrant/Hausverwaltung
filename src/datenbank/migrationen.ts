@@ -284,10 +284,8 @@ export const migrationen: readonly Migration[] = [
       -- Abrechnung vergleichbar bleiben. Mitgeschrieben liefe er mit der ersten
       -- Schlüsseländerung von ihr fort.
       --
-      -- Ohne Vorzeichen, anders als eine Buchung: der Plan sagt nicht, wohin
-      -- Geld fließt, sondern was aufzubringen ist. Der Vorschuss, der daraus
-      -- folgt, hat dieselbe Richtung wie der erfasste Zahlungseingang, und
-      -- beide nebeneinanderzulegen ist der Zweck dieser Tabelle.
+      -- Positive Planbeträge sind Ausgaben; negative Beträge sind Einnahmen,
+      -- die den Finanzierungsbedarf mindern.
       CREATE TABLE geplante_kosten (
         jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
         kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
@@ -1162,6 +1160,121 @@ export const migrationen: readonly Migration[] = [
         ruecklagen_monatlich_cent INTEGER NOT NULL CHECK (ruecklagen_monatlich_cent >= 0),
         PRIMARY KEY (jahr, einheit_id)
       ) WITHOUT ROWID, STRICT;
+    `,
+  },
+  {
+    version: 37,
+    name: 'wirtschaftsplan-jahresruecklage',
+    sql: `
+      -- Die bisherigen Monatsbeträge werden zu einer Jahressumme zusammengefasst.
+      CREATE TABLE wirtschaftsplan_ruecklage_jahr (
+        jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
+        betrag_cent INTEGER NOT NULL CHECK (
+          typeof(betrag_cent) = 'integer' AND betrag_cent >= 0
+        )
+      ) WITHOUT ROWID, STRICT;
+
+      INSERT INTO wirtschaftsplan_ruecklage_jahr (jahr, betrag_cent)
+      SELECT jahr, SUM(ruecklagen_monatlich_cent) * 12
+      FROM wirtschaftsplan_einheit
+      GROUP BY jahr;
+
+      -- Die Einheitszeilen behalten nur noch die bisherige Monatsrate. Die
+      -- geplante Rücklage steht einmal je Wirtschaftsperiode oben.
+      CREATE TABLE wirtschaftsplan_einheit_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id) ON DELETE CASCADE,
+        bisheriger_vorschuss_monatlich_cent INTEGER NOT NULL CHECK (
+          typeof(bisheriger_vorschuss_monatlich_cent) = 'integer'
+          AND bisheriger_vorschuss_monatlich_cent >= 0
+        ),
+        PRIMARY KEY (jahr, einheit_id)
+      ) WITHOUT ROWID, STRICT;
+
+      INSERT INTO wirtschaftsplan_einheit_neu (
+        jahr, einheit_id, bisheriger_vorschuss_monatlich_cent
+      )
+      SELECT jahr, einheit_id, bisheriger_vorschuss_monatlich_cent
+      FROM wirtschaftsplan_einheit;
+
+      DROP TABLE wirtschaftsplan_einheit;
+      ALTER TABLE wirtschaftsplan_einheit_neu RENAME TO wirtschaftsplan_einheit;
+    `,
+  },
+  {
+    version: 38,
+    name: 'wirtschaftsplan-bisheriger-vorschuss-gesamt',
+    sql: `
+      -- Die bisherige Monatsrate wird einmal je Periode erfasst und mit
+      -- einem automatisch berechenbaren Umlageschlüssel auf Einheiten verteilt.
+      CREATE TABLE wirtschaftsplan_vorschuss_vorperiode (
+        jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
+        betrag_cent INTEGER CHECK (
+          betrag_cent IS NULL OR (typeof(betrag_cent) = 'integer' AND betrag_cent >= 0)
+        ),
+        umlageschluessel TEXT CHECK (
+          umlageschluessel IS NULL OR umlageschluessel IN (
+            'wohnflaeche', 'einheitenzahl', 'personenzahl', 'miteigentumsanteil'
+          )
+        )
+      ) WITHOUT ROWID, STRICT;
+    `,
+  },
+  {
+    version: 39,
+    name: 'wirtschaftsplan-bisheriger-vorschuss-gesamt-verworfen',
+    sql: 'DROP TABLE IF EXISTS wirtschaftsplan_vorschuss_vorperiode;',
+  },
+  {
+    version: 40,
+    name: 'wirtschaftsplan-ruecklage-vorjahr',
+    sql: `
+      CREATE TABLE wirtschaftsplan_ruecklage_vorjahr (
+        jahr INTEGER PRIMARY KEY REFERENCES wirtschaftsperiode (jahr),
+        betrag_cent INTEGER CHECK (
+          betrag_cent IS NULL OR (typeof(betrag_cent) = 'integer' AND betrag_cent >= 0)
+        ),
+        umlageschluessel TEXT CHECK (
+          umlageschluessel IS NULL OR umlageschluessel IN (
+            'wohnflaeche', 'einheitenzahl', 'personenzahl', 'miteigentumsanteil'
+          )
+        )
+      ) WITHOUT ROWID, STRICT;
+    `,
+  },
+  {
+    version: 41,
+    name: 'wirtschaftsplan-ruecklage-vorjahr-bestand',
+    sql: `
+      INSERT OR IGNORE INTO wirtschaftsplan_ruecklage_vorjahr (
+        jahr, betrag_cent, umlageschluessel
+      )
+      SELECT periode.jahr, vorjahr.betrag_cent,
+        CASE WHEN schluessel.typ IN (
+          'wohnflaeche', 'einheitenzahl', 'personenzahl', 'miteigentumsanteil'
+        ) THEN schluessel.typ ELSE NULL END
+      FROM wirtschaftsperiode AS periode
+      JOIN wirtschaftsplan_ruecklage_jahr AS vorjahr
+        ON vorjahr.jahr = (
+          SELECT MAX(jahr) FROM wirtschaftsperiode WHERE jahr < periode.jahr
+        )
+      LEFT JOIN erhaltungsruecklage_umlageschluessel AS schluessel
+        ON schluessel.jahr = vorjahr.jahr;
+    `,
+  },
+  {
+    version: 42,
+    name: 'wirtschaftsplan-betraege-mit-vorzeichen',
+    sql: `
+      CREATE TABLE geplante_kosten_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        kostenart_id INTEGER NOT NULL REFERENCES kostenart (id) ON DELETE CASCADE,
+        betrag_cent INTEGER NOT NULL CHECK (typeof(betrag_cent) = 'integer'),
+        PRIMARY KEY (jahr, kostenart_id)
+      );
+      INSERT INTO geplante_kosten_neu SELECT jahr, kostenart_id, betrag_cent FROM geplante_kosten;
+      DROP TABLE geplante_kosten;
+      ALTER TABLE geplante_kosten_neu RENAME TO geplante_kosten;
     `,
   },
 ]

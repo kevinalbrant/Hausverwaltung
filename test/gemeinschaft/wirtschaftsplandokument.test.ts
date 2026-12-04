@@ -57,14 +57,13 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     { kostenartId: versicherung, betragCent: 100000 },
     { kostenartId: hausreinigung, betragCent: 50000 },
   ])
-  anwendung.wirtschaftsplanEinheitswerteFestlegen(
-    2027,
-    einheiten.map((einheitId) => ({
+  anwendung.wirtschaftsplanPlanwerteFestlegen(2027, {
+    einheitswerte: einheiten.map((einheitId) => ({
       einheitId,
       bisherigerVorschussMonatlichCent: 0,
-      ruecklagenMonatlichCent: 0,
     })),
-  )
+    ruecklagenGesamtCent: 0,
+  })
 
   return { vera, marlene, versicherung, hausreinigung }
 }
@@ -85,8 +84,7 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   // Ihr Anteil: 400 von 1000, also 600 € im Jahr und 50 € im Monat.
   assert.match(dokument.html, /600,00/)
   assert.match(dokument.html, /Hausgeld-Vorschüsse geplant/)
-  assert.match(dokument.html, /Neu monatlich/)
-  assert.match(dokument.html, /50,00/)
+  assert.doesNotMatch(dokument.html, /Bisher monatlich|Neu monatlich|Differenz/)
   assert.doesNotMatch(dokument.html, /<p class="fassungsvermerk">|Fälligkeit:/)
 })
 
@@ -116,7 +114,7 @@ test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betr
   assert.match(dokument.html, /2\.000,00/)
 })
 
-test('die Monatsrate mehrerer eigener Einheiten leitet sich aus ihrem Jahresgesamtvorschuss ab', () => {
+test('der Wirtschaftsplan-PDF enthält keinen Vergleich bisheriger Monatsraten', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   anwendung.wirtschaftsplanFestlegen(2027, [
@@ -126,11 +124,8 @@ test('die Monatsrate mehrerer eigener Einheiten leitet sich aus ihrem Jahresgesa
 
   const dokument = anwendung.wirtschaftsplanDokument(teile.marlene, 2027)
 
-  // Die beiden eigenen Jahresanteile summieren sich auf 600,04 €; ihr Zwölftel
-  // ist 50,00 € auf volle Cent gerundet.
   assert.match(dokument.html, /600,04/)
-  assert.match(dokument.html, /Neufestsetzung der Beträge/)
-  assert.match(dokument.html, /50,00/)
+  assert.doesNotMatch(dokument.html, /Neufestsetzung der Beträge|Bisher monatlich/)
 })
 
 test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () => {

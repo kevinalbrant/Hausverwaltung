@@ -6,14 +6,14 @@ import {
   personenzahlZuGrossMeldung,
   pruefeForm,
 } from './begriffe.ts'
-import { pruefeOffenAb } from './fassungen.ts'
+import { pruefeOffen, pruefeOffenAb } from './fassungen.ts'
 import type { Einheit } from './einheiten-begriffe.ts'
 import type {
   PersonenzahlAenderung,
   PersonenzahlGewicht,
   PersonenzahlZeitraum,
 } from './verteilung-begriffe.ts'
-import { grenzen, istKalenderjahr, schreibeInEinemZug } from './wirtschaftsperioden.ts'
+import { grenzen, istKalenderjahr, pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
  * Erfasst eine Zahl ab einem einschließlich geltenden Tag.
@@ -49,6 +49,34 @@ export function aenderungFestlegen(datenbank: DatabaseSync, eingabe: Personenzah
          ON CONFLICT (einheit_id, gueltig_ab) DO UPDATE SET anzahl = excluded.anzahl`,
       )
       .run(eingabe.einheitId, eingabe.gueltigAb, eingabe.anzahl)
+  })
+}
+
+/** Entfernt einen datierten Wert oder einen alten Jahreswert einzeln. */
+export function loeschen(
+  datenbank: DatabaseSync,
+  jahr: number,
+  einheitId: number,
+  gueltigAb?: string,
+): void {
+  pruefeAngelegt(datenbank, jahr)
+  pruefeForm('Personenzahl', [['einheitId', einheitId, 'ganzzahlAbNull']])
+  pruefeOffen(datenbank, jahr, 'Personenzahl')
+
+  if (gueltigAb !== undefined) {
+    pruefeForm('Personenzahl', [['gueltigAb', gueltigAb, 'datum']])
+    if (!istKalenderjahr(Number(gueltigAb.slice(0, 4)))) {
+      throw new Eingabefehler(`Personenzahl: ${gueltigAb} ist kein gültiger Gültigkeitsbeginn.`)
+    }
+    pruefeOffenAb(datenbank, gueltigAb, 'Personenzahl')
+  }
+
+  let geloescht = 0
+  schreibeInEinemZug(datenbank, 'Personenzahl: die genannte Einheit gibt es nicht.', () => {
+    geloescht = gueltigAb === undefined
+      ? Number(datenbank.prepare('DELETE FROM personenzahl WHERE jahr = ? AND einheit_id = ?').run(jahr, einheitId).changes)
+      : Number(datenbank.prepare('DELETE FROM personenzahl_aenderung WHERE einheit_id = ? AND gueltig_ab = ?').run(einheitId, gueltigAb).changes)
+    if (geloescht === 0) throw new Eingabefehler('Personenzahl: Der Eintrag wurde nicht gefunden.')
   })
 }
 

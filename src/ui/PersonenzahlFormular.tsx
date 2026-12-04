@@ -9,13 +9,14 @@ import { Ladezeichen } from './Ladezeichen.tsx'
 export function PersonenzahlFormular(eigenschaften: {
   einheiten: readonly Einheit[]
   jahr: number
+  initial?: { readonly einheitId: number; readonly gueltigAb: string; readonly anzahl: number | null }
   speichern: (aenderung: PersonenzahlAenderung) => Promise<void>
   abbrechen: () => void
   gesperrt: boolean
 }) {
-  const [einheitId, setEinheitId] = useState(eigenschaften.einheiten[0]?.id ?? null)
-  const [gueltigAb, setGueltigAb] = useState(`${eigenschaften.jahr}-01-01`)
-  const [anzahl, setAnzahl] = useState<number | null>(null)
+  const [einheitId, setEinheitId] = useState(eigenschaften.initial?.einheitId ?? eigenschaften.einheiten[0]?.id ?? null)
+  const [gueltigAb, setGueltigAb] = useState(eigenschaften.initial?.gueltigAb ?? `${eigenschaften.jahr}-01-01`)
+  const [anzahl, setAnzahl] = useState<number | null>(eigenschaften.initial?.anzahl ?? null)
   const anzahlGueltig =
     anzahl !== null && Number.isSafeInteger(anzahl) && anzahl <= maximalePersonenzahl
   const lesbar = einheitId !== null && gueltigAb !== '' && anzahlGueltig

@@ -31,7 +31,7 @@ import type {
   VorschussStapelEingabe,
   Vorschussuebersicht,
   Wirtschaftsplan,
-  WirtschaftsplanEinheitswerteEingabe,
+  WirtschaftsplanPlanwerteEingabe,
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
@@ -116,6 +116,7 @@ export {
   type Vorschusszeile,
   type Wirtschaftsplan,
   type WirtschaftsplanEinheitswerteEingabe,
+  type WirtschaftsplanPlanwerteEingabe,
 } from './begriffe.ts'
 
 export type { PersonenzahlGewicht, PersonenzahlZeitraum } from './begriffe.ts'
@@ -268,6 +269,8 @@ export type GemeinschaftAnwendung = {
   personenzahlenFestlegen(jahr: number, personenzahlen: readonly Personenzahl[]): void
   /** Erfasst oder berichtigt die Personenzahl einer Einheit ab einem Stichtag. */
   personenzahlAenderungFestlegen(eingabe: PersonenzahlAenderung): void
+  /** Entfernt einen datierten Wert oder einen alten Jahreswert einzeln. */
+  personenzahlLoeschen(jahr: number, einheitId: number, gueltigAb?: string): void
   /**
    * Die Verteilung einer Periode, je Kostenart und je Einheit. Ohne Jahr die
    * jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
@@ -279,10 +282,10 @@ export type GemeinschaftAnwendung = {
    * Betrag ohne Vorzeichen. Was nicht mitkommt, ist danach nicht geplant.
    */
   wirtschaftsplanFestlegen(jahr: number, geplanteKosten: readonly GeplanteKosten[]): void
-  /** Ersetzt die bisherigen Monatsraten und Rücklagen je Einheit des Plans. */
-  wirtschaftsplanEinheitswerteFestlegen(
+  /** Ersetzt die bisherigen Monatsraten je Einheit und den Rücklagen-Jahresbetrag. */
+  wirtschaftsplanPlanwerteFestlegen(
     jahr: number,
-    werte: readonly WirtschaftsplanEinheitswerteEingabe[],
+    eingabe: WirtschaftsplanPlanwerteEingabe,
   ): void
   /**
    * Der Wirtschaftsplan einer Periode: die geplanten Kosten, die daraus nach
@@ -437,7 +440,10 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     umbuchungAendern: (id, eingabe) => umbuchungen.aendern(datenbank, id, eingabe),
     umbuchungLoeschen: (id) => umbuchungen.loeschen(datenbank, id),
 
-    wirtschaftsperiodeAnlegen: (jahr) => wirtschaftsperioden.anlegen(datenbank, jahr),
+    wirtschaftsperiodeAnlegen: (jahr) => {
+      wirtschaftsperioden.anlegen(datenbank, jahr)
+      wirtschaftsplan.vorjahrUebernehmen(datenbank, jahr)
+    },
     umlageschluesselFestlegen: (jahr, kostenartId, eingabe) =>
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
     jahresbetragErhaltungsruecklageFestlegen: (jahr, nettoCent) =>
@@ -448,12 +454,14 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
       umlageschluessel.personenzahlenFestlegen(datenbank, jahr, eingabe),
     personenzahlAenderungFestlegen: (eingabe) =>
       personenzahlen.aenderungFestlegen(datenbank, eingabe),
+    personenzahlLoeschen: (jahr, einheitId, gueltigAb) =>
+      personenzahlen.loeschen(datenbank, jahr, einheitId, gueltigAb),
     verteilung: (jahr) => verteilungsuebersicht.uebersicht(datenbank, jahr),
 
     wirtschaftsplanFestlegen: (jahr, geplanteKosten) =>
       wirtschaftsplan.festlegen(datenbank, jahr, geplanteKosten),
-    wirtschaftsplanEinheitswerteFestlegen: (jahr, werte) =>
-      wirtschaftsplan.einheitswerteFestlegen(datenbank, jahr, werte),
+    wirtschaftsplanPlanwerteFestlegen: (jahr, eingabe) =>
+      wirtschaftsplan.planwerteFestlegen(datenbank, jahr, eingabe),
     wirtschaftsplan: (jahr) => wirtschaftsplan.plan(datenbank, jahr),
 
     vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),

@@ -1,50 +1,61 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import type {
+  Schluesseltyp,
   Wirtschaftsplan,
-  WirtschaftsplanEinheitswerteEingabe,
+  WirtschaftsplanPlanwerteEingabe,
 } from '../gemeinschaft/anwendung.ts'
+import type { RuecklagenVorjahrSchluessel } from '../gemeinschaft/wirtschaftsplan-begriffe.ts'
+import { schluesseltypen } from '../gemeinschaft/begriffe.ts'
+import { ruecklagenVorjahrSchluesseltypen } from '../gemeinschaft/wirtschaftsplan-begriffe.ts'
+import { schluesselwort } from './anzeige.ts'
+import { Dialog } from './Dialog.tsx'
 import { Zahlenfeld } from './Feld.tsx'
+import { Ladezeichen } from './Ladezeichen.tsx'
 
-type Monatswerte = {
-  readonly bisherigerVorschussMonatlichCent: number | null
-  readonly ruecklagenMonatlichCent: number | null
-}
-
-/** Die Vorjahresrate und die geplante Rücklage je Einheit — getrennt von Zahlungen. */
+/** Die Rücklagensummen des Planjahres und des Vorjahres. */
 export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
   plan: Wirtschaftsplan
-  speichern: (werte: readonly WirtschaftsplanEinheitswerteEingabe[]) => Promise<void>
+  speichern: (eingabe: WirtschaftsplanPlanwerteEingabe) => Promise<void>
+  ruecklagenschluesselWaehlen: (typ: Schluesseltyp) => Promise<void>
+  abbrechen: () => void
 }) {
-  const [werte, setWerte] = useState<ReadonlyMap<number, Monatswerte>>(() => werteAusPlan(eigenschaften.plan))
+  const [ruecklagenGesamtCent, setRuecklagenGesamtCent] = useState(
+    eigenschaften.plan.ruecklagenGesamtCent,
+  )
+  const [ruecklagenVorjahrGesamtCent, setRuecklagenVorjahrGesamtCent] = useState(
+    eigenschaften.plan.ruecklagenVorjahrGesamtCent,
+  )
+  const [ruecklagenVorjahrSchluessel, setRuecklagenVorjahrSchluessel] = useState<RuecklagenVorjahrSchluessel | null>(
+    eigenschaften.plan.ruecklagenVorjahrSchluessel,
+  )
+  const [schluessel, setSchluessel] = useState(eigenschaften.plan.ruecklagenSchluessel)
   const [gesperrt, setGesperrt] = useState(false)
+  const [schluesselGesperrt, setSchluesselGesperrt] = useState(false)
   const [hinweis, setHinweis] = useState('')
 
-  useEffect(() => setWerte(werteAusPlan(eigenschaften.plan)), [eigenschaften.plan])
-
-  const vollstaendig = eigenschaften.plan.jeEinheit.every((eintrag) => {
-    const wert = werte.get(eintrag.einheit.id)
-    return wert !== undefined &&
-      wert.bisherigerVorschussMonatlichCent !== null &&
-      wert.ruecklagenMonatlichCent !== null &&
-      wert.ruecklagenMonatlichCent !== undefined
-  })
+  const gezeigtesJahr = eigenschaften.plan.jahr
+  const vorjahrNoetig =
+    gezeigtesJahr !== null && eigenschaften.plan.jahre.some((jahr) => jahr < gezeigtesJahr)
+  const vorjahrVollstaendig =
+    !vorjahrNoetig ||
+    ruecklagenVorjahrGesamtCent === 0 ||
+    (ruecklagenVorjahrGesamtCent !== null && ruecklagenVorjahrSchluessel !== null)
+  const vollstaendig = ruecklagenGesamtCent !== null && vorjahrVollstaendig
 
   async function absenden(ereignis: FormEvent<HTMLFormElement>): Promise<void> {
     ereignis.preventDefault()
-    if (!vollstaendig || gesperrt || eigenschaften.plan.abgeschlossen) return
+    if (!vollstaendig || gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen) return
 
     setGesperrt(true)
     setHinweis('')
     try {
       await eigenschaften.speichern(
-        eigenschaften.plan.jeEinheit.map((eintrag) => ({
-          einheitId: eintrag.einheit.id,
-          bisherigerVorschussMonatlichCent:
-            werte.get(eintrag.einheit.id)?.bisherigerVorschussMonatlichCent ?? 0,
-          ruecklagenMonatlichCent:
-            werte.get(eintrag.einheit.id)?.ruecklagenMonatlichCent ?? 0,
-        })),
+        {
+          ruecklagenGesamtCent,
+          ruecklagenVorjahrGesamtCent,
+          ruecklagenVorjahrSchluessel,
+        },
       )
     } catch (fehler) {
       setHinweis(fehler instanceof Error ? fehler.message : 'Speichern fehlgeschlagen.')
@@ -53,111 +64,113 @@ export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
     }
   }
 
-  function aendern(
-    einheitId: number,
-    feld: keyof Monatswerte,
-    betragCent: number | null,
-  ): void {
-    setWerte((bisher) => {
-      const neu = new Map(bisher)
-      const eintrag = neu.get(einheitId) ?? {
-        bisherigerVorschussMonatlichCent: null,
-        ruecklagenMonatlichCent: null,
-      }
-      neu.set(einheitId, { ...eintrag, [feld]: betragCent })
-      return neu
-    })
+  async function schluesselWaehlen(typ: Schluesseltyp): Promise<void> {
+    if (typ === schluessel || gesperrt || schluesselGesperrt) return
+    setSchluesselGesperrt(true)
+    setHinweis('')
+    try {
+      await eigenschaften.ruecklagenschluesselWaehlen(typ)
+      setSchluessel(typ)
+    } catch (fehler) {
+      setHinweis(fehler instanceof Error ? fehler.message : 'Umlageschlüssel konnte nicht gespeichert werden.')
+    } finally {
+      setSchluesselGesperrt(false)
+    }
   }
 
   if (eigenschaften.plan.jeEinheit.length === 0) return null
 
   return (
-    <section className="karte">
-      <div className="knopfreihe tabellenaktion">
-        <h2>Monatswerte je Einheit</h2>
+    <Dialog
+      titel={`Rücklagenplanung ${eigenschaften.plan.jahr}`}
+      hinweis={hinweis}
+      schliessen={eigenschaften.abbrechen}
+    >
+      <div className="speicherflaeche">
+        <form onSubmit={(ereignis) => void absenden(ereignis)}>
+          <p className="nebenbei">
+            Rücklagen des Planjahres und des Vorjahres werden getrennt erfasst und jeweils mit
+            ihrem eigenen Schlüssel auf die Einheiten verteilt.
+          </p>
+          <fieldset className="blank">
+            <Zahlenfeld
+              beschriftung="Rücklagen gesamt im Jahr (€)"
+              wert={ruecklagenGesamtCent}
+              aendern={setRuecklagenGesamtCent}
+              nachkommastellen={2}
+              optional
+              breite="mittel"
+              deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
+            />
+            <label>
+              Umlageschlüssel für Rücklagen
+              <select
+                value={schluessel ?? ''}
+                disabled={gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen}
+                onChange={(ereignis) => {
+                  const typ = ereignis.target.value
+                  if (typ !== '') void schluesselWaehlen(typ as Schluesseltyp)
+                }}
+              >
+                <option value="">Schlüssel auswählen …</option>
+                {schluesseltypen.map((typ) => (
+                  <option key={typ} value={typ}>{schluesselwort[typ]}</option>
+                ))}
+              </select>
+            </label>
+            <p className="nebenbei">
+              Die Schlüsselwahl wird sofort gespeichert. Einzelgewichte, feste Eurobeträge und
+              Verbrauchsmengen werden im Bereich Verteilung gepflegt.
+            </p>
+          </fieldset>
+          <fieldset className="blank">
+            <Zahlenfeld
+              beschriftung="Rücklagen gesamt im vergangenen Jahr (€)"
+              wert={ruecklagenVorjahrGesamtCent}
+              aendern={setRuecklagenVorjahrGesamtCent}
+              nachkommastellen={2}
+              optional
+              breite="mittel"
+              deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
+            />
+            <label>
+              Umlageschlüssel für Rücklagen im Vorjahr
+              <select
+                value={ruecklagenVorjahrSchluessel ?? ''}
+                disabled={gesperrt || eigenschaften.plan.abgeschlossen}
+                onChange={(ereignis) => {
+                  const typ = ereignis.target.value
+                  setRuecklagenVorjahrSchluessel(
+                    typ === '' ? null : typ as RuecklagenVorjahrSchluessel,
+                  )
+                }}
+              >
+                <option value="">Schlüssel auswählen …</option>
+                {ruecklagenVorjahrSchluesseltypen.map((typ) => (
+                  <option key={typ} value={typ}>{schluesselwort[typ]}</option>
+                ))}
+              </select>
+            </label>
+            <p className="nebenbei">
+              Beim Anlegen eines Folgejahres werden die aktuelle Jahressumme und ihr Schlüssel
+              als Vorjahreswerte übernommen.
+            </p>
+          </fieldset>
+          <div className="knopfreihe abschluss">
+            <button
+              type="submit"
+              className="haupt"
+              disabled={!vollstaendig || gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen}
+            >
+              {gesperrt ? 'Speichert …' : 'Planwerte speichern'}
+            </button>
+            <button type="button" onClick={eigenschaften.abbrechen} disabled={gesperrt || schluesselGesperrt}>
+              Abbrechen
+            </button>
+          </div>
+        </form>
+        {gesperrt && <Ladezeichen />}
       </div>
-      <p>
-        Bisherige Monatsrate einschließlich Rücklagen und geplante Rücklage pro Monat. Das sind
-        Planwerte, keine Zahlungseingänge.
-      </p>
-      <form onSubmit={(ereignis) => void absenden(ereignis)}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Einheit</th>
-              <th scope="col" className="zahl">Bisherige Monatsrate (€)</th>
-              <th scope="col" className="zahl">Rücklagen pro Monat (€)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {eigenschaften.plan.jeEinheit.map((eintrag) => {
-              const wert = werte.get(eintrag.einheit.id) ?? {
-                bisherigerVorschussMonatlichCent: null,
-                ruecklagenMonatlichCent: null,
-              }
-              return (
-                <tr key={eintrag.einheit.id}>
-                  <th scope="row">
-                    {eintrag.einheit.bezeichnung}
-                    <span className="nebenbei">{eintrag.einheit.eigentuemer.name}</span>
-                  </th>
-                  <td className="zahl">
-                    <Zahlenfeld
-                      beschriftung={`Bisherige Monatsrate für ${eintrag.einheit.bezeichnung}`}
-                      beschriftungVersteckt
-                      wert={wert.bisherigerVorschussMonatlichCent}
-                      aendern={(betragCent) =>
-                        aendern(eintrag.einheit.id, 'bisherigerVorschussMonatlichCent', betragCent)
-                      }
-                      nachkommastellen={2}
-                      optional
-                      deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
-                    />
-                  </td>
-                  <td className="zahl">
-                    <Zahlenfeld
-                      beschriftung={`Rücklagen pro Monat für ${eintrag.einheit.bezeichnung}`}
-                      beschriftungVersteckt
-                      wert={wert.ruecklagenMonatlichCent}
-                      aendern={(betragCent) =>
-                        aendern(eintrag.einheit.id, 'ruecklagenMonatlichCent', betragCent)
-                      }
-                      nachkommastellen={2}
-                      optional
-                      deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        <p className="nebenbei">
-          Leere Felder sind noch nicht erfasst; 0,00 € ist ein gültiger Wert.
-        </p>
-        <div className="knopfreihe">
-          <button
-            type="submit"
-            className="haupt"
-            disabled={!vollstaendig || gesperrt || eigenschaften.plan.abgeschlossen}
-          >
-            {gesperrt ? 'Speichert …' : 'Monatswerte speichern'}
-          </button>
-        </div>
-      </form>
-      {hinweis !== '' && <p className="abweichung" role="status">{hinweis}</p>}
-    </section>
-  )
-}
-
-function werteAusPlan(plan: Wirtschaftsplan): ReadonlyMap<number, Monatswerte> {
-  return new Map(
-    plan.jeEinheit.map((eintrag) => [
-      eintrag.einheit.id,
-      {
-        bisherigerVorschussMonatlichCent: eintrag.bisherigerVorschussMonatlichCent,
-        ruecklagenMonatlichCent: eintrag.ruecklagenMonatlichCent,
-      },
-    ]),
+    </Dialog>
   )
 }

@@ -54,7 +54,7 @@ export function wirtschaftsplan(
   }
   if (!plan.vorschussplanungVollstaendig) {
     throw new Eingabefehler(
-      `Wirtschaftsplan ${plan.jahr} nicht vollständig: bisherige Monatsrate und Rücklagen je Einheit fehlen.`,
+      `Wirtschaftsplan ${plan.jahr} nicht vollständig: Rücklagensumme oder deren Verteilung fehlt.`,
     )
   }
 
@@ -86,11 +86,14 @@ export function wirtschaftsplan(
       anschreiben: erfasst.dokument.anschreibenWirtschaftsplan,
       fusszeile: erfasst.dokument.fusszeile,
       abschnitte: [
-        ...ausgaben(plan, eigene, plan.jahr),
-        ruecklagen(plan, eigene, plan.jahr),
-        einnahmen(plan, eigene, eigentuemerId, plan.jahr),
-        gesamtsummen(plan, eigene, plan.jahr),
-        monatsraten(eigene, plan.jahr),
+        ...ausgaben(plan, eigene),
+        einnahmen(plan, eigene),
+        ruecklagen(plan, eigene),
+        geplanteVorschuesse(plan, eigene),
+        gesamtsummen(plan, eigene),
+        ...(plan.ruecklagenVorjahrGesamtCent === null
+          ? []
+          : [ruecklagenVorjahr(plan, eigene)]),
       ],
     }),
   }
@@ -104,15 +107,17 @@ export function wirtschaftsplan(
 function ausgaben(
   plan: Wirtschaftsplan,
   eigene: readonly Planvorschuss[],
-  jahr: number,
 ): readonly string[] {
   const gruppen = [
-    { umlagefaehig: true, titel: `1. Ausgaben - auf Mieter umlagefähig ${jahr}` },
-    { umlagefaehig: false, titel: `1. Ausgaben - nicht auf Mieter umlagefähig ${jahr}` },
+    { umlagefaehig: true, titel: '1. Ausgaben - auf Mieter umlagefähig' },
+    { umlagefaehig: false, titel: '1. Ausgaben - nicht auf Mieter umlagefähig' },
   ]
   const tabellen = gruppen.flatMap((gruppe) => {
     const posten = plan.posten.filter(
-      (eintrag) => eintrag.kostenart?.umlagefaehig === gruppe.umlagefaehig,
+      (eintrag) =>
+        eintrag.betragCent >= 0 &&
+        eintrag.kostenart !== null &&
+        eintrag.kostenart.umlagefaehig === gruppe.umlagefaehig,
     )
     if (posten.length === 0) return []
 
@@ -158,77 +163,101 @@ function ausgaben(
   return [
     ...tabellen,
     tabelle({
-      titel: `Ausgaben Voranschlag ${jahr}`,
+      titel: 'Ausgaben Voranschlag',
       spalten: [{ kopf: 'Ausgaben' }, { kopf: 'Gesamt', zahl: true }, { kopf: 'Ihr Anteil', zahl: true }],
       zeilen: [[
         { wert: 'Geplante Ausgaben insgesamt' },
-        { wert: alsEuro(plan.kostenCent) },
-        { wert: alsEuro(summe(eigene.map((eintrag) => eintrag.kostenCent))) },
+        { wert: alsEuro(plan.ausgabenCent) },
+        { wert: alsEuro(summe(
+          plan.posten
+            .filter((eintrag) => eintrag.betragCent > 0)
+            .map((eintrag) => eigenerAnteil(plan, eigene, eintrag)),
+        )) },
       ]],
       ungeteilt: true,
     }),
   ]
 }
 
-/**
- * Die Rücklagen werden pro Monat je Einheit eingegeben und für die
- * Jahresaufstellung mit zwölf multipliziert.
- */
+/** Negative Planbeträge werden als Einnahmen getrennt und positiv ausgewiesen. */
+function einnahmen(
+  plan: Wirtschaftsplan,
+  eigene: readonly Planvorschuss[],
+): string {
+  const posten = plan.posten.filter((eintrag) => eintrag.betragCent < 0)
+  return tabelle({
+    titel: '2. Einnahmen',
+    spalten: [
+      { kopf: 'Einnahme' },
+      { kopf: 'Umlageschlüssel' },
+      { kopf: 'Schlüsselwert gesamt' },
+      { kopf: 'Ihr Schlüsselwert' },
+      { kopf: 'Gesamt', zahl: true },
+      { kopf: 'Ihr Anteil', zahl: true },
+    ],
+    zeilen: posten.map((eintrag) => [
+      { wert: eintrag.bezeichnung },
+      { wert: alsSchluesselwort(eintrag.schluessel) },
+      {
+        wert: alsGesamtschluesselwert(eintrag.schluessel, {
+          gesamtgewicht: gewichtssumme(eintrag.anteile),
+          personentage: eintrag.personenzeiten !== undefined,
+          verbrauch: eintrag.verbrauch,
+          ueberliefert: true,
+        }),
+      },
+      { wert: eigenerSchluesselwert(plan, eigene, eintrag) },
+      { wert: alsEuro(-eintrag.betragCent) },
+      { wert: alsEuro(-eigenerAnteil(plan, eigene, eintrag)) },
+    ]),
+    fuss: [[
+      { wert: 'Einnahmen insgesamt', spannt: 4 },
+      { wert: alsEuro(plan.einnahmenCent) },
+      { wert: alsEuro(summe(posten.map((eintrag) => -eigenerAnteil(plan, eigene, eintrag)))) },
+    ]],
+    leer: 'Keine geplanten Einnahmen.',
+  })
+}
+
+/** Die eine geplante Jahressumme der Rücklage und der Anteil des Empfängers. */
 function ruecklagen(
   plan: Wirtschaftsplan,
   eigene: readonly Planvorschuss[],
-  jahr: number,
 ): string {
-  const monatlichGesamt = summe(
-    plan.jeEinheit.map((eintrag) => eintrag.ruecklagenMonatlichCent ?? 0),
-  )
-  const monatlichEigene = summe(eigene.map((eintrag) => eintrag.ruecklagenMonatlichCent ?? 0))
+  const gesamt = plan.ruecklagenGesamtCent ?? 0
+  const eigenerAnteil = summe(eigene.map((eintrag) => eintrag.ruecklagenJahrCent ?? 0))
 
   return tabelle({
-    titel: `2. Rücklagen ${jahr}`,
-    spalten: [{ kopf: 'Zeitraum' }, { kopf: 'Gesamt', zahl: true }, { kopf: 'Ihr Anteil', zahl: true }],
-    zeilen: [
-      [
-        { wert: 'Rücklagen pro Monat' },
-        { wert: alsEuro(monatlichGesamt) },
-        { wert: alsEuro(monatlichEigene) },
-      ],
-      [
-        { wert: 'Rücklagen im Jahr' },
-        { wert: alsEuro(monatlichGesamt * 12) },
-        { wert: alsEuro(monatlichEigene * 12) },
-      ],
+    titel: '3. Rücklagen',
+    spalten: [
+      { kopf: 'Posten' },
+      { kopf: 'Umlageschlüssel' },
+      { kopf: 'Gesamt', zahl: true },
+      { kopf: 'Ihr Anteil', zahl: true },
     ],
+    zeilen: [[
+      { wert: 'Rücklagen im Jahr' },
+      { wert: plan.ruecklagenSchluessel === null ? '—' : alsSchluesselwort(plan.ruecklagenSchluessel) },
+      { wert: alsEuro(gesamt) },
+      { wert: alsEuro(eigenerAnteil) },
+    ]],
     ungeteilt: true,
   })
 }
 
-/**
- * Geplante Hausgeld-Vorschüsse und tatsächliche Zahlungseingänge bleiben
- * getrennte Zeilen.
- */
-function einnahmen(
+/** Die Jahresplanung zeigt den Vorschuss inklusive zwölf Rücklagenmonaten. */
+function geplanteVorschuesse(
   plan: Wirtschaftsplan,
   eigene: readonly Planvorschuss[],
-  eigentuemerId: number,
-  jahr: number,
 ): string {
-  const gezahltEigene =
-    plan.jeEigentuemer.find((eintrag) => eintrag.eigentuemer.id === eigentuemerId)?.gezahltCent ?? 0
-
   return tabelle({
-    titel: `3. Einnahmen ${jahr}`,
-    spalten: [{ kopf: 'Hausgeld' }, { kopf: 'Gesamt', zahl: true }, { kopf: 'Ihr Anteil', zahl: true }],
+    titel: '4. Vorschüsse',
+    spalten: [{ kopf: 'Posten' }, { kopf: 'Gesamt', zahl: true }, { kopf: 'Ihr Anteil', zahl: true }],
     zeilen: [
       [
-        { wert: 'Vorschüsse geplant' },
+        { wert: 'Jahresvorschuss' },
         { wert: alsEuro(summe(plan.jeEinheit.map((eintrag) => eintrag.vorschussCent ?? 0))) },
         { wert: alsEuro(summe(eigene.map((eintrag) => eintrag.vorschussCent ?? 0))) },
-      ],
-      [
-        { wert: 'Vorschüsse eingegangen' },
-        { wert: alsEuro(summe(plan.jeEigentuemer.map((eintrag) => eintrag.gezahltCent))) },
-        { wert: alsEuro(gezahltEigene) },
       ],
     ],
     ungeteilt: true,
@@ -239,23 +268,31 @@ function einnahmen(
 function gesamtsummen(
   plan: Wirtschaftsplan,
   eigene: readonly Planvorschuss[],
-  jahr: number,
 ): string {
-  const ruecklagenGesamt = summe(
-    plan.jeEinheit.map((eintrag) => (eintrag.ruecklagenMonatlichCent ?? 0) * 12),
-  )
-  const ruecklagenEigene = summe(
-    eigene.map((eintrag) => (eintrag.ruecklagenMonatlichCent ?? 0) * 12),
-  )
+  const ruecklagenGesamt = plan.ruecklagenGesamtCent ?? 0
+  const ruecklagenEigene = summe(eigene.map((eintrag) => eintrag.ruecklagenJahrCent ?? 0))
 
   return tabelle({
-    titel: `4. Gesamtsummen ${jahr}`,
+    titel: '5. Gesamtsummen',
     spalten: [{ kopf: 'Posten' }, { kopf: 'Gesamt', zahl: true }, { kopf: 'Ihr Anteil', zahl: true }],
     zeilen: [
       [
         { wert: 'Ausgaben' },
-        { wert: alsEuro(plan.kostenCent) },
-        { wert: alsEuro(summe(eigene.map((eintrag) => eintrag.kostenCent))) },
+        { wert: alsEuro(plan.ausgabenCent) },
+        { wert: alsEuro(summe(
+          plan.posten
+            .filter((eintrag) => eintrag.betragCent > 0)
+            .map((eintrag) => eigenerAnteil(plan, eigene, eintrag)),
+        )) },
+      ],
+      [
+        { wert: 'Einnahmen' },
+        { wert: alsEuro(plan.einnahmenCent) },
+        { wert: alsEuro(summe(
+          plan.posten
+            .filter((eintrag) => eintrag.betragCent < 0)
+            .map((eintrag) => -eigenerAnteil(plan, eigene, eintrag)),
+        )) },
       ],
       [
         { wert: 'Rücklagen' },
@@ -272,42 +309,29 @@ function gesamtsummen(
   })
 }
 
-/** Der Vergleich von bisheriger und neu berechneter Monatsrate je Einheit. */
-function monatsraten(eigene: readonly Planvorschuss[], jahr: number): string {
-  const neuJeEinheit = eigene.map((eintrag) => ({
-    ...eintrag,
-    neuCent:
-      Math.round(eintrag.kostenCent / 12) + (eintrag.ruecklagenMonatlichCent ?? 0),
-  }))
-  const bisherGesamt = summe(
-    neuJeEinheit.map((eintrag) => eintrag.bisherigerVorschussMonatlichCent ?? 0),
-  )
-  const neuGesamt = summe(neuJeEinheit.map((eintrag) => eintrag.neuCent))
-
+/** Die Rücklagenverteilung des Vorjahres als Vergleich zum neuen Planjahr. */
+function ruecklagenVorjahr(
+  plan: Wirtschaftsplan,
+  eigene: readonly Planvorschuss[],
+): string {
+  const eigenerAnteilCent = summe(eigene.map((eintrag) => eintrag.ruecklagenVorjahrCent ?? 0))
   return tabelle({
-    titel: `5. Neufestsetzung der Beträge ab 1.1.${String(jahr).slice(-2)}`,
+    titel: '6. Rücklagen aus dem Vorjahr',
     spalten: [
       { kopf: 'Einheit' },
-      { kopf: 'Bisher monatlich', zahl: true },
-      { kopf: 'Neu monatlich', zahl: true },
-      { kopf: 'Differenz', zahl: true },
+      { kopf: 'Umlageschlüssel' },
+      { kopf: 'Ihr Anteil', zahl: true },
     ],
-    zeilen: neuJeEinheit.map((eintrag) => [
+    zeilen: eigene.map((eintrag) => [
       { wert: eintrag.einheit.bezeichnung },
-      { wert: alsEuro(eintrag.bisherigerVorschussMonatlichCent ?? 0) },
-      { wert: alsEuro(eintrag.neuCent) },
-      {
-        wert: alsEuro(
-          eintrag.neuCent - (eintrag.bisherigerVorschussMonatlichCent ?? 0),
-        ),
-      },
+      { wert: alsSchluesselwort(plan.ruecklagenVorjahrSchluessel) },
+      { wert: eintrag.ruecklagenVorjahrCent === null ? '—' : alsEuro(eintrag.ruecklagenVorjahrCent) },
     ]),
     fuss: [
       [
-        { wert: 'Gesamt' },
-        { wert: alsEuro(bisherGesamt) },
-        { wert: alsEuro(neuGesamt) },
-        { wert: alsEuro(neuGesamt - bisherGesamt) },
+        { wert: `Rücklagen gesamt: ${alsEuro(plan.ruecklagenVorjahrGesamtCent ?? 0)}` },
+        { wert: alsSchluesselwort(plan.ruecklagenVorjahrSchluessel) },
+        { wert: alsEuro(eigenerAnteilCent) },
       ],
     ],
     ungeteilt: true,

@@ -70,10 +70,12 @@ input {
 .geruest {
   display: grid;
   grid-template-columns: var(--seitenleiste) minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
 }
 
 nav {
+  box-sizing: border-box;
   position: sticky;
   top: 0;
   align-self: start;
@@ -82,7 +84,7 @@ nav {
   gap: 0.15rem;
   min-width: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1.25rem 0.75rem;
   background: var(--flaeche);
   border-right: 1px solid var(--rand);
@@ -121,6 +123,16 @@ nav button {
   min-width: 0;
 }
 
+.bereichslinks hr {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0;
+  flex: none;
+  margin: 0.35rem 0 0.65rem;
+  border: 0;
+  border-top: 1px solid var(--rand);
+}
+
 nav button.unterbereich {
   width: calc(100% - 0.5rem);
   margin-left: 0.5rem;
@@ -131,7 +143,7 @@ nav button.unterbereich {
   box-sizing: border-box;
   display: grid;
   gap: 0.35rem;
-  margin: 0.25rem 0 0.75rem;
+  margin: auto 0 0;
   padding: 0.8rem 0.5rem;
   border-block: 1px solid var(--rand);
 }
@@ -188,9 +200,18 @@ nav button[aria-current='page'] {
  * werden davon nicht länger.
  */
 main {
-  max-width: 64rem;
+  box-sizing: border-box;
   min-width: 0;
+  min-height: 0;
+  height: 100vh;
+  overflow-y: auto;
   padding: 2.5rem 2.5rem 5rem;
+}
+
+main > :not(dialog) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(64rem - 5rem);
 }
 
 /* ---------- Seitenkopf ---------- */
@@ -470,6 +491,23 @@ td .nebenbei {
   margin-bottom: 0.5rem;
 }
 
+.zeitraum-eintrag {
+  display: flex;
+  min-height: 1.9rem;
+  align-items: center;
+}
+
+.zeitraum-aktionen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.zeitraum-aktionen .tabellenaktionen {
+  min-height: 1.9rem;
+}
+
 .einheiten-personen-titel {
   display: flex;
   align-items: center;
@@ -721,6 +759,12 @@ form {
   display: grid;
   gap: 1.25rem;
   margin-top: 1.25rem;
+}
+
+.ruecklagen-felder {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
 }
 
 fieldset {
@@ -992,6 +1036,8 @@ a.knopf:hover {
 @media (max-width: 48rem) {
   .geruest {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 100vh;
   }
 
   nav {
@@ -1001,6 +1047,7 @@ a.knopf:hover {
     align-items: stretch;
     align-self: start;
     height: auto;
+    overflow: visible;
     padding: 0.5rem 0.75rem 0.35rem;
     border-right: none;
     border-bottom: 1px solid var(--rand);
@@ -1020,6 +1067,12 @@ a.knopf:hover {
     grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.7fr) auto;
     align-items: center;
     margin: 0;
+  }
+
+  main {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
   }
 
   .zentrales-jahr details {
@@ -1049,6 +1102,15 @@ a.knopf:hover {
     scrollbar-width: thin;
   }
 
+  .bereichslinks hr {
+    align-self: center;
+    width: 0;
+    height: 1.75rem;
+    margin: 0 0.25rem;
+    border-top: 0;
+    border-left: 1px solid var(--rand);
+  }
+
   .buchungsfilter > label {
     width: calc(50% - 0.5rem);
     min-width: 0;
@@ -1074,5 +1136,31 @@ a.knopf:hover {
 
   main {
     padding: 1.5rem 1rem 4rem;
+  }
+}
+
+@media (min-width: 48.01rem) and (max-height: 52rem) {
+  nav {
+    padding-block: clamp(0.5rem, 1.4vh, 1rem);
+  }
+
+  nav button {
+    padding-block: clamp(0.2rem, 0.5vh, 0.4rem);
+  }
+
+  .wortmarke {
+    padding-bottom: clamp(0.4rem, 1.2vh, 1rem);
+  }
+
+  .bereichslinks {
+    gap: clamp(0rem, 0.15vh, 0.15rem);
+  }
+
+  .bereichslinks hr {
+    margin-block: clamp(0.15rem, 0.35vh, 0.35rem);
+  }
+
+  .zentrales-jahr {
+    padding-block: clamp(0.4rem, 0.8vh, 0.7rem);
   }
 }

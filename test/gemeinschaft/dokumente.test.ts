@@ -59,14 +59,13 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
   anwendung.wirtschaftsperiodeAnlegen(2026)
-  anwendung.wirtschaftsplanEinheitswerteFestlegen(
-    2026,
-    einheiten.map((einheitId) => ({
+  anwendung.wirtschaftsplanPlanwerteFestlegen(2026, {
+    einheitswerte: einheiten.map((einheitId) => ({
       einheitId,
       bisherigerVorschussMonatlichCent: 0,
-      ruecklagenMonatlichCent: 0,
     })),
-  )
+    ruecklagenGesamtCent: 0,
+  })
   anwendung.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
   anwendung.buchungErfassen({
     jahr: 2026,

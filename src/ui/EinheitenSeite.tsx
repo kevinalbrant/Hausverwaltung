@@ -27,12 +27,18 @@ type Bearbeitung =
   | { readonly art: 'eigentuemer'; readonly eigentuemer: Eigentuemer }
   | { readonly art: 'wechsel'; readonly einheit: Einheit }
 
+type PersonenzahlBearbeitung = {
+  readonly einheitId: number
+  readonly gueltigAb: string
+  readonly anzahl: number | null
+}
+
 export function EinheitenSeite() {
   const [uebersicht, setUebersicht] = useState<Einheitenuebersicht | null>(null)
   const [bearbeitung, setBearbeitung] = useState<Bearbeitung | null>(null)
   const [hinweis, setHinweis] = useState('')
   const [personen, setPersonen] = useState<Verteilungsuebersicht | null>(null)
-  const [personenDialog, setPersonenDialog] = useState(false)
+  const [personenBearbeitung, setPersonenBearbeitung] = useState<PersonenzahlBearbeitung | true | null>(null)
   const { jahr } = useJahreskontext()
   const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
 
@@ -123,7 +129,25 @@ export function EinheitenSeite() {
         return false
       }
     })
-    if (gespeichert) setPersonenDialog(false)
+    if (gespeichert) setPersonenBearbeitung(null)
+  }
+
+  async function personenzahlLoeschen(einheit: Einheit, gueltigAb: string | null): Promise<void> {
+    if (!jahr) return
+    const ab = gueltigAb === null ? `den Jahreswert ${jahr}` : `die Angabe ab ${alsTag(gueltigAb)}`
+    if (!confirm(`Personenzahl für ${einheit.bezeichnung} (${ab}) löschen?`)) return
+
+    await geschuetzt(async () => {
+      setHinweis('')
+      try {
+        const parameter = new URLSearchParams({ jahr, einheitId: String(einheit.id) })
+        if (gueltigAb !== null) parameter.set('gueltigAb', gueltigAb)
+        const antwort = await sendeAnfrage<Verteilungsantwort>(`/api/personenzahlen?${parameter}`, 'DELETE')
+        setPersonen(antwort.uebersicht)
+      } catch (fehler) {
+        setHinweis(fehler instanceof Error ? fehler.message : 'Die Personenzahl konnte nicht gelöscht werden.')
+      }
+    })
   }
 
   async function wechselZuruecknehmen(einheitId: number, ab: string): Promise<void> {
@@ -271,15 +295,43 @@ export function EinheitenSeite() {
               </p>
             </span>
           </div>
-          <button type="button" className="haupt" disabled={!jahr || uebersicht.einheiten.length === 0} onClick={() => setPersonenDialog(true)}>Personenzahl erfassen</button>
+          <button type="button" className="haupt" disabled={!jahr || uebersicht.einheiten.length === 0} onClick={() => setPersonenBearbeitung(true)}>Personenzahl erfassen</button>
         </div>
         {!jahr ? <p role="status">Wählen Sie ein angelegtes Abrechnungsjahr aus.</p> : personen ? <div className="konto-tabelle"><table>
-          <thead><tr><th>Einheit</th><th>Gültigkeitszeiträume</th><th className="zahl">Personentage</th></tr></thead>
+          <thead><tr><th>Einheit</th><th>Gültigkeitszeiträume</th><th className="zahl">Personentage</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
           <tbody>{uebersicht.einheiten.map((einheit) => {
             const gewicht = personen.personenzeiten.find((eintrag) => eintrag.einheitId === einheit.id)
             return <tr key={einheit.id}><th scope="row">{einheit.bezeichnung}</th>
-              <td>{gewicht?.zeitraeume.map((zeitraum) => `${zeitraum.anzahl === null ? 'keine Angabe' : `${zeitraum.anzahl} Pers.`} · ${alsTag(zeitraum.von)}–${alsTag(zeitraum.bis)}`).join('; ') || 'Keine Angabe'}</td>
+              <td>{gewicht?.zeitraeume.map((zeitraum) => (
+                <div className="zeitraum-eintrag" key={`${zeitraum.von}-${zeitraum.bis}`}>
+                  {zeitraum.anzahl === null ? 'keine Angabe' : `${zeitraum.anzahl} Pers.`} · {alsTag(zeitraum.von)}–{alsTag(zeitraum.bis)}
+                </div>
+              )) || 'Keine Angabe'}</td>
               <td className={gewicht?.personentage === null ? 'abweichung' : 'zahl'}>{gewicht?.personentage === null ? `Für ${gewicht.fehlendeTage} ${gewicht.fehlendeTage === 1 ? 'Tag' : 'Tage'} fehlt eine Personenzahl. Bitte oben „Personenzahl erfassen“ öffnen und mit Stichtag ergänzen.` : gewicht?.personentage ?? '—'}</td>
+              <td>
+                <div className="zeitraum-aktionen">
+                  {gewicht?.zeitraeume.map((zeitraum) => (
+                    <div className="tabellenaktionen" key={`${zeitraum.von}-${zeitraum.bis}`}>
+                      <TabellenAktionsknopf
+                        symbol="bearbeiten"
+                        beschriftung={`Personenzahl für ${einheit.bezeichnung} ab ${alsTag(zeitraum.gueltigAb ?? zeitraum.von)} ändern`}
+                        ausfuehren={() => setPersonenBearbeitung({
+                          einheitId: einheit.id,
+                          gueltigAb: zeitraum.gueltigAb ?? zeitraum.von,
+                          anzahl: zeitraum.anzahl,
+                        })}
+                      />
+                      {zeitraum.herkunft !== 'fehlend' && (
+                        <TabellenAktionsknopf
+                          symbol="loeschen"
+                          beschriftung={`Personenzahl für ${einheit.bezeichnung} ab ${alsTag(zeitraum.gueltigAb ?? zeitraum.von)} löschen`}
+                          ausfuehren={() => void personenzahlLoeschen(einheit, zeitraum.gueltigAb)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </td>
             </tr>
           })}</tbody>
         </table></div> : <p role="status">Personenzahlen werden geladen …</p>}
@@ -327,8 +379,8 @@ export function EinheitenSeite() {
         </Dialog>
       )}
 
-      {personenDialog && personen && jahr !== '' && <Dialog titel="Personenzahl mit Stichtag erfassen" hinweis={hinweis} schliessen={() => setPersonenDialog(false)}>
-        <PersonenzahlFormular einheiten={uebersicht.einheiten} jahr={Number(jahr)} speichern={personenzahlSpeichern} abbrechen={() => setPersonenDialog(false)} gesperrt={gesperrt} />
+      {personenBearbeitung !== null && personen && jahr !== '' && <Dialog titel={personenBearbeitung === true ? 'Personenzahl mit Stichtag erfassen' : 'Personenzahl ändern'} hinweis={hinweis} schliessen={() => setPersonenBearbeitung(null)}>
+        <PersonenzahlFormular einheiten={uebersicht.einheiten} jahr={Number(jahr)} initial={personenBearbeitung === true ? undefined : personenBearbeitung} speichern={personenzahlSpeichern} abbrechen={() => setPersonenBearbeitung(null)} gesperrt={gesperrt} />
       </Dialog>}
 
       {bearbeitung === null && hinweis !== '' && (

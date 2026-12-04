@@ -35,6 +35,15 @@
         "value": "helvetica",
         "createdAt": "2026-12-04T13:39:21.223Z",
         "reason": "Agent: this is the established print-PDF font stack in src/dokumente/blatt.ts; the page number intentionally matches the same document typography and the detector rule is aimed at web brand-font distinctiveness."
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "test/schnappschuesse/wirtschaftsplan.html"
+        ],
+        "createdAt": "2026-12-04T14:42:34.782Z",
+        "reason": "Agent: finding applies only to the single-line 15pt PDF h1 title; body text uses line-height 1.45, so the body-readability rule is a false positive here."
       }
     ]
   }

@@ -46,6 +46,10 @@ export function GeplanteKostenFormular(eigenschaften: {
         }}
       >
         <fieldset className="blank">
+          <p className="nebenbei">
+            Positive Beträge sind Ausgaben. Negative Beträge sind Einnahmen und mindern den
+            Finanzierungsbedarf.
+          </p>
           {kostenarten.map(({ id, posten }) => (
             <Zahlenfeld
               key={id}
@@ -53,6 +57,7 @@ export function GeplanteKostenFormular(eigenschaften: {
               wert={eingaben.get(id) ?? 0}
               nachkommastellen={2}
               breite="mittel"
+              darfNegativ
               aendern={(wert) => setEingaben(new Map(eingaben).set(id, wert))}
             />
           ))}

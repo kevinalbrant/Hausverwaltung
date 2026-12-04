@@ -4,38 +4,55 @@
  */
 
 import type { Eigentuemer, Einheit } from './einheiten-begriffe.ts'
-import type { Verteilungsposten, Vollstaendigkeit } from './verteilung-begriffe.ts'
+import type { Schluesseltyp, Verteilungsposten, Vollstaendigkeit } from './verteilung-begriffe.ts'
 
 /**
  * Was für eine Kostenart in einer Wirtschaftsperiode geplant ist.
  *
- * Ohne Vorzeichen, anders als der Betrag einer Buchung: der Plan sagt nicht,
- * wohin Geld fließt, sondern was die Eigentümer aufzubringen haben. Der
- * Vorschuss, der daraus folgt, trägt damit dieselbe Richtung wie der erfasste
- * Zahlungseingang — und beide nebeneinanderzulegen ist der Zweck des Plans.
+ * Mit Vorzeichen: positive Beträge sind Ausgaben, negative Beträge Einnahmen,
+ * die den Finanzierungsbedarf mindern.
  */
 export type GeplanteKosten = {
   readonly kostenartId: number
-  /** Ganzzahlig in Cent und nicht negativ. */
+  /** Ganzzahlig in Cent; das Vorzeichen trennt Ausgabe und Einnahme. */
   readonly betragCent: number
 }
 
-/** Die bisherigen und geplanten Monatswerte einer Einheit im Wirtschaftsplan. */
+/** Die bisherige Monatsrate einer Einheit im Wirtschaftsplan. */
 export type WirtschaftsplanEinheitswerteEingabe = {
   readonly einheitId: number
   /** Bisheriges Hausgeld je Monat, einschließlich Rücklagen. */
   readonly bisherigerVorschussMonatlichCent: number
-  /** Geplante Rücklagen je Monat. */
-  readonly ruecklagenMonatlichCent: number
 }
+
+/** Die Jahresrücklage für das Planjahr und den Vergleich zum Vorjahr. */
+export type WirtschaftsplanPlanwerteEingabe = {
+  /** Alte gespeicherte Monatsraten bleiben lesbar, werden nicht mehr neu erfasst. */
+  readonly einheitswerte?: readonly WirtschaftsplanEinheitswerteEingabe[]
+  readonly ruecklagenGesamtCent: number | null
+  readonly ruecklagenVorjahrGesamtCent?: number | null
+  readonly ruecklagenVorjahrSchluessel?: RuecklagenVorjahrSchluessel | null
+}
+
+/** Automatisch berechenbare Schlüssel für die Rücklagenverteilung im Vorjahr. */
+export const ruecklagenVorjahrSchluesseltypen = [
+  'wohnflaeche',
+  'einheitenzahl',
+  'personenzahl',
+  'miteigentumsanteil',
+] as const satisfies readonly Schluesseltyp[]
+
+export type RuecklagenVorjahrSchluessel = (typeof ruecklagenVorjahrSchluesseltypen)[number]
 
 /** Was eine Einheit nach dem Wirtschaftsplan in der Periode aufzubringen hat. */
 export type Planvorschuss = {
   readonly einheit: Einheit
-  /** Die Summe ihrer Anteile an allen geplanten Kosten. */
+  /** Geplante Ausgaben abzüglich der geplanten Einnahmen. */
   readonly kostenCent: number
-  /** Ihre geplante Rücklage je Monat, oder `null`, solange sie noch fehlt. */
-  readonly ruecklagenMonatlichCent: number | null
+  /** Ihr geplanter Anteil an der Jahresrücklage, oder `null`, solange er offen ist. */
+  readonly ruecklagenJahrCent: number | null
+  /** Der eigene Anteil an der Rücklage des Vorjahres, sofern er erfasst ist. */
+  readonly ruecklagenVorjahrCent: number | null
   /** Ihr bisheriges Hausgeld je Monat, oder `null`, solange es noch fehlt. */
   readonly bisherigerVorschussMonatlichCent: number | null
   /** Kostenanteil und zwölf Rücklagenmonate; ohne Rücklagenangabe zunächst nur der Kostenanteil. */
@@ -104,17 +121,30 @@ export type Wirtschaftsplan = {
    * Kostenart planen ließe.
    */
   readonly posten: readonly Verteilungsposten[]
-  /** Die Summe der geplanten Kosten. */
+  /** Geplante Ausgaben abzüglich der Einnahmen. */
   readonly kostenCent: number
+  /** Die Summe der positiven Planbeträge. */
+  readonly ausgabenCent: number
+  /** Die Summe der geplanten Einnahmen, als positiver Betrag. */
+  readonly einnahmenCent: number
+  /** Die eine geplante Jahressumme der Rücklage. */
+  readonly ruecklagenGesamtCent: number | null
+  readonly ruecklagenVorjahrGesamtCent: number | null
+  readonly ruecklagenVorjahrSchluessel: RuecklagenVorjahrSchluessel | null
+  readonly ruecklagenVorjahrVerteilungVollstaendig: boolean
+  /** Der in Verteilung gewählte Schlüssel für die Rücklage. */
+  readonly ruecklagenSchluessel: Schluesseltyp | null
+  /** Ob die Jahressumme nach diesem Schlüssel vollständig zugeordnet ist. */
+  readonly ruecklagenVerteilungVollstaendig: boolean
   /**
    * Was davon auf die Einheiten verteilt werden konnte. Weicht es von
-   * `kostenCent` ab, blieb mindestens ein Posten ohne Gewicht — und genau diese
-   * Abweichung ist die Nachricht.
+   * `kostenCent` ab, blieb mindestens ein Posten ohne Gewicht —
+   * und genau diese Abweichung ist die Nachricht.
    */
   readonly verteiltCent: number
   /** Je Einheit ein Vorschuss, in der Reihenfolge der Einheiten. */
   readonly jeEinheit: readonly Planvorschuss[]
-  /** Ob Rücklage und bisheriger Monatsvorschuss je Einheit erfasst sind. */
+  /** Ob Rücklagenverteilung und Vorjahresvergleich vollständig sind. */
   readonly vorschussplanungVollstaendig: boolean
   /**
    * Je Eigentümer der Plan gegen den Zahlungseingang — auch für den ohne

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { BetriebskostenSeite } from './BetriebskostenSeite.tsx'
 import { BuchungenSeite } from './BuchungenSeite.tsx'
@@ -8,6 +8,7 @@ import { GemeinschaftFormular } from './GemeinschaftFormular.tsx'
 import { JahresabrechnungSeite } from './JahresabrechnungSeite.tsx'
 import { KostenartenSeite } from './KostenartenSeite.tsx'
 import { MietverhaeltnisseSeite } from './MietverhaeltnisseSeite.tsx'
+import { RuecklagenSeite } from './RuecklagenSeite.tsx'
 import { sendeAnfrage, type VermietungsbereichAntwort } from './api.ts'
 import { VerteilungSeite } from './VerteilungSeite.tsx'
 import { VorschuesseSeite } from './VorschuesseSeite.tsx'
@@ -20,11 +21,12 @@ const gemeinschaftsseiten = {
   eigentuemer: { beschriftung: 'Eigentümer', inhalt: EigentuemerSeite },
   einheiten: { beschriftung: 'Einheiten', inhalt: EinheitenSeite },
   kostenarten: { beschriftung: 'Kostenarten', inhalt: KostenartenSeite },
-  buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
   konto: { beschriftung: 'Konto', inhalt: KontoSeite },
+  buchungen: { beschriftung: 'Buchungen', inhalt: BuchungenSeite },
   verteilung: { beschriftung: 'Verteilung', inhalt: VerteilungSeite },
-  wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
+  ruecklagen: { beschriftung: 'Rücklagen', inhalt: RuecklagenSeite },
   vorschuesse: { beschriftung: 'Vorschüsse', inhalt: VorschuesseSeite },
+  wirtschaftsplan: { beschriftung: 'Wirtschaftsplan', inhalt: WirtschaftsplanSeite },
   jahresabrechnung: { beschriftung: 'Jahresabrechnung', inhalt: JahresabrechnungSeite },
 } as const
 
@@ -35,6 +37,12 @@ const vermietungsseiten = {
 type Seite = keyof typeof gemeinschaftsseiten | keyof typeof vermietungsseiten | 'mieterzeitraeume'
 type Gemeinschaftsseite = keyof typeof gemeinschaftsseiten
 type Vermietungsseite = keyof typeof vermietungsseiten
+const bereichstrennerNach = new Set<Gemeinschaftsseite>([
+  'einheiten',
+  'verteilung',
+  'vorschuesse',
+  'jahresabrechnung',
+])
 
 export function Anwendung() {
   return (
@@ -111,6 +119,39 @@ function Anwendungsinhalt() {
           Hausverwaltung
           <span>Stammdaten und Abrechnung</span>
         </p>
+        <div className="bereichslinks">
+          {(Object.keys(gemeinschaftsseiten) as Gemeinschaftsseite[]).map((kennung) => (
+            <Fragment key={kennung}>
+              <button
+                type="button"
+                aria-current={kennung === seite ? 'page' : undefined}
+                onClick={() => setSeite(kennung)}
+              >
+                {gemeinschaftsseiten[kennung].beschriftung}
+              </button>
+              {bereichstrennerNach.has(kennung) && <hr />}
+            </Fragment>
+          ))}
+          <button
+            type="button"
+            aria-current={seite === 'mieterzeitraeume' ? 'page' : undefined}
+            onClick={() => setSeite('mieterzeitraeume')}
+          >
+            Mieter &amp; Zeiträume
+          </button>
+          {vermietungAktiv &&
+            (Object.keys(vermietungsseiten) as Vermietungsseite[]).map((kennung) => (
+              <button
+                key={kennung}
+                className="unterbereich"
+                type="button"
+                aria-current={kennung === seite ? 'page' : undefined}
+                onClick={() => setSeite(kennung)}
+              >
+                {vermietungsseiten[kennung].beschriftung}
+              </button>
+            ))}
+        </div>
         <div className="zentrales-jahr">
           <label htmlFor="zentrales-jahr">Wirtschaftsperiode</label>
           <select
@@ -136,37 +177,6 @@ function Anwendungsinhalt() {
               {jahresfehler && <p role="status" className="abweichung">{jahresfehler}</p>}
             </form>
           </details>
-        </div>
-        <div className="bereichslinks">
-          {(Object.keys(gemeinschaftsseiten) as Gemeinschaftsseite[]).map((kennung) => (
-            <button
-              key={kennung}
-              type="button"
-              aria-current={kennung === seite ? 'page' : undefined}
-              onClick={() => setSeite(kennung)}
-            >
-              {gemeinschaftsseiten[kennung].beschriftung}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-current={seite === 'mieterzeitraeume' ? 'page' : undefined}
-            onClick={() => setSeite('mieterzeitraeume')}
-          >
-            Mieter &amp; Zeiträume
-          </button>
-          {vermietungAktiv &&
-            (Object.keys(vermietungsseiten) as Vermietungsseite[]).map((kennung) => (
-              <button
-                key={kennung}
-                className="unterbereich"
-                type="button"
-                aria-current={kennung === seite ? 'page' : undefined}
-                onClick={() => setSeite(kennung)}
-              >
-                {vermietungsseiten[kennung].beschriftung}
-              </button>
-            ))}
         </div>
       </nav>
       <main>

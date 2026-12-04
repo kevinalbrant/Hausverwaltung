@@ -3,7 +3,6 @@ import type { DatabaseSync } from 'node:sqlite'
 import { geltendeFassung } from './fassungen.ts'
 import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import {
-  zufuehrungErhaltungsruecklage,
   type Einheit,
   type PersonenzahlGewicht,
   type Verteilungsposten,
@@ -13,12 +12,11 @@ import { einheitenDerPeriode } from './einheiten.ts'
 import { nachweiseDerPeriode, summeCent } from './nachweise.ts'
 import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
 import {
-  gespeicherteErhaltungsruecklageVerteilung,
   personenzahlen as altePersonenzahlen,
 } from './umlageschluessel.ts'
 import { manuellErfassterNettobetrag } from './jahresbetragErhaltungsruecklage.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
-import { gewichtsquellen, postenJeKostenart, verteilePosten } from './verteilungsposten.ts'
+import { erhaltungsruecklageVerteilen, postenJeKostenart } from './verteilungsposten.ts'
 import { liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
@@ -62,9 +60,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
   // eigene Summenabfrage daneben wäre eine zweite Bedingung dafür, was
   // dazugehört, und die beiden liefen irgendwann auseinander.
   const nachweise = nachweiseDerPeriode(datenbank, gezeigt)
-  const nachEinheit = new Map(
-    personenzeiten.map((eintrag) => [eintrag.einheitId, eintrag.personentage]),
-  )
   const manuellZugefuehrtCent = manuellErfassterNettobetrag(datenbank, gezeigt)
   const zufuehrungCent =
     manuellZugefuehrtCent === null
@@ -83,7 +78,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
       datenbank,
       gezeigt,
       einheiten,
-      nachEinheit,
       personenzeiten,
       zufuehrungCent,
       manuellZugefuehrtCent,
@@ -122,22 +116,17 @@ function zufuehrungsposten(
   datenbank: DatabaseSync,
   jahr: number,
   einheiten: readonly Einheit[],
-  personenzahlen: ReadonlyMap<number, number | null>,
   personenzeiten: readonly PersonenzahlGewicht[],
   betragCent: number,
   manuellZugefuehrtCent: number | null,
 ): readonly Verteilungsposten[] {
   if (!fuehrtErhaltungsruecklage(datenbank)) return []
 
-  const werte = gespeicherteErhaltungsruecklageVerteilung(datenbank, jahr)
-  const posten = verteilePosten(
-    { kostenart: null, bezeichnung: zufuehrungErhaltungsruecklage },
-    werte.schluessel,
+  const posten = erhaltungsruecklageVerteilen(
+    datenbank,
+    jahr,
     betragCent,
     einheiten,
-    gewichtsquellen(personenzahlen, werte.festeAnteile),
-    werte.festeEurobetraege,
-    werte.verbrauch,
     personenzeiten,
   )
 

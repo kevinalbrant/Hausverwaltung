@@ -5,8 +5,6 @@ import type {
   VorschussEingabe,
   VorschussStapelEingabe,
   Vorschussuebersicht,
-  Wirtschaftsplan,
-  WirtschaftsplanEinheitswerteEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
 import {
@@ -14,7 +12,6 @@ import {
   sendeAnfrage,
   type Vorschussantwort,
   type VorschussStapelantwort,
-  type Wirtschaftsplanantwort,
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
@@ -23,7 +20,6 @@ import { Seitenkopf } from './Seitenkopf.tsx'
 import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 import { VorschussStapelFormular } from './VorschussStapelFormular.tsx'
-import { WirtschaftsplanMonatswerteFormular } from './WirtschaftsplanMonatswerteFormular.tsx'
 import { monatsname } from './monate.ts'
 
 export function VorschuesseSeite() {
@@ -41,8 +37,6 @@ export function VorschuesseSeite() {
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const { jahr } = useJahreskontext()
   const [stapelDialog, setStapelDialog] = useState(false)
-  const [wirtschaftsplan, setWirtschaftsplan] = useState<Wirtschaftsplan | null>(null)
-  const [planHinweis, setPlanHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -51,28 +45,6 @@ export function VorschuesseSeite() {
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Vorschüsse konnten nicht geladen werden.'))
   }, [abfrage, melde, uebernimm])
-
-  useEffect(() => {
-    setWirtschaftsplan(null)
-    setPlanHinweis('')
-    void sendeAnfrage<Wirtschaftsplanantwort>(`/api/wirtschaftsplan${abfrage}`)
-      .then((antwort) => setWirtschaftsplan(antwort.plan))
-      .catch(() => setPlanHinweis('Die Planwerte konnten nicht geladen werden.'))
-  }, [abfrage])
-
-  async function monatswerteSpeichern(
-    werte: readonly WirtschaftsplanEinheitswerteEingabe[],
-  ): Promise<void> {
-    if (wirtschaftsplan?.jahr === null || wirtschaftsplan === null) {
-      throw new Error('Für die Monatswerte ist kein Wirtschaftsplan geladen.')
-    }
-    const antwort = await sendeAnfrage<Wirtschaftsplanantwort>(
-      `/api/wirtschaftsplan/einheitswerte?jahr=${wirtschaftsplan.jahr}`,
-      'PUT',
-      werte,
-    )
-    setWirtschaftsplan(antwort.plan)
-  }
 
   async function speichern(id: number | null, eingabe: VorschussEingabe): Promise<void> {
     const abgefragtesJahr = jahrAbfrage(uebersicht)
@@ -147,42 +119,19 @@ export function VorschuesseSeite() {
         </p>
       ) : (
         <>
-          {wirtschaftsplan?.jahr === uebersicht.jahr ? (
-            <WirtschaftsplanMonatswerteFormular
-              plan={wirtschaftsplan}
-              speichern={monatswerteSpeichern}
-            />
-          ) : (
-            <p role="status" className={planHinweis === '' ? undefined : 'abweichung'}>
-              {planHinweis || 'Monatswerte werden geladen …'}
-            </p>
-          )}
-          <JeEigentuemer uebersicht={uebersicht} />
+          <JeEigentuemer
+            uebersicht={uebersicht}
+          />
           <Einzelvorschuesse
             uebersicht={uebersicht}
             aendern={(vorschuss) => bearbeite({ vorschuss })}
             loeschen={loeschen}
+            erfassbar={erfassbar}
+            erfassen={() => bearbeite({ vorschuss: null })}
+            gemeinsamErfassen={() => setStapelDialog(true)}
           />
         </>
       )}
-
-      <div className="knopfreihe">
-        <button
-          type="button"
-          className="haupt"
-          disabled={!erfassbar}
-          onClick={() => bearbeite({ vorschuss: null })}
-        >
-          Vorschuss erfassen
-        </button>
-        <button
-          type="button"
-          disabled={!erfassbar}
-          onClick={() => setStapelDialog(true)}
-        >
-          Monatsvorschüsse gemeinsam erfassen
-        </button>
-      </div>
 
       {uebersicht.jahr !== null && uebersicht.jeEigentuemer.length === 0 && (
         <p role="status">
@@ -255,7 +204,9 @@ export function VorschuesseSeite() {
  * über den einzelnen Zahlungen, weil die Frage, um derentwillen die Seite
  * geöffnet wird, an ihr hängt: von wem fehlt etwas?
  */
-function JeEigentuemer(eigenschaften: { uebersicht: Vorschussuebersicht }) {
+function JeEigentuemer(eigenschaften: {
+  uebersicht: Vorschussuebersicht
+}) {
   const { jeEigentuemer, jahr, summeCent } = eigenschaften.uebersicht
 
   return (
@@ -287,7 +238,7 @@ function JeEigentuemer(eigenschaften: { uebersicht: Vorschussuebersicht }) {
         {jeEigentuemer.length > 0 && (
           <tfoot>
             <tr>
-              <td>Nettozahlungen insgesamt</td>
+              <td>Summe</td>
               <td className="zahl">{alsEuro(summeCent)}</td>
             </tr>
           </tfoot>
@@ -308,6 +259,9 @@ function Einzelvorschuesse(eigenschaften: {
   uebersicht: Vorschussuebersicht
   aendern: (vorschuss: Vorschuss) => void
   loeschen: (vorschuss: Vorschuss, name: string) => void
+  erfassbar: boolean
+  erfassen: () => void
+  gemeinsamErfassen: () => void
 }) {
   const kontoname = new Map(
     eigenschaften.uebersicht.bankkonten.map((konto) => [konto.id, konto.bezeichnung]),
@@ -325,7 +279,27 @@ function Einzelvorschuesse(eigenschaften: {
     )
 
   return (
-    <div className="karte">
+    <section className="karte" aria-labelledby="einzelvorschuesse-titel">
+      <div className="knopfreihe tabellenaktion">
+        <h2 id="einzelvorschuesse-titel">Einzelne Vorschüsse</h2>
+        <div className="konto-aktionen">
+          <button
+            type="button"
+            className="haupt"
+            disabled={!eigenschaften.erfassbar}
+            onClick={eigenschaften.erfassen}
+          >
+            Vorschuss erfassen
+          </button>
+          <button
+            type="button"
+            disabled={!eigenschaften.erfassbar}
+            onClick={eigenschaften.gemeinsamErfassen}
+          >
+            Monatsvorschüsse gemeinsam erfassen
+          </button>
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
@@ -368,7 +342,7 @@ function Einzelvorschuesse(eigenschaften: {
           )}
         </tbody>
       </table>
-    </div>
+    </section>
   )
 }
 

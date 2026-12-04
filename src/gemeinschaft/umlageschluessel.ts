@@ -17,7 +17,6 @@ import {
   type Verbrauchsverteilung,
 } from './begriffe.ts'
 import { pruefeOffen } from './fassungen.ts'
-import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
@@ -54,9 +53,9 @@ export function festlegen(
 }
 
 /**
- * Legt für die Zuführung denselben Schlüssel und dieselben Gewichte wie für
- * eine Kostenart fest. Der eigene Speicherplatz folgt daraus, dass der Posten
- * keine Kostenart hat.
+ * Legt den Verteilungsschlüssel für die geplante oder tatsächliche Zuführung
+ * fest. Er kann bereits für die Planung gewählt werden, bevor ein Rücklagenkonto
+ * angelegt ist.
  */
 export function erhaltungsruecklageSchluesselFestlegen(
   datenbank: DatabaseSync,
@@ -65,12 +64,6 @@ export function erhaltungsruecklageSchluesselFestlegen(
 ): void {
   pruefeAngelegt(datenbank, jahr)
   pruefeOffen(datenbank, jahr, 'Schlüssel der Erhaltungsrücklage')
-
-  if (!fuehrtErhaltungsruecklage(datenbank)) {
-    throw new Eingabefehler(
-      'Schlüssel der Erhaltungsrücklage: zuerst ein Rücklagenkonto anlegen.',
-    )
-  }
 
   const werte = pruefeSchluesselEingabe(eingabe)
   speichereSchluessel(datenbank, jahr, { art: 'erhaltungsruecklage' }, werte)
