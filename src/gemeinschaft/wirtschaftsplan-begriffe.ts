@@ -91,6 +91,8 @@ export type Rueckstandszeile = {
    * Kosten nicht decken.
    */
   readonly differenzCent: number
+  /** Tatsächliche Vorschüsse des Vorjahres, netto; null, wenn kein Vorjahr vorliegt. */
+  readonly vorjahrGezahltCent: number | null
 }
 
 /**
@@ -132,6 +134,8 @@ export type Wirtschaftsplan = {
   readonly ruecklagenVorjahrGesamtCent: number | null
   readonly ruecklagenVorjahrSchluessel: RuecklagenVorjahrSchluessel | null
   readonly ruecklagenVorjahrVerteilungVollstaendig: boolean
+  /** Die Schlüsselgewichte und Anteile der geplanten Jahresrücklage. */
+  readonly ruecklagenposten: Verteilungsposten | null
   /** Der in Verteilung gewählte Schlüssel für die Rücklage. */
   readonly ruecklagenSchluessel: Schluesseltyp | null
   /** Ob die Jahressumme nach diesem Schlüssel vollständig zugeordnet ist. */

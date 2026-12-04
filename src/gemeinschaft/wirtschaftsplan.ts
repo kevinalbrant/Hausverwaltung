@@ -270,6 +270,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       ruecklagenVorjahrGesamtCent: null,
       ruecklagenVorjahrSchluessel: null,
       ruecklagenVorjahrVerteilungVollstaendig: true,
+      ruecklagenposten: null,
       ruecklagenSchluessel: null,
       ruecklagenVerteilungVollstaendig: false,
       jeEinheit: [],
@@ -312,6 +313,14 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     ruecklagenGesamtCent,
     vorjahrRuecklage.jeEinheit,
   )
+  const vorjahrZahlungen = jahre.includes(gezeigt - 1)
+    ? new Map(
+        vorschussuebersicht(datenbank, gezeigt - 1).jeEigentuemer.map((zeile) => [
+          zeile.eigentuemer.id,
+          zeile.summeCent,
+        ] as const),
+      )
+    : null
 
   return {
     jahr: gezeigt,
@@ -326,6 +335,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     ruecklagenVorjahrGesamtCent: vorjahrRuecklage.gesamtCent,
     ruecklagenVorjahrSchluessel: vorjahrRuecklage.schluessel,
     ruecklagenVorjahrVerteilungVollstaendig: vorjahrRuecklage.vollstaendig,
+    ruecklagenposten,
     ruecklagenSchluessel: ruecklagenposten.schluessel,
     ruecklagenVerteilungVollstaendig,
     jeEinheit,
@@ -336,6 +346,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     jeEigentuemer: rueckstaende(
       jeEinheit,
       vorschussuebersicht(datenbank, gezeigt).jeEigentuemer,
+      vorjahrZahlungen,
     ),
     vollstaendigkeit: bestimmeVollstaendigkeit(posten, einheiten),
     abgeschlossen: geltendeFassung(datenbank, gezeigt) !== null,
@@ -476,6 +487,7 @@ function ruecklagenVorjahr(
 function rueckstaende(
   jeEinheit: readonly Planvorschuss[],
   jeEigentuemer: readonly Vorschusszeile[],
+  vorjahrZahlungen: ReadonlyMap<number, number> | null,
 ): readonly Rueckstandszeile[] {
   return jeEigentuemer.map((zeile) => {
     const eigeneEinheiten = jeEinheit.filter(
@@ -496,6 +508,8 @@ function rueckstaende(
       // Gezahlt minus geplant: negativ heißt Rückstand — dasselbe Vorzeichen
       // wie beim Zahlungssaldo, damit beide Zahlen gleich zu lesen sind.
       differenzCent: gezahltCent - geplantCent,
+      vorjahrGezahltCent: vorjahrZahlungen?.get(zeile.eigentuemer.id) ??
+        (vorjahrZahlungen === null ? null : 0),
     }
   })
 }

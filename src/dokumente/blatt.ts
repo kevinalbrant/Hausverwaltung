@@ -79,6 +79,8 @@ export function tabelle(eigenschaften: {
   readonly titel: string
   readonly spalten: readonly Spalte[]
   readonly zeilen: readonly (readonly Zelle[])[]
+  /** Eine hervorgehobene Summenzeile am Ende des Tabellenkörpers. */
+  readonly zwischensumme?: readonly Zelle[]
   readonly fuss?: readonly (readonly Zelle[])[]
   readonly leer?: string
   /**
@@ -97,7 +99,7 @@ export function tabelle(eigenschaften: {
    * verschiebt alle folgenden — und mit ihnen die Ausrichtung, an der die
    * Beträge einer Fußzeile untereinanderstehen.
    */
-  const reihe = (zellen: readonly Zelle[]): string => {
+  const reihe = (zellen: readonly Zelle[], klasse?: string): string => {
     let spalte = 0
     const gesetzt = zellen.map((inhalt) => {
       const zahl = spalten[spalte]?.zahl === true
@@ -109,13 +111,17 @@ export function tabelle(eigenschaften: {
       return `<td${spanne}${zahl ? ' class="zahl"' : ''}>${text(inhalt.wert)}${nebenbei}</td>`
     })
 
-    return `<tr>${gesetzt.join('')}</tr>`
+    return `<tr${klasse === undefined ? '' : ` class="${klasse}"`}>${gesetzt.join('')}</tr>`
   }
 
   const koerper =
     zeilen.length > 0
-      ? zeilen.map(reihe).join('\n')
+      ? zeilen.map((zellen) => reihe(zellen)).join('\n')
       : `<tr><td colspan="${spalten.length}" class="leer">${text(leer)}</td></tr>`
+  const zwischensumme =
+    eigenschaften.zwischensumme === undefined
+      ? ''
+      : reihe(eigenschaften.zwischensumme, 'zwischensumme')
 
   return [
     eigenschaften.ungeteilt === true ? '<table class="ungeteilt">' : '<table>',
@@ -123,8 +129,10 @@ export function tabelle(eigenschaften: {
     `<thead><tr>${spalten
       .map((spalte) => `<th scope="col"${spalte.zahl === true ? ' class="zahl"' : ''}>${text(spalte.kopf)}</th>`)
       .join('')}</tr></thead>`,
-    `<tbody>${koerper}</tbody>`,
-    ...(fuss.length === 0 ? [] : [`<tfoot>${fuss.map(reihe).join('\n')}</tfoot>`]),
+    `<tbody>${[koerper, zwischensumme].filter(Boolean).join('\n')}</tbody>`,
+    ...(fuss.length === 0
+      ? []
+      : [`<tfoot>${fuss.map((zellen) => reihe(zellen)).join('\n')}</tfoot>`]),
     '</table>',
   ].join('\n')
 }
@@ -217,6 +225,8 @@ export function blatt(eigenschaften: {
   }
   /** Ob die Fußleiste die aktuelle Druckseite benennt. */
   readonly seitenzahlen?: boolean
+  /** Tabellen erhalten eine kleinere Schrift, wenn das Dokument viele Zahlen enthält. */
+  readonly kleinereTabellen?: boolean
   readonly anschreiben?: string
   readonly fusszeile: string
   readonly abschnitte: readonly string[]
@@ -230,6 +240,7 @@ export function blatt(eigenschaften: {
     empfaenger,
     zahlungsverbindung,
     seitenzahlen = false,
+    kleinereTabellen = false,
     anschreiben,
     fusszeile,
   } = eigenschaften
@@ -269,7 +280,7 @@ export function blatt(eigenschaften: {
 ${stil}${seitenzahl}
 </style>
 </head>
-<body>
+<body${kleinereTabellen ? ' class="kleinere-tabellen"' : ''}>
 <header class="briefkopf">
   <div class="absender">
     ${anschriftenblock(absender.name, absender.anschrift, '    ')}${
@@ -458,6 +469,16 @@ table {
   break-inside: auto;
 }
 
+.kleinere-tabellen table {
+  font-size: 8pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.kleinere-tabellen caption {
+  font-size: 9.5pt;
+}
+
 caption {
   padding-bottom: 2mm;
   text-align: left;
@@ -519,6 +540,12 @@ tfoot td {
 
 tfoot tr:first-child td {
   border-top: 0.8pt solid #14181d;
+}
+
+tr.zwischensumme td {
+  border-top: 0.8pt solid #14181d;
+  border-bottom: none;
+  font-weight: 700;
 }
 
 .nebenbei {
