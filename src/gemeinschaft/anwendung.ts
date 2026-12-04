@@ -31,6 +31,7 @@ import type {
   VorschussStapelEingabe,
   Vorschussuebersicht,
   Wirtschaftsplan,
+  WirtschaftsplanEinheitswerteEingabe,
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
@@ -114,6 +115,7 @@ export {
   type Vorschussuebersicht,
   type Vorschusszeile,
   type Wirtschaftsplan,
+  type WirtschaftsplanEinheitswerteEingabe,
 } from './begriffe.ts'
 
 export type { PersonenzahlGewicht, PersonenzahlZeitraum } from './begriffe.ts'
@@ -277,6 +279,11 @@ export type GemeinschaftAnwendung = {
    * Betrag ohne Vorzeichen. Was nicht mitkommt, ist danach nicht geplant.
    */
   wirtschaftsplanFestlegen(jahr: number, geplanteKosten: readonly GeplanteKosten[]): void
+  /** Ersetzt die bisherigen Monatsraten und Rücklagen je Einheit des Plans. */
+  wirtschaftsplanEinheitswerteFestlegen(
+    jahr: number,
+    werte: readonly WirtschaftsplanEinheitswerteEingabe[],
+  ): void
   /**
    * Der Wirtschaftsplan einer Periode: die geplanten Kosten, die daraus nach
    * den Umlageschlüsseln derselben Periode abgeleiteten Vorschüsse je Einheit
@@ -445,6 +452,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
 
     wirtschaftsplanFestlegen: (jahr, geplanteKosten) =>
       wirtschaftsplan.festlegen(datenbank, jahr, geplanteKosten),
+    wirtschaftsplanEinheitswerteFestlegen: (jahr, werte) =>
+      wirtschaftsplan.einheitswerteFestlegen(datenbank, jahr, werte),
     wirtschaftsplan: (jahr) => wirtschaftsplan.plan(datenbank, jahr),
 
     vorschussErfassen: (eingabe) => vorschuesse.erfassen(datenbank, eingabe),

@@ -5,6 +5,8 @@ import type {
   VorschussEingabe,
   VorschussStapelEingabe,
   Vorschussuebersicht,
+  Wirtschaftsplan,
+  WirtschaftsplanEinheitswerteEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import { alsEuro, alsTag } from './anzeige.ts'
 import {
@@ -12,6 +14,7 @@ import {
   sendeAnfrage,
   type Vorschussantwort,
   type VorschussStapelantwort,
+  type Wirtschaftsplanantwort,
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { useFormular } from './formular.ts'
@@ -20,6 +23,7 @@ import { Seitenkopf } from './Seitenkopf.tsx'
 import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { VorschussFormular } from './VorschussFormular.tsx'
 import { VorschussStapelFormular } from './VorschussStapelFormular.tsx'
+import { WirtschaftsplanMonatswerteFormular } from './WirtschaftsplanMonatswerteFormular.tsx'
 import { monatsname } from './monate.ts'
 
 export function VorschuesseSeite() {
@@ -37,6 +41,8 @@ export function VorschuesseSeite() {
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const { jahr } = useJahreskontext()
   const [stapelDialog, setStapelDialog] = useState(false)
+  const [wirtschaftsplan, setWirtschaftsplan] = useState<Wirtschaftsplan | null>(null)
+  const [planHinweis, setPlanHinweis] = useState('')
 
   const abfrage = jahr === '' ? '' : `?jahr=${jahr}`
 
@@ -45,6 +51,28 @@ export function VorschuesseSeite() {
       .then((antwort) => uebernimm(antwort.uebersicht))
       .catch(() => melde('Die Vorschüsse konnten nicht geladen werden.'))
   }, [abfrage, melde, uebernimm])
+
+  useEffect(() => {
+    setWirtschaftsplan(null)
+    setPlanHinweis('')
+    void sendeAnfrage<Wirtschaftsplanantwort>(`/api/wirtschaftsplan${abfrage}`)
+      .then((antwort) => setWirtschaftsplan(antwort.plan))
+      .catch(() => setPlanHinweis('Die Planwerte konnten nicht geladen werden.'))
+  }, [abfrage])
+
+  async function monatswerteSpeichern(
+    werte: readonly WirtschaftsplanEinheitswerteEingabe[],
+  ): Promise<void> {
+    if (wirtschaftsplan?.jahr === null || wirtschaftsplan === null) {
+      throw new Error('Für die Monatswerte ist kein Wirtschaftsplan geladen.')
+    }
+    const antwort = await sendeAnfrage<Wirtschaftsplanantwort>(
+      `/api/wirtschaftsplan/einheitswerte?jahr=${wirtschaftsplan.jahr}`,
+      'PUT',
+      werte,
+    )
+    setWirtschaftsplan(antwort.plan)
+  }
 
   async function speichern(id: number | null, eingabe: VorschussEingabe): Promise<void> {
     const abgefragtesJahr = jahrAbfrage(uebersicht)
@@ -119,6 +147,16 @@ export function VorschuesseSeite() {
         </p>
       ) : (
         <>
+          {wirtschaftsplan?.jahr === uebersicht.jahr ? (
+            <WirtschaftsplanMonatswerteFormular
+              plan={wirtschaftsplan}
+              speichern={monatswerteSpeichern}
+            />
+          ) : (
+            <p role="status" className={planHinweis === '' ? undefined : 'abweichung'}>
+              {planHinweis || 'Monatswerte werden geladen …'}
+            </p>
+          )}
           <JeEigentuemer uebersicht={uebersicht} />
           <Einzelvorschuesse
             uebersicht={uebersicht}

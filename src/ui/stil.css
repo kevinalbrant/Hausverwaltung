@@ -438,15 +438,21 @@ td .nebenbei {
   padding: 0;
 }
 
+.verteilung-karte {
+  padding: 0;
+}
+
 .konto-jahresbewegungen h2,
-.konto-bankkonten h2 {
+.konto-bankkonten h2,
+.verteilung-karte h2 {
   margin: 0;
   padding: 0.2rem 0 0.8rem;
   font-size: 1rem;
   font-weight: 600;
 }
 
-.konto-jahresbewegungen h2 {
+.konto-jahresbewegungen h2,
+.verteilung-karte h2 {
   padding: 1rem 1.25rem 1.2rem;
 }
 
@@ -474,6 +480,8 @@ td .nebenbei {
 
 .einheiten-personen-titel h2 {
   margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .einheiten-personen-info {

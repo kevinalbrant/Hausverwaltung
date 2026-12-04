@@ -26,24 +26,26 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     anschrift: { strasse: 'Kurze Straße 12', plz: '30159', ort: 'Hannover' },
   })
 
-  anwendung.einheitAnlegen({
-    bezeichnung: 'Wohnung 1, Erdgeschoss links',
-    miteigentumsanteil: 400,
-    wohnflaecheQuadratdezimeter: 6840,
-    eigentuemerId: vera,
-  })
-  anwendung.einheitAnlegen({
-    bezeichnung: 'Wohnung 2, Erdgeschoss rechts',
-    miteigentumsanteil: 400,
-    wohnflaecheQuadratdezimeter: 7650,
-    eigentuemerId: marlene,
-  })
-  anwendung.einheitAnlegen({
-    bezeichnung: 'Wohnung 3, 1. Obergeschoss links',
-    miteigentumsanteil: 200,
-    wohnflaecheQuadratdezimeter: 5200,
-    eigentuemerId: marlene,
-  })
+  const einheiten = [
+    anwendung.einheitAnlegen({
+      bezeichnung: 'Wohnung 1, Erdgeschoss links',
+      miteigentumsanteil: 400,
+      wohnflaecheQuadratdezimeter: 6840,
+      eigentuemerId: vera,
+    }),
+    anwendung.einheitAnlegen({
+      bezeichnung: 'Wohnung 2, Erdgeschoss rechts',
+      miteigentumsanteil: 400,
+      wohnflaecheQuadratdezimeter: 7650,
+      eigentuemerId: marlene,
+    }),
+    anwendung.einheitAnlegen({
+      bezeichnung: 'Wohnung 3, 1. Obergeschoss links',
+      miteigentumsanteil: 200,
+      wohnflaecheQuadratdezimeter: 5200,
+      eigentuemerId: marlene,
+    }),
+  ]
 
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
   const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
@@ -55,6 +57,14 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     { kostenartId: versicherung, betragCent: 100000 },
     { kostenartId: hausreinigung, betragCent: 50000 },
   ])
+  anwendung.wirtschaftsplanEinheitswerteFestlegen(
+    2027,
+    einheiten.map((einheitId) => ({
+      einheitId,
+      bisherigerVorschussMonatlichCent: 0,
+      ruecklagenMonatlichCent: 0,
+    })),
+  )
 
   return { vera, marlene, versicherung, hausreinigung }
 }
@@ -74,8 +84,8 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   assert.match(dokument.html, /1\.500,00/)
   // Ihr Anteil: 400 von 1000, also 600 € im Jahr und 50 € im Monat.
   assert.match(dokument.html, /600,00/)
-  assert.match(dokument.html, /Jahresvorschuss 2027/)
-  assert.match(dokument.html, /Abgeleitete Monatsrate/)
+  assert.match(dokument.html, /Hausgeld-Vorschüsse geplant/)
+  assert.match(dokument.html, /Neu monatlich/)
   assert.match(dokument.html, /50,00/)
   assert.doesNotMatch(dokument.html, /<p class="fassungsvermerk">|Fälligkeit:/)
 })
@@ -119,7 +129,7 @@ test('die Monatsrate mehrerer eigener Einheiten leitet sich aus ihrem Jahresgesa
   // Die beiden eigenen Jahresanteile summieren sich auf 600,04 €; ihr Zwölftel
   // ist 50,00 € auf volle Cent gerundet.
   assert.match(dokument.html, /600,04/)
-  assert.match(dokument.html, /Abgeleitete Monatsrate \(Jahresvorschuss ÷ 12, auf Cent gerundet\)/)
+  assert.match(dokument.html, /Neufestsetzung der Beträge/)
   assert.match(dokument.html, /50,00/)
 })
 

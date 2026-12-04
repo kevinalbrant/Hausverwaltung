@@ -1148,4 +1148,20 @@ export const migrationen: readonly Migration[] = [
         END;
     `,
   },
+  {
+    version: 36,
+    name: 'wirtschaftsplan-monatswerte-je-einheit',
+    sql: `
+      -- Die bisherige Monatsrate und die geplante monatliche Rücklage gehören
+      -- zu einer Einheit und einer Wirtschaftsperiode. Sie sind Planwerte,
+      -- keine tatsächlichen Zahlungseingänge.
+      CREATE TABLE wirtschaftsplan_einheit (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        einheit_id INTEGER NOT NULL REFERENCES einheit (id) ON DELETE CASCADE,
+        bisheriger_vorschuss_monatlich_cent INTEGER NOT NULL CHECK (bisheriger_vorschuss_monatlich_cent >= 0),
+        ruecklagen_monatlich_cent INTEGER NOT NULL CHECK (ruecklagen_monatlich_cent >= 0),
+        PRIMARY KEY (jahr, einheit_id)
+      ) WITHOUT ROWID, STRICT;
+    `,
+  },
 ]

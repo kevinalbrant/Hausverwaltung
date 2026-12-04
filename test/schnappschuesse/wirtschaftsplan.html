@@ -45,6 +45,19 @@ body {
   color: #5a636e;
 }
 
+.zahlungsverbindung {
+  margin-left: auto;
+  font-size: 8pt;
+}
+
+.zahlungsverbindung p {
+  margin: 0;
+}
+
+.zahlungsaufforderung {
+  font-weight: 600;
+}
+
 .fassungsvermerk {
   flex: none;
   padding: 1mm 3mm;
@@ -203,6 +216,15 @@ tfoot tr:first-child td {
   color: #5a636e;
 }
 
+
+@page {
+  @bottom-right {
+    content: "Seite " counter(page);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 7.5pt;
+    color: #5a636e;
+  }
+}
 </style>
 </head>
 <body>
@@ -212,6 +234,13 @@ tfoot tr:first-child td {
     <p>Lindenstraße 7</p>
     <p>30159 Hannover</p>
     <p class="kopfzeile">Verwaltet von Vera Brandt, Lindenstraße 7</p>
+  </div>
+  <div class="zahlungsverbindung">
+    <p class="zahlungsaufforderung">Zahlungen bitte nur auf:</p>
+    <p class="name">Wohnungseigentümergemeinschaft Lindenstraße 7</p>
+    <p>Sparkasse Hannover</p>
+    <p>IBAN DE02500105170137075030</p>
+    <p>BIC SPKHDE2HXXX</p>
   </div>
 </header>
 <p class="drucktag">Hannover, 18. September 2026</p>
@@ -223,43 +252,54 @@ tfoot tr:first-child td {
 </address>
 
 <h1>Wirtschaftsplan 2027</h1>
-<p class="untertitel">Geplante Vorschüsse für Kupfer &amp; Kupfer Grundbesitz — Wirtschaftsperiode 2027</p>
+<p class="untertitel">Vorschüsse für Kupfer &amp; Kupfer Grundbesitz - Berechnungszeitraum 01.01.2027 - 31.12.2027</p>
 
 <section class="anschreiben">
 <p>anbei erhalten Sie den Wirtschaftsplan für das kommende Wirtschaftsjahr.</p>
 </section>
 
 <table>
-<caption>Geplante Kosten 2027</caption>
-<thead><tr><th scope="col">Kostenart</th><th scope="col">Umlageschlüssel</th><th scope="col" class="zahl">Geplant</th></tr></thead>
-<tbody><tr><td>Versicherung</td><td>Miteigentumsanteil<span class="nebenbei">Gesamtschlüsselwert: 1.000 MEA</span></td><td class="zahl">1.000,00 €</td></tr>
-<tr><td>Hausreinigung</td><td>Miteigentumsanteil<span class="nebenbei">Gesamtschlüsselwert: 1.000 MEA</span></td><td class="zahl">500,00 €</td></tr></tbody>
-<tfoot><tr><td colspan="2">Geplante Kosten insgesamt</td><td class="zahl">1.500,00 €</td></tr></tfoot>
+<caption>1. Ausgaben - nicht auf Mieter umlagefähig 2027</caption>
+<thead><tr><th scope="col">Kostenart</th><th scope="col">Umlageschlüssel</th><th scope="col">Schlüsselwert gesamt</th><th scope="col">Ihr Schlüsselwert</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Versicherung</td><td>Miteigentumsanteil</td><td>Gesamtschlüsselwert: 1.000 MEA</td><td>Wohnung 2, Erdgeschoss rechts: 400 von 1.000 MEA · Wohnung 3, 1. Obergeschoss links: 200 von 1.000 MEA</td><td class="zahl">1.000,00 €</td><td class="zahl">600,00 €</td></tr>
+<tr><td>Hausreinigung</td><td>Miteigentumsanteil</td><td>Gesamtschlüsselwert: 1.000 MEA</td><td>Wohnung 2, Erdgeschoss rechts: 400 von 1.000 MEA · Wohnung 3, 1. Obergeschoss links: 200 von 1.000 MEA</td><td class="zahl">500,00 €</td><td class="zahl">300,00 €</td></tr></tbody>
+<tfoot><tr><td colspan="4">Zwischensumme</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tfoot>
 </table>
 
 <table class="ungeteilt">
-<caption>Ihr Vorschuss — Wohnung 2, Erdgeschoss rechts</caption>
-<thead><tr><th scope="col">Kostenart</th><th scope="col" class="zahl">Ausgangsbetrag</th><th scope="col">Schlüsselwert</th><th scope="col" class="zahl">Ihr Jahresanteil</th></tr></thead>
-<tbody><tr><td>Versicherung<span class="nebenbei">Miteigentumsanteil</span></td><td class="zahl">1.000,00 €</td><td>400 von 1.000 MEA</td><td class="zahl">400,00 €</td></tr>
-<tr><td>Hausreinigung<span class="nebenbei">Miteigentumsanteil</span></td><td class="zahl">500,00 €</td><td>400 von 1.000 MEA</td><td class="zahl">200,00 €</td></tr></tbody>
-<tfoot><tr><td colspan="3">Jahresvorschuss 2027</td><td class="zahl">600,00 €</td></tr></tfoot>
+<caption>Ausgaben Voranschlag 2027</caption>
+<thead><tr><th scope="col">Ausgaben</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Geplante Ausgaben insgesamt</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
 </table>
 
 <table class="ungeteilt">
-<caption>Ihr Vorschuss — Wohnung 3, 1. Obergeschoss links</caption>
-<thead><tr><th scope="col">Kostenart</th><th scope="col" class="zahl">Ausgangsbetrag</th><th scope="col">Schlüsselwert</th><th scope="col" class="zahl">Ihr Jahresanteil</th></tr></thead>
-<tbody><tr><td>Versicherung<span class="nebenbei">Miteigentumsanteil</span></td><td class="zahl">1.000,00 €</td><td>200 von 1.000 MEA</td><td class="zahl">200,00 €</td></tr>
-<tr><td>Hausreinigung<span class="nebenbei">Miteigentumsanteil</span></td><td class="zahl">500,00 €</td><td>200 von 1.000 MEA</td><td class="zahl">100,00 €</td></tr></tbody>
-<tfoot><tr><td colspan="3">Jahresvorschuss 2027</td><td class="zahl">300,00 €</td></tr></tfoot>
+<caption>2. Rücklagen 2027</caption>
+<thead><tr><th scope="col">Zeitraum</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Rücklagen pro Monat</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr>
+<tr><td>Rücklagen im Jahr</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
 </table>
 
 <table class="ungeteilt">
-<caption>Ihre Einheiten zusammen</caption>
-<thead><tr><th scope="col">Einheit</th><th scope="col" class="zahl">Jahresvorschuss 2027</th></tr></thead>
-<tbody><tr><td>Wohnung 2, Erdgeschoss rechts</td><td class="zahl">600,00 €</td></tr>
-<tr><td>Wohnung 3, 1. Obergeschoss links</td><td class="zahl">300,00 €</td></tr></tbody>
-<tfoot><tr><td>Jahresvorschuss zusammen</td><td class="zahl">900,00 €</td></tr>
-<tr><td>Abgeleitete Monatsrate (Jahresvorschuss ÷ 12, auf Cent gerundet)</td><td class="zahl">75,00 €</td></tr></tfoot>
+<caption>3. Einnahmen 2027</caption>
+<thead><tr><th scope="col">Hausgeld</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Vorschüsse geplant</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr>
+<tr><td>Vorschüsse eingegangen</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
+</table>
+
+<table class="ungeteilt">
+<caption>4. Gesamtsummen 2027</caption>
+<thead><tr><th scope="col">Posten</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Ausgaben</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr>
+<tr><td>Rücklagen</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr>
+<tr><td>Hausgeld-Vorschüsse geplant</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
+</table>
+
+<table class="ungeteilt">
+<caption>5. Neufestsetzung der Beträge ab 1.1.27</caption>
+<thead><tr><th scope="col">Einheit</th><th scope="col" class="zahl">Bisher monatlich</th><th scope="col" class="zahl">Neu monatlich</th><th scope="col" class="zahl">Differenz</th></tr></thead>
+<tbody><tr><td>Wohnung 2, Erdgeschoss rechts</td><td class="zahl">0,00 €</td><td class="zahl">50,00 €</td><td class="zahl">50,00 €</td></tr>
+<tr><td>Wohnung 3, 1. Obergeschoss links</td><td class="zahl">0,00 €</td><td class="zahl">25,00 €</td><td class="zahl">25,00 €</td></tr></tbody>
+<tfoot><tr><td>Gesamt</td><td class="zahl">0,00 €</td><td class="zahl">75,00 €</td><td class="zahl">75,00 €</td></tr></tfoot>
 </table>
 
 <footer class="fussleiste">

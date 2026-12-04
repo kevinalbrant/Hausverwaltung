@@ -29,6 +29,12 @@
         ],
         "createdAt": "2026-12-01T17:57:31.213Z",
         "reason": "Codex review: this generated print snapshot has body line-height 1.45; the flagged 1.2 applies only to the single-line 15pt h1, so the body-copy readability rule does not apply."
+      },
+      {
+        "rule": "overused-font",
+        "value": "helvetica",
+        "createdAt": "2026-12-04T13:39:21.223Z",
+        "reason": "Agent: this is the established print-PDF font stack in src/dokumente/blatt.ts; the page number intentionally matches the same document typography and the detector rule is aimed at web brand-font distinctiveness."
       }
     ]
   }

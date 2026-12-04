@@ -10,6 +10,7 @@ import {
   type Verteilungsposten,
   type Vorschusszeile,
   type Wirtschaftsplan,
+  type WirtschaftsplanEinheitswerteEingabe,
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
 import { geltendeFassung, pruefeOffen } from './fassungen.ts'
@@ -20,15 +21,14 @@ import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { liste as periodenliste, pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
- * Die Vorausschau auf eine Wirtschaftsperiode: was sie kosten soll und was
- * daraus je Eigentümer an Vorschuss folgt.
+ * Die Vorausschau auf eine Wirtschaftsperiode: geplante Kosten, bisherige
+ * Monatsraten und Rücklagen je Einheit — getrennt von tatsächlichen Zahlungen.
  *
- * Erfasst wird allein der geplante Betrag je Kostenart. Alles andere wird
- * gerechnet — und zwar durch dieselbe Verteilung, die auch die Jahresabrechnung
- * benutzt: derselbe Umlageschlüssel derselben Periode, dieselben Gewichte,
- * dieselbe Restcent-Zuteilung. Nur so bleiben Planung und Abrechnung
- * vergleichbar; ein mitgeschriebener Vorschuss je Einheit liefe mit der ersten
- * Schlüsseländerung von der Abrechnung fort.
+ * Die Kostenanteile werden durch dieselbe Verteilung gerechnet, die auch die
+ * Jahresabrechnung benutzt: derselbe Umlageschlüssel derselben Periode,
+ * dieselben Gewichte, dieselbe Restcent-Zuteilung. Der bisherige Monatsvorschuss
+ * und die monatliche Rücklage werden je Einheit erfasst, weil sie nicht aus
+ * Kostenanteilen folgen.
  *
  * Aus dem Plan entsteht keine Sollstellung (ADR-0001). Der Rückstand, den diese
  * Auskunft zeigt, ist nichts Gebuchtes, sondern eine Differenz: geplanter
@@ -82,6 +82,58 @@ export function festlegen(
   )
 }
 
+/** Ersetzt die bisherigen Monatsraten und Rücklagenwerte aller Einheiten. */
+export function einheitswerteFestlegen(
+  datenbank: DatabaseSync,
+  jahr: number,
+  werte: readonly WirtschaftsplanEinheitswerteEingabe[],
+): void {
+  pruefeAngelegt(datenbank, jahr)
+  pruefeOffen(datenbank, jahr, 'Wirtschaftsplan')
+
+  if (!Array.isArray(werte)) {
+    throw new Eingabefehler('Wirtschaftsplan: erwartet werden Monatswerte je Einheit.')
+  }
+  const einheiten = einheitenDerPeriode(datenbank, jahr)
+  const erwartet = new Set(einheiten.map((einheit) => einheit.id))
+  const erhalten = new Set<number>()
+  for (const wert of werte) {
+    pruefeForm('Wirtschaftsplan-Monatswerte', [
+      ['einheitId', wert?.einheitId, 'ganzzahlAbNull'],
+      ['bisherigerVorschussMonatlichCent', wert?.bisherigerVorschussMonatlichCent, 'ganzzahlAbNull'],
+      ['ruecklagenMonatlichCent', wert?.ruecklagenMonatlichCent, 'ganzzahlAbNull'],
+    ])
+    if (!erwartet.has(wert.einheitId) || erhalten.has(wert.einheitId)) {
+      throw new Eingabefehler(
+        'Wirtschaftsplan: Monatswerte müssen genau einmal je Einheit der Periode vorliegen.',
+      )
+    }
+    erhalten.add(wert.einheitId)
+  }
+  if (erhalten.size !== erwartet.size) {
+    throw new Eingabefehler(
+      'Wirtschaftsplan: Monatswerte müssen genau einmal je Einheit der Periode vorliegen.',
+    )
+  }
+
+  schreibeInEinemZug(datenbank, 'Monatswerte konnten nicht gespeichert werden.', () => {
+    datenbank.prepare('DELETE FROM wirtschaftsplan_einheit WHERE jahr = ?').run(jahr)
+    const einfuegen = datenbank.prepare(
+      `INSERT INTO wirtschaftsplan_einheit (
+         jahr, einheit_id, bisheriger_vorschuss_monatlich_cent, ruecklagen_monatlich_cent
+       ) VALUES (?, ?, ?, ?)`,
+    )
+    for (const wert of werte) {
+      einfuegen.run(
+        jahr,
+        wert.einheitId,
+        wert.bisherigerVorschussMonatlichCent,
+        wert.ruecklagenMonatlichCent,
+      )
+    }
+  })
+}
+
 /**
  * Der Wirtschaftsplan einer Periode: geplante Kosten, daraus abgeleitete
  * Vorschüsse je Einheit und die Gegenüberstellung mit den Zahlungseingängen.
@@ -107,6 +159,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       verteiltCent: 0,
       jeEinheit: [],
       jeEigentuemer: [],
+      vorschussplanungVollstaendig: true,
       vollstaendigkeit: { vollstaendig: true, gruende: [] },
       abgeschlossen: false,
     }
@@ -122,7 +175,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     (kostenart) => geplant.get(kostenart.id) ?? 0,
     personenzeiten,
   )
-  const jeEinheit = vorschuesseJeEinheit(einheiten, posten)
+  const jeEinheit = vorschuesseJeEinheit(einheiten, posten, monatswerte(datenbank, gezeigt))
 
   return {
     jahr: gezeigt,
@@ -130,8 +183,13 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     einheiten,
     posten,
     kostenCent: summe(posten.map((eintrag) => eintrag.betragCent)),
-    verteiltCent: summe(jeEinheit.map((eintrag) => eintrag.vorschussCent)),
+    verteiltCent: summe(jeEinheit.map((eintrag) => eintrag.kostenCent)),
     jeEinheit,
+    vorschussplanungVollstaendig: jeEinheit.every(
+      (eintrag) =>
+        eintrag.bisherigerVorschussMonatlichCent !== null &&
+        eintrag.ruecklagenMonatlichCent !== null,
+    ),
     jeEigentuemer: rueckstaende(
       jeEinheit,
       vorschussuebersicht(datenbank, gezeigt).jeEigentuemer,
@@ -151,11 +209,21 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
 function vorschuesseJeEinheit(
   einheiten: readonly Einheit[],
   posten: readonly Verteilungsposten[],
+  werteJeEinheit: ReadonlyMap<number, WirtschaftsplanEinheitswerteEingabe>,
 ): readonly Planvorschuss[] {
-  return einheiten.map((einheit, stelle) => ({
-    einheit,
-    vorschussCent: summe(posten.map((eintrag) => eintrag.anteile[stelle]?.betragCent ?? 0)),
-  }))
+  return einheiten.map((einheit, stelle) => {
+    const werte = werteJeEinheit.get(einheit.id)
+    const kostenCent = summe(posten.map((eintrag) => eintrag.anteile[stelle]?.betragCent ?? 0))
+    const ruecklagenMonatlichCent = werte?.ruecklagenMonatlichCent ?? null
+
+    return {
+      einheit,
+      kostenCent,
+      ruecklagenMonatlichCent,
+      bisherigerVorschussMonatlichCent: werte?.bisherigerVorschussMonatlichCent ?? null,
+      vorschussCent: kostenCent + (ruecklagenMonatlichCent ?? 0) * 12,
+    }
+  })
 }
 
 /**
@@ -202,6 +270,29 @@ function rueckstaende(
       differenzCent: gezahltCent - geplantCent,
     }
   })
+}
+
+/** Die jährlich erfassten Monatswerte, oder keine für eine neue Periode. */
+function monatswerte(
+  datenbank: DatabaseSync,
+  jahr: number,
+): ReadonlyMap<number, WirtschaftsplanEinheitswerteEingabe> {
+  return new Map(
+    datenbank
+      .prepare(
+        `SELECT einheit_id, bisheriger_vorschuss_monatlich_cent, ruecklagen_monatlich_cent
+         FROM wirtschaftsplan_einheit WHERE jahr = ?`,
+      )
+      .all(jahr)
+      .map((zeile) => [
+        Number(zeile['einheit_id']),
+        {
+          einheitId: Number(zeile['einheit_id']),
+          bisherigerVorschussMonatlichCent: Number(zeile['bisheriger_vorschuss_monatlich_cent']),
+          ruecklagenMonatlichCent: Number(zeile['ruecklagen_monatlich_cent']),
+        },
+      ]),
+  )
 }
 
 /** Was je Kostenart für diese Periode geplant ist. */

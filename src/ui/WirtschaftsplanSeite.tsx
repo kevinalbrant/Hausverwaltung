@@ -104,6 +104,12 @@ export function WirtschaftsplanSeite() {
           {vollstaendigkeitsmeldung(plan.vollstaendigkeit)}
         </p>
       )}
+      {plan.jahr !== null && !plan.vorschussplanungVollstaendig && (
+        <p role="status" className="abweichung">
+          Bisherige Monatsrate und Rücklagen je Einheit fehlen noch. Erfassen Sie beide auf der
+          Seite „Vorschüsse“, damit die neuen Monatsbeträge vollständig berechnet werden können.
+        </p>
+      )}
 
       {plan.jahr === null ? (
         <p role="status">
@@ -258,8 +264,28 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
 
   return (
     <div className="karte">
-      <table>
-        <caption>Vorschüsse je Einheit {eigenschaften.jahr}</caption>
+      <table aria-labelledby="wirtschaftsplan-vorschuesse-titel">
+        <caption>
+          <div className="einheiten-personen-titel">
+            <h2 id="wirtschaftsplan-vorschuesse-titel">
+              Vorschüsse je Einheit {eigenschaften.jahr}
+            </h2>
+            <span className="einheiten-personen-info">
+              <span
+                tabIndex={0}
+                aria-label="Informationen zur Berechnung der Jahresvorschüsse"
+                aria-describedby="wirtschaftsplan-vorschuesse-hinweis"
+              >
+                i
+              </span>
+              <p id="wirtschaftsplan-vorschuesse-hinweis" role="tooltip">
+                Für jede Einheit werden die verteilten Kostenanteile und zwölf Monatsbeträge für
+                Rücklagen addiert. Je Kostenart gilt der in „Verteilung“ gewählte Umlageschlüssel.
+                Der Betrag ist ein Jahresvorschuss, kein Zahlungsplan.
+              </p>
+            </span>
+          </div>
+        </caption>
         <thead>
           <tr>
             <th scope="col">Einheit</th>
@@ -275,7 +301,11 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                 {eintrag.einheit.bezeichnung}
                 <span className="nebenbei">{eintrag.einheit.eigentuemer.name}</span>
               </td>
-              <td className="zahl">{alsEuro(eintrag.vorschussCent)}</td>
+              <td className="zahl">
+                {eintrag.ruecklagenMonatlichCent === null
+                  ? 'Noch offen'
+                  : alsEuro(eintrag.vorschussCent)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -283,7 +313,9 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
           <tr>
             <td>Summe</td>
             <td className="zahl">
-              {alsEuro(summe(jeEinheit.map((eintrag) => eintrag.vorschussCent)))}
+              {jeEinheit.some((eintrag) => eintrag.ruecklagenMonatlichCent === null)
+                ? 'Noch offen'
+                : alsEuro(summe(jeEinheit.map((eintrag) => eintrag.vorschussCent)))}
             </td>
           </tr>
         </tfoot>
@@ -303,11 +335,37 @@ function Vorschuesse(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
  */
 function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
   const { jeEigentuemer } = eigenschaften.plan
+  const ruecklagenFehlen = eigenschaften.plan.jeEinheit.some(
+    (eintrag) => eintrag.ruecklagenMonatlichCent === null,
+  )
 
   return (
     <div className="karte">
-      <table>
-        <caption>Plan und Zahlungseingang {eigenschaften.jahr}</caption>
+      <table aria-labelledby="wirtschaftsplan-zahlungseingang-titel">
+        <caption>
+          <div className="einheiten-personen-titel">
+            <h2 id="wirtschaftsplan-zahlungseingang-titel">
+              Plan und Zahlungseingang {eigenschaften.jahr}
+            </h2>
+            <span className="einheiten-personen-info">
+              <span
+                tabIndex={0}
+                aria-label="Informationen zu Plan und Zahlungseingang"
+                aria-describedby="wirtschaftsplan-zahlungseingang-hinweis"
+              >
+                i
+              </span>
+              <p id="wirtschaftsplan-zahlungseingang-hinweis" role="tooltip">
+                Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging — eine
+                zeitanteilige Fälligkeit kennt dieses Programm nicht. Eine Sollstellung entsteht
+                daraus nicht: der Rückstand wird angezeigt, nicht verfolgt. Erstattungen zählt diese
+                Aufstellung nicht mit: wer sein Guthaben zurückbekommt und danach voll zahlt, hat
+                nichts versäumt. Die Zahlungssaldo zählt sie dagegen — deshalb kann die Spalte
+                „Gezahlt" hier höher stehen als die Summe der Vorschüsse derselben Periode.
+              </p>
+            </span>
+          </div>
+        </caption>
         <thead>
           <tr>
             <th scope="col">Eigentümer</th>
@@ -333,10 +391,10 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                   </span>
                 )}
               </td>
-              <td className="zahl">{alsEuro(zeile.geplantCent)}</td>
+              <td className="zahl">{ruecklagenFehlen ? 'Noch offen' : alsEuro(zeile.geplantCent)}</td>
               <td className="zahl">{alsEuro(zeile.gezahltCent)}</td>
-              <td className={`zahl ${betragsklasse(zeile.differenzCent)}`}>
-                {alsRueckstand(zeile.differenzCent)}
+              <td className={`zahl ${ruecklagenFehlen ? '' : betragsklasse(zeile.differenzCent)}`}>
+                {ruecklagenFehlen ? 'Noch offen' : alsRueckstand(zeile.differenzCent)}
               </td>
             </tr>
           ))}
@@ -353,27 +411,22 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
             <tr>
               <td>Summe</td>
               <td className="zahl">
-                {alsEuro(summe(jeEigentuemer.map((zeile) => zeile.geplantCent)))}
+                {ruecklagenFehlen
+                  ? 'Noch offen'
+                  : alsEuro(summe(jeEigentuemer.map((zeile) => zeile.geplantCent)))}
               </td>
               <td className="zahl">
                 {alsEuro(summe(jeEigentuemer.map((zeile) => zeile.gezahltCent)))}
               </td>
-              <td className={`zahl ${betragsklasse(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}`}>
-                {alsRueckstand(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}
+              <td className={`zahl ${ruecklagenFehlen ? '' : betragsklasse(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}`}>
+                {ruecklagenFehlen
+                  ? 'Noch offen'
+                  : alsRueckstand(summe(jeEigentuemer.map((zeile) => zeile.differenzCent)))}
               </td>
             </tr>
           </tfoot>
         )}
       </table>
-
-      <p className="nebenbei">
-        Verglichen wird der Vorschuss des ganzen Jahres mit allem, was bisher einging — eine
-        zeitanteilige Fälligkeit kennt dieses Programm nicht. Eine Sollstellung entsteht daraus
-        nicht: der Rückstand wird angezeigt, nicht verfolgt. Erstattungen zählt diese Aufstellung
-        nicht mit: wer sein Guthaben zurückbekommt und danach voll zahlt, hat nichts versäumt. Die
-        Zahlungssaldo zählt sie dagegen — deshalb kann die Spalte „Gezahlt" hier höher stehen
-        als die Summe der Vorschüsse derselben Periode.
-      </p>
     </div>
   )
 }
@@ -385,8 +438,8 @@ function Rueckstaende(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
  * Anders als die Jahresabrechnung braucht er keine Fassung: er ist eine
  * Vorausschau und wird verschickt, bevor es etwas abzuschließen gäbe.
  *
- * Als Verweise und nicht als Knöpfe: der Browser holt das PDF, zeigt es an und
- * legt es ab, wohin die verwaltende Person es haben will.
+ * Der Browser lädt das PDF direkt herunter; die Anwendungsoberfläche hält
+ * keine eigene Kopie davon.
  */
 function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
   // Wem zwei Einheiten gehören, bekommt einen Brief und nicht zwei — der Plan
@@ -403,8 +456,27 @@ function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
 
   return (
     <div className="karte">
-      <table>
-        <caption>Dokumente zum Wirtschaftsplan {eigenschaften.jahr}</caption>
+      <table aria-labelledby="wirtschaftsplan-dokumente-titel">
+        <caption>
+          <div className="einheiten-personen-titel">
+            <h2 id="wirtschaftsplan-dokumente-titel">
+              Dokumente zum Wirtschaftsplan {eigenschaften.jahr}
+            </h2>
+            <span className="einheiten-personen-info">
+              <span
+                tabIndex={0}
+                aria-label="Informationen zu den Dokumenten des Wirtschaftsplans"
+                aria-describedby="wirtschaftsplan-dokumente-hinweis"
+              >
+                i
+              </span>
+              <p id="wirtschaftsplan-dokumente-hinweis" role="tooltip">
+                Kopfzeile, Fußzeile und Anschreiben stammen aus den Stammdaten und werden beim Druck
+                aktuell gelesen.
+              </p>
+            </span>
+          </div>
+        </caption>
         <thead>
           <tr>
             <th scope="col">Dokument</th>
@@ -423,14 +495,14 @@ function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                 </span>
               </td>
               <td className="zahl">
-                {eigenschaften.plan.vollstaendigkeit.vollstaendig ? (
+                {eigenschaften.plan.vollstaendigkeit.vollstaendig &&
+                eigenschaften.plan.vorschussplanungVollstaendig ? (
                   <a
                     className="knopf"
                     href={`/api/dokumente/wirtschaftsplan/${person.id}?jahr=${eigenschaften.jahr}`}
-                    target="_blank"
-                    rel="noreferrer"
+                    download
                   >
-                    PDF öffnen
+                    PDF herunterladen
                   </a>
                 ) : (
                   <span className="nebenbei">Nach Berichtigung verfügbar</span>
@@ -440,11 +512,6 @@ function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
           ))}
         </tbody>
       </table>
-
-      <p className="nebenbei">
-        Kopfzeile, Fußzeile und Anschreiben stammen aus den Stammdaten und werden beim Druck aktuell
-        gelesen.
-      </p>
     </div>
   )
 }

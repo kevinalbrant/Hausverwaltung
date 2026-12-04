@@ -327,8 +327,9 @@ function Umlageschluessel(eigenschaften: {
   const { uebersicht } = eigenschaften
 
   return (
-    <div className="karte">
-      <table>
+    <section className="karte verteilung-karte" aria-labelledby="verteilung-umlageschluessel-titel">
+      <h2 id="verteilung-umlageschluessel-titel">Kostenarten und Umlageschlüssel</h2>
+      <table aria-labelledby="verteilung-umlageschluessel-titel">
         <thead>
           <tr>
             <th scope="col">Posten</th>
@@ -481,7 +482,7 @@ function Umlageschluessel(eigenschaften: {
           </tfoot>
         )}
       </table>
-    </div>
+    </section>
   )
 }
 
@@ -515,8 +516,9 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
   }))
 
   return (
-    <div className="karte">
-      <table>
+    <section className="karte verteilung-karte" aria-labelledby="verteilung-anteile-titel">
+      <h2 id="verteilung-anteile-titel">Anteile je Einheit und Kostenart</h2>
+      <table aria-labelledby="verteilung-anteile-titel">
         <thead>
           <tr>
             <th scope="col">Einheit</th>
@@ -568,7 +570,7 @@ function Anteile(eigenschaften: { uebersicht: Verteilungsuebersicht }) {
           </tr>
         </tfoot>
       </table>
-    </div>
+    </section>
   )
 }
 
@@ -588,8 +590,27 @@ function Personenzahlen(eigenschaften: {
 
   return (
     <div className="karte">
-      <table>
-        <caption>Personenzahlen und Personentage {jahr}</caption>
+      <table aria-labelledby="verteilung-personenzahlen-titel">
+        <caption>
+          <div className="einheiten-personen-titel">
+            <h2 id="verteilung-personenzahlen-titel">Personenzahlen und Personentage {jahr}</h2>
+            <span className="einheiten-personen-info">
+              <span
+                tabIndex={0}
+                aria-label="Informationen zu den Personenzahlen und Personentagen"
+                aria-describedby="verteilung-personentage-hinweis"
+              >
+                i
+              </span>
+              <p id="verteilung-personentage-hinweis" role="tooltip">
+                Der Wert gilt ab dem Stichtag bis zur nächsten Änderung. Eine fehlende Ausgangsangabe
+                wird nicht aus einem späteren Wert ergänzt; <code>0</code> bleibt eine gültige Angabe.
+                Gepflegt werden die Zeiträume im Bereich Einheiten. Mieterdaten werden nur durch die
+                sichtbare Übernahme ab 1. Januar gespeichert.
+              </p>
+            </span>
+          </div>
+        </caption>
         <thead>
           <tr>
             <th scope="col">Einheit</th>
@@ -653,16 +674,6 @@ function Personenzahlen(eigenschaften: {
             )
           })}
         </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={5} className="nebenbei">
-              Der Wert gilt ab dem Stichtag bis zur nächsten Änderung. Eine fehlende Ausgangsangabe
-              wird nicht aus einem späteren Wert ergänzt; <code>0</code> bleibt eine gültige Angabe.
-              Gepflegt werden die Zeiträume im Bereich Einheiten. Mieterdaten werden nur durch die
-              sichtbare Übernahme ab 1. Januar gespeichert.
-            </td>
-          </tr>
-        </tfoot>
       </table>
     </div>
   )

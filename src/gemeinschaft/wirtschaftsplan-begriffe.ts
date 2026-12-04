@@ -20,10 +20,25 @@ export type GeplanteKosten = {
   readonly betragCent: number
 }
 
+/** Die bisherigen und geplanten Monatswerte einer Einheit im Wirtschaftsplan. */
+export type WirtschaftsplanEinheitswerteEingabe = {
+  readonly einheitId: number
+  /** Bisheriges Hausgeld je Monat, einschließlich Rücklagen. */
+  readonly bisherigerVorschussMonatlichCent: number
+  /** Geplante Rücklagen je Monat. */
+  readonly ruecklagenMonatlichCent: number
+}
+
 /** Was eine Einheit nach dem Wirtschaftsplan in der Periode aufzubringen hat. */
 export type Planvorschuss = {
   readonly einheit: Einheit
   /** Die Summe ihrer Anteile an allen geplanten Kosten. */
+  readonly kostenCent: number
+  /** Ihre geplante Rücklage je Monat, oder `null`, solange sie noch fehlt. */
+  readonly ruecklagenMonatlichCent: number | null
+  /** Ihr bisheriges Hausgeld je Monat, oder `null`, solange es noch fehlt. */
+  readonly bisherigerVorschussMonatlichCent: number | null
+  /** Kostenanteil und zwölf Rücklagenmonate; ohne Rücklagenangabe zunächst nur der Kostenanteil. */
   readonly vorschussCent: number
 }
 
@@ -99,6 +114,8 @@ export type Wirtschaftsplan = {
   readonly verteiltCent: number
   /** Je Einheit ein Vorschuss, in der Reihenfolge der Einheiten. */
   readonly jeEinheit: readonly Planvorschuss[]
+  /** Ob Rücklage und bisheriger Monatsvorschuss je Einheit erfasst sind. */
+  readonly vorschussplanungVollstaendig: boolean
   /**
    * Je Eigentümer der Plan gegen den Zahlungseingang — auch für den ohne
    * Einheit: eingegangenes Geld, dem kein Plan gegenübersteht, ist ein Fehler

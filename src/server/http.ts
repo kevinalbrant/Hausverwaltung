@@ -25,6 +25,7 @@ import {
   type UmlageschluesselEingabe,
   type VorschussEingabe,
   type VorschussStapelEingabe,
+  type WirtschaftsplanEinheitswerteEingabe,
 } from '../gemeinschaft/anwendung.ts'
 import type {
   GeleisteteVorauszahlungEingabe,
@@ -437,6 +438,18 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     handler: async ({ anwendung, antwort, anfrage, adresse }) => {
       const jahr = jahrangabe(adresse)
       anwendung.wirtschaftsplanFestlegen(jahr, (await liesJson(anfrage)) as readonly GeplanteKosten[])
+      sendeJson(antwort, 200, planstand(anwendung, jahr))
+    },
+  },
+
+  'wirtschaftsplan/einheitswerte PUT': {
+    bedingung: 'mitKennung',
+    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
+      const jahr = jahrangabe(adresse)
+      anwendung.wirtschaftsplanEinheitswerteFestlegen(
+        jahr,
+        (await liesJson(anfrage)) as readonly WirtschaftsplanEinheitswerteEingabe[],
+      )
       sendeJson(antwort, 200, planstand(anwendung, jahr))
     },
   },

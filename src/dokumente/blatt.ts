@@ -16,6 +16,7 @@ import { alsDrucktag } from '../darstellung/format.ts'
 import {
   Eingabefehler,
   type Anschrift,
+  type Bankverbindung,
   type Dokumentangaben,
   type GemeinschaftStammdaten,
 } from '../gemeinschaft/begriffe.ts'
@@ -209,11 +210,40 @@ export function blatt(eigenschaften: {
   readonly drucktag: string
   readonly absender: Absender
   readonly empfaenger?: Empfaenger
+  /** Bankdaten, auf die Zahlungen für dieses Dokument gehen sollen. */
+  readonly zahlungsverbindung?: {
+    readonly name: string
+    readonly bankverbindung: Bankverbindung
+  }
+  /** Ob die Fußleiste die aktuelle Druckseite benennt. */
+  readonly seitenzahlen?: boolean
   readonly anschreiben?: string
   readonly fusszeile: string
   readonly abschnitte: readonly string[]
 }): string {
-  const { titel, untertitel, vermerk, drucktag, absender, empfaenger, anschreiben, fusszeile } = eigenschaften
+  const {
+    titel,
+    untertitel,
+    vermerk,
+    drucktag,
+    absender,
+    empfaenger,
+    zahlungsverbindung,
+    seitenzahlen = false,
+    anschreiben,
+    fusszeile,
+  } = eigenschaften
+  const seitenzahl = seitenzahlen
+    ? `
+@page {
+  @bottom-right {
+    content: "Seite " counter(page);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 7.5pt;
+    color: #5a636e;
+  }
+}`
+    : ''
 
   /**
    * Ein Anschriftenblock. Postleitzahl und Ort stehen in einer Zeile, wie auf
@@ -236,7 +266,7 @@ export function blatt(eigenschaften: {
 <meta charset="utf-8">
 <title>${text(titel)}</title>
 <style>
-${stil}
+${stil}${seitenzahl}
 </style>
 </head>
 <body>
@@ -247,7 +277,17 @@ ${stil}
         ? ''
         : `\n    <p class="kopfzeile">${text(absender.kopfzeile)}</p>`
     }
-  </div>${vermerk === undefined ? '' : `\n  <p class="fassungsvermerk">${text(vermerk)}</p>`}
+  </div>${
+    zahlungsverbindung === undefined
+      ? ''
+      : `\n  <div class="zahlungsverbindung">
+    <p class="zahlungsaufforderung">Zahlungen bitte nur auf:</p>
+    <p class="name">${text(zahlungsverbindung.name)}</p>
+    <p>${text(zahlungsverbindung.bankverbindung.kreditinstitut)}</p>
+    <p>IBAN ${text(zahlungsverbindung.bankverbindung.iban)}</p>
+    <p>BIC ${text(zahlungsverbindung.bankverbindung.bic)}</p>
+  </div>`
+  }${vermerk === undefined ? '' : `\n  <p class="fassungsvermerk">${text(vermerk)}</p>`}
 </header>
 <p class="drucktag">${text(
     absender.anschrift.ort.trim() === ''
@@ -346,6 +386,19 @@ body {
 .briefkopf .kopfzeile {
   margin-top: 1.5mm;
   color: #5a636e;
+}
+
+.zahlungsverbindung {
+  margin-left: auto;
+  font-size: 8pt;
+}
+
+.zahlungsverbindung p {
+  margin: 0;
+}
+
+.zahlungsaufforderung {
+  font-weight: 600;
 }
 
 .fassungsvermerk {
@@ -505,4 +558,5 @@ tfoot tr:first-child td {
   font-size: 7.5pt;
   color: #5a636e;
 }
+
 `

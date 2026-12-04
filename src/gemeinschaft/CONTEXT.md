@@ -141,7 +141,7 @@ Das Jahr, zu dem eine Rechnung fachlich gehört. Es wird ausdrücklich erfasst u
 _Vermeiden_: Rechnungsdatum (das ist ein Tag, der nicht immer bekannt ist), Zahlungsjahr
 
 **Wirtschaftsplan**:
-Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst wird allein die **geplante Kostenart**; der Vorschuss folgt daraus nach denselben Umlageschlüsseln, die auch die Abrechnung derselben Periode verwendet — nur so bleiben Planung und Abrechnung vergleichbar. Er wird deshalb nicht mitgeschrieben: eine gespeicherte Zahl liefe mit der ersten Schlüsseländerung von der Abrechnung fort. Kein Teil einer **Fassung** — die friert die Zahlen der Abrechnung ein, nicht die Vorausschau, gegen die abgerechnet wurde. Mit dem Abschluss der Periode wird er trotzdem unveränderlich, wie alles andere, was diese Periode betrifft: die Rückstandsanzeige eines abgerechneten Jahres soll sich nicht nachträglich verschieben lassen.
+Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst werden geplante Kosten je Kostenart, die bisherige Monatsrate je Einheit und die geplante monatliche **Rücklage** je Einheit. Die Kostenanteile folgen den Umlageschlüsseln derselben Periode; der Jahresvorschuss addiert zwölf Rücklagenmonate dazu. Tatsächliche **Vorschüsse** bleiben getrennte Geldbewegungen. Kein Teil einer **Fassung** — die friert die Zahlen der Abrechnung ein, nicht die Vorausschau, gegen die abgerechnet wurde. Mit dem Abschluss der Periode wird er trotzdem unveränderlich, wie alles andere, was diese Periode betrifft: die Rückstandsanzeige eines abgerechneten Jahres soll sich nicht nachträglich verschieben lassen.
 _Vermeiden_: Budget, Plan, Forecast
 
 **Geplante Kosten**:
@@ -215,7 +215,7 @@ Das Blatt, das ein Eigentümer bekommt: Anschreiben, Gesamtaufstellung der Gemei
 _Vermeiden_: Eigentümerabrechnung, Abrechnungsschreiben
 
 **Wirtschaftsplan als Dokument**:
-Das Blatt, mit dem der Plan das Haus verlässt: Anschreiben, die geplanten Kosten der Gemeinschaft und je eigener Einheit der Vorschuss, der daraus folgt. Es geht an den **Eigentümer** und nicht an die Einheit, wie die Einzelabrechnung — und enthält keine Zahl eines anderen Eigentümers. Anders als jedes andere Dokument entsteht es aus einer offenen Periode und trägt keine Fassungsnummer: ein Plan wird verschickt, bevor es etwas abzuschließen gäbe, und ein erfundener Vermerk versprach eine Zuordenbarkeit, die es nicht gibt.
+Das Blatt, mit dem der Plan das Haus verlässt: Anschreiben, geplante Ausgaben, monatliche Rücklagen, geplante und tatsächlich eingegangene Vorschüsse sowie die Neufestsetzung der Monatsrate. Ausgaben sind nach ihrer **Umlagefähigkeit** auf Mieter gruppiert; die monatliche Neufestsetzung vergleicht den bisherigen Gesamtvorschuss je Einheit einschließlich Rücklage mit dem neuen Vorschlag. Es geht an den **Eigentümer** und nicht an die Einheit, wie die Einzelabrechnung — und enthält keine Zahl eines anderen Eigentümers. Anders als jedes andere Dokument entsteht es aus einer offenen Periode und trägt keine Fassungsnummer: ein Plan wird verschickt, bevor es etwas abzuschließen gäbe, und ein erfundener Vermerk versprach eine Zuordenbarkeit, die es nicht gibt.
 _Vermeiden_: Vorschussbescheid, Hausgeldbescheid, Zahlungsaufforderung
 
 **Kopfzeile, Fußzeile, Anschreiben**:
