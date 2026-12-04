@@ -62,9 +62,8 @@ export type EigentuemerwechselEingabe = {
 /**
  * Ein Abschnitt der Eigentümerfolge einer Einheit.
  *
- * Sie wird datiert geführt und nicht als Feld an der Einheit: eine
- * abgeschlossene Abrechnung bleibt an den gerichtet, dem die Einheit damals
- * gehörte, auch wenn sie Jahre später nachgedruckt wird.
+ * Sie wird datiert geführt und nicht als Feld an der Einheit. Eine Abrechnung
+ * verwendet den Eigentümer, der zum Periodenende zugeordnet ist.
  */
 export type Eigentumszuordnung = {
   readonly einheitId: number

@@ -29,8 +29,8 @@ export function alsSchluesselwort(schluessel: Schluesseltyp | null): string {
   return schluessel === null ? 'Noch auswählen' : schluesselwort[schluessel]
 }
 
-/** Die Beschriftung eines Umlageschlüssels, wie ihn die gelesene Fassung tatsächlich verwendete. */
-export function alsSchluesselwortFuerFassung(
+/** Die Beschriftung des Schlüssels samt Einheit der Personengewichte. */
+export function alsSchluesselwortMitPersonentagen(
   schluessel: Schluesseltyp | null,
   enthaeltPersonenzeiten: boolean,
 ): string {
@@ -59,9 +59,8 @@ export function alsQuadratmeter(quadratdezimeter: number): string {
  *
  * Die nackte Zahl genügte nicht: die Wohnfläche steht als Quadratdezimeter im
  * System, und „5000" neben einer Wohnung läse sich als Fläche, die es nicht
- * gibt. Personentage bekommen nur dort ihre Einheit, wo die Fassung ihre
- * Zeiträume mitgeschrieben hat; alte Fassungen behalten die Bedeutung ihres
- * damaligen Jahresgewichts.
+ * gibt. Personentage werden als solche kenntlich gemacht, wenn ihre Zeiträume
+ * im Rechenweg vorliegen.
  */
 export function alsGewicht(
   schluessel: Schluesseltyp,

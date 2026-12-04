@@ -243,7 +243,6 @@ test('der Rückstand ist während der laufenden Periode abrufbar', () => {
   // Nichts ist abgeschlossen, nichts ist gebucht — und die Auskunft steht
   // trotzdem: sie ist die eine, die nicht bis zum Jahresende warten darf.
   const plan = anwendung.wirtschaftsplan(2027)
-  assert.equal(plan.abgeschlossen, false)
   assert.deepEqual(
     plan.jeEigentuemer.map((eintrag) => eintrag.differenzCent),
     [-48000, -72000],
@@ -407,27 +406,21 @@ test('ohne angelegte Periode bleibt der Plan leer, statt zu scheitern', () => {
   assert.deepEqual(plan.jeEigentuemer, [])
 })
 
-test('eine abgeschlossene Periode nimmt keinen geänderten Plan mehr an', () => {
+test('ein Plan kann nach einer Korrektur neu berechnet werden', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
 
   anwendung.wirtschaftsplanFestlegen(2027, [
     { kostenartId: teile.versicherung, betragCent: 100000 },
   ])
-  anwendung.wirtschaftsperiodeAbschliessen(2027)
 
-  assert.throws(
-    () =>
-      anwendung.wirtschaftsplanFestlegen(2027, [
-        { kostenartId: teile.versicherung, betragCent: 200000 },
-      ]),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: 200000 },
+  ])
 
-  // Gelesen wird er weiter — und zeigt, dass nichts angekommen ist.
+  // Die Planübersicht verwendet die korrigierten Eingaben.
   const plan = anwendung.wirtschaftsplan(2027)
-  assert.equal(plan.kostenCent, 100000)
-  assert.equal(plan.abgeschlossen, true)
+  assert.equal(plan.kostenCent, 200000)
 })
 
 test('unbrauchbare Angaben werden abgewiesen', () => {
@@ -435,9 +428,6 @@ test('unbrauchbare Angaben werden abgewiesen', () => {
   const teile = aufbau(anwendung)
 
   for (const eingabe of [
-    // Ein geplanter Betrag sagt, was aufzubringen ist — er trägt kein
-    // Vorzeichen.
-    [{ kostenartId: teile.versicherung, betragCent: -100000 }],
     // Cent sind ganze Zahlen; Nachkommastellen sind ein Vertipper.
     [{ kostenartId: teile.versicherung, betragCent: 1000.5 }],
     // Eine Kostenart, die es nicht gibt.
@@ -455,6 +445,10 @@ test('unbrauchbare Angaben werden abgewiesen', () => {
   )
   // Nach einer abgewiesenen Eingabe steht der Plan da, wo er stand.
   assert.equal(anwendung.wirtschaftsplan(2027).kostenCent, 0)
+  anwendung.wirtschaftsplanFestlegen(2027, [
+    { kostenartId: teile.versicherung, betragCent: -100000 },
+  ])
+  assert.equal(anwendung.wirtschaftsplan(2027).einnahmenCent, 100000)
 })
 
 test('ein erfasster Plan überdauert einen Neustart', () => {

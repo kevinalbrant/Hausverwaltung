@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
 import {
-  abgeschlosseneWirtschaftsperioden,
+  wirtschaftsperioden,
   kostenanteile,
   type Einheitskostenanteil,
   type Kostenanteile,
@@ -41,7 +41,7 @@ import { uebersicht as verbrauchsaufteilungsuebersicht } from './verbrauchsaufte
  * Nicht verbrauchsabhängige Kosten werden **tagesanteilig** auf alle Nutzungen
  * der Einheit verteilt, einschließlich der Tage ohne Mietverhältnis, die dem
  * Eigentümer zufallen. Bei direkten Verbrauchskosten sind die erfassten Mengen
- * aller Nutzungen die Gewichte; ihre Summe wird gegen den eingefrorenen
+ * aller Nutzungen die Gewichte; ihre Summe wird gegen den aktuellen
  * Jahresverbrauch der Einheit geprüft. Eine vollständige externe
  * Eurobetragsaufteilung ersetzt die zweite Verteilung für ihre Kostenart und
  * Einheit; einschließlich der Eigentümernutzung muss sie genau zum
@@ -54,23 +54,21 @@ import { uebersicht as verbrauchsaufteilungsuebersicht } from './verbrauchsaufte
  */
 
 /**
- * Die Betriebskostenabrechnungen einer abgeschlossenen Periode, je
+ * Die Betriebskostenabrechnungen einer Periode, je
  * Mietverhältnis.
  *
- * Ohne Jahresangabe die jüngste abgeschlossene Periode; ohne jede abgeschlossene
- * eine leere Auskunft, die die Oberfläche anzeigen kann. Ein Jahr, das offen
- * oder unbekannt ist, ist ein `Eingabefehler` — die Grenze zur Gemeinschaft
- * lässt keine vorläufigen Zahlen hinüber.
+ * Ohne Jahresangabe die jüngste Periode; ohne jede angelegte eine leere
+ * Auskunft, die die Oberfläche anzeigen kann. Ein unbekanntes Jahr ist ein
+ * `Eingabefehler`.
  */
 export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskostenuebersicht {
-  const jahre = abgeschlosseneWirtschaftsperioden(datenbank)
+  const jahre = wirtschaftsperioden(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
 
   if (gezeigt === null) {
     return {
       jahr: null,
       jahre,
-      fassung: null,
       abrechnungen: [],
       offeneHeizkosten: 0,
       offeneVerbrauchsabrechnungen: 0,
@@ -81,8 +79,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
     }
   }
 
-  // Der erste Griff über die Grenze prüft zugleich, dass es die Periode gibt
-  // und dass sie abgeschlossen ist.
+  // Der erste Griff über die Grenze prüft zugleich, dass es die Periode gibt.
   const anteile = kostenanteile(datenbank, gezeigt)
   const heizkosten = heizkostenuebersicht(datenbank, gezeigt)
   const externe = externeBetragsuebersicht(datenbank, gezeigt)
@@ -159,7 +156,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Betriebskost
   return {
     jahr: anteile.jahr,
     jahre,
-    fassung: anteile.fassung,
     abrechnungen,
     offeneHeizkosten: abrechnungen.filter(
       (eintrag) => eintrag.alteHeizkostenAusgewiesen && eintrag.heizkostenCent === null,
@@ -246,8 +242,7 @@ export function abrechnung(
 
   throw new Eingabefehler(
     alle.jahr === null
-      ? 'Betriebskostenabrechnung: es ist noch keine Wirtschaftsperiode abgeschlossen. ' +
-        'Sie entsteht erst danach.'
+      ? 'Betriebskostenabrechnung: es ist noch keine Wirtschaftsperiode angelegt.'
       : `Betriebskostenabrechnung: das Mietverhältnis ${mietverhaeltnisId} bestand ${alle.jahr} nicht.`,
   )
 }
@@ -380,7 +375,6 @@ function abrechnungenDerEinheit(
     return [
       {
         jahr: periode.jahr,
-        fassung: periode.fassung,
         einheit: zeile.einheit,
         mietverhaeltnis,
         // Die Gewichtssumme und nicht die Länge des Jahres: der Maßstab soll

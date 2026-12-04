@@ -53,7 +53,6 @@ test('die Vermietungs-API speichert externe Beträge je Nutzung und liest ihre Q
   } as const
   const erste = vermietung.mietverhaeltnisAnlegen(vorlage)
   const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01', ende: null })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const server = erzeugeServer(gemeinschaft, vermietung, 'src/ui', { pdfDrucken: async () => Buffer.alloc(0) })
   async function rufeApi(methode: string, pfad: string, koerper?: unknown): Promise<TestAntwort> {
@@ -141,7 +140,6 @@ test('die Vermietungs-API ordnet Altbeträge nur mit gewählter Kostenart und Qu
   } as const
   const erste = vermietung.mietverhaeltnisAnlegen(vorlage)
   const zweite = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01', ende: null })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste },

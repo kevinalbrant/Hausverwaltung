@@ -91,8 +91,8 @@ export function summeCent(bewegungen: readonly Nachweisbewegung[]): number {
  * späteren Zweckwechsel stillschweigend zurückgenommen zu werden. Hier gibt es
  * keine Abweichung zu schützen. Wer den Zweck eines Kontos ändert, berichtigt
  * ein Stammdatum, und dann ist die berichtigte Zuführung die richtige. Dass
- * eine bereits herausgegebene Abrechnung davon unberührt bleibt, leistet nicht
- * dieses Modul, sondern die Fassung (ADR-0005, ADR-0009).
+ * eine Abrechnung davon betroffen ist, zeigt sich bei ihrer nächsten
+ * Berechnung aus dem aktuellen Bestand.
  */
 function zufuehrung(datenbank: DatabaseSync, jahr: number): Nachweisbewegung[] {
   return datenbank

@@ -4,7 +4,6 @@ import { verteile } from '../rechnen/verteilung.ts'
 import { erhaltungsruecklageCent, liste as bankkontenliste } from './bankkonten.ts'
 import { liste as jahreskontostaendeListe } from './jahreskontostaende.ts'
 import {
-  Eingabefehler,
   type Abrechnungsposten,
   type Abrechnungszahlen,
   type Einheit,
@@ -16,16 +15,8 @@ import {
   type Verteilungsuebersicht,
   type Vorschusszeile,
 } from './begriffe.ts'
-import {
-  geltendeFassung,
-  historie,
-  pruefeOffen,
-  speichern,
-  zahlen as gespeicherteZahlen,
-} from './fassungen.ts'
 import { nachweiseDerPeriode, nachweisschluessel } from './nachweise.ts'
 import { uebersicht as verteilungsuebersicht } from './verteilungsuebersicht.ts'
-import { vollstaendigkeitsmeldung } from './vollstaendigkeit.ts'
 import { uebersicht as vorschussuebersicht } from './vorschuesse.ts'
 import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
@@ -33,11 +24,7 @@ import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftspe
  * Die Jahresabrechnung einer Wirtschaftsperiode: Gesamtaufstellung,
  * Einzelabrechnung je Einheit und Vermögensübersicht.
  *
- * Solange die Periode offen ist, wird bei jedem Aufruf neu gerechnet — es gibt
- * dann noch keinen Stand, sondern nur, was bisher erfasst ist. Ist sie
- * abgeschlossen, wird nicht mehr gerechnet, sondern die geltende Fassung
- * gelesen: darin liegt ihre Zusicherung (ADR-0005). `fassung` fragt gezielt nach
- * einer älteren; eine unbekannte ist ein `Eingabefehler`.
+ * Bei jedem Aufruf wird aus den aktuell erfassten Daten neu gerechnet.
  *
  * Ohne Jahresangabe die jüngste Periode; ohne jede Periode eine leere
  * Abrechnung, die die Oberfläche anzeigen kann, statt eine Fehlermeldung zu
@@ -46,7 +33,6 @@ import { grenzen, liste as periodenliste, pruefeAngelegt } from './wirtschaftspe
 export function abrechnung(
   datenbank: DatabaseSync,
   jahr?: number,
-  fassung?: number,
 ): Jahresabrechnung {
   const jahre = periodenliste(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
@@ -55,61 +41,18 @@ export function abrechnung(
     return {
       ...leereZahlen,
       jahre,
-      fassung: null,
-      abgeschlossen: false,
-      fassungen: [],
       vollstaendigkeit: { vollstaendig: true, gruende: [] },
     }
   }
   pruefeAngelegt(datenbank, gezeigt)
 
-  const geltend = geltendeFassung(datenbank, gezeigt)
-  const gelesen = fassung ?? geltend
-  const verteilung = gelesen === null ? verteilungsuebersicht(datenbank, gezeigt) : null
+  const verteilung = verteilungsuebersicht(datenbank, gezeigt)
 
   return {
-    ...(gelesen === null
-      ? berechne(datenbank, gezeigt, verteilung ?? undefined)
-      : liesFassung(datenbank, gezeigt, gelesen)),
+    ...berechne(datenbank, gezeigt, verteilung),
     jahre,
-    fassung: gelesen,
-    abgeschlossen: geltend !== null,
-    fassungen: historie(datenbank, gezeigt),
-    // Historical published versions remain valid; new live results use the
-    // same status as the distribution page and the Wirtschaftsplan.
-    vollstaendigkeit: verteilung?.vollstaendigkeit ?? { vollstaendig: true, gruende: [] },
+    vollstaendigkeit: verteilung.vollstaendigkeit,
   }
-}
-
-/**
- * Schließt die Periode ab und gibt die Nummer der erzeugten Fassung zurück.
- *
- * Der Abschluss rechnet ein letztes Mal und schreibt das Ergebnis fort. Von da
- * an liest jeder Aufruf diese Zahlen, und die Erfassung der Periode ist
- * gesperrt — beides zusammen ist es, was eine Fassung zu einem Stand macht.
- */
-export function abschliessen(datenbank: DatabaseSync, jahr: number): number {
-  pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Abschluss')
-
-  const verteilung = verteilungsuebersicht(datenbank, jahr)
-  if (!verteilung.vollstaendigkeit.vollstaendig) {
-    throw new Eingabefehler(
-      `Abschluss der Wirtschaftsperiode ${jahr} nicht möglich: ${vollstaendigkeitsmeldung(verteilung.vollstaendigkeit)}`,
-    )
-  }
-
-  return speichern(datenbank, jahr, berechne(datenbank, jahr, verteilung))
-}
-
-/** Die Zahlen der Fassung — oder die Auskunft, dass es sie nicht gibt. */
-function liesFassung(datenbank: DatabaseSync, jahr: number, nummer: number): Abrechnungszahlen {
-  const gespeichert = gespeicherteZahlen(datenbank, jahr, nummer)
-  if (gespeichert === null) {
-    throw new Eingabefehler(`Die Wirtschaftsperiode ${jahr} hat keine Fassung ${nummer}.`)
-  }
-
-  return gespeichert
 }
 
 /** Solange keine Periode angelegt ist, gibt es nichts abzurechnen. */
@@ -177,7 +120,7 @@ function berechne(
  *
  * Gewichte stehen am Posten, weil sie das Verhältnis der Einheiten erklären.
  * Bei Verbrauch werden stattdessen die Menge je Einheit und der Gesamtverbrauch
- * am Posten und am Einzelanteil eingefroren.
+ * am Posten und am Einzelanteil berechnet.
  */
 function zuAbrechnungsposten(
   posten: Verteilungsposten,

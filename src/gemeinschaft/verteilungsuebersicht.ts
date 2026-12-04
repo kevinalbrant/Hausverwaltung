@@ -1,6 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-import { geltendeFassung } from './fassungen.ts'
 import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import {
   type Einheit,
@@ -48,7 +47,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
       summeCent: 0,
       verteiltCent: 0,
       vollstaendigkeit: { vollstaendig: true, gruende: [] },
-      abgeschlossen: false,
     }
   }
   pruefeAngelegt(datenbank, gezeigt)
@@ -94,7 +92,6 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): Verteilungsu
     summeCent: posten.reduce((bisher, eintrag) => bisher + eintrag.betragCent, 0),
     verteiltCent: posten.reduce((bisher, eintrag) => bisher + eintrag.zugeordnetCent, 0),
     vollstaendigkeit: bestimmeVollstaendigkeit(posten, einheiten),
-    abgeschlossen: geltendeFassung(datenbank, gezeigt) !== null,
   }
 }
 

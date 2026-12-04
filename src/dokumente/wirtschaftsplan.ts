@@ -29,9 +29,8 @@ import {
  *
  * Anders als die Jahresabrechnung entsteht er auch aus einer offenen Periode —
  * er ist eine Vorausschau und wird verschickt, bevor es etwas abzuschließen
- * gäbe. Er trägt deshalb als einziges Dokument keine Fassungsnummer: der Plan
- * kennt keine Fassungen, und ein erfundener Vermerk versprach eine
- * Zuordenbarkeit, die es nicht gibt (ADR-0008).
+ * gäbe. Der Plan wird aus den aktuellen Erfassungen berechnet und trägt daher
+ * keinen gesonderten Abrechnungsstand.
  *
  * Gerechnet wird hier nichts. Was auf dem Blatt steht, ist der Wirtschaftsplan,
  * der auch am Bildschirm steht.
@@ -185,7 +184,7 @@ function einnahmen(
   eigene: readonly Planvorschuss[],
 ): string {
   const posten = plan.posten.filter((eintrag) => eintrag.betragCent < 0)
-  return tabelle({
+  return `<div class="wirtschaftsplan-einnahmen ungeteilt">${tabelle({
     titel: '2. Einnahmen',
     spalten: [
       { kopf: 'Einnahme' },
@@ -215,7 +214,7 @@ function einnahmen(
       { wert: alsEuro(summe(posten.map((eintrag) => eigenerAnteil(plan, eigene, eintrag)))) },
     ],
     leer: 'Keine geplanten Einnahmen.',
-  })
+  })}</div>`
 }
 
 /** Die eine geplante Jahressumme der Rücklage und der Anteil des Empfängers. */
@@ -251,6 +250,11 @@ function ruecklagen(
       { wert: alsEuro(gesamt) },
       { wert: alsEuro(eigenerAnteil) },
     ]],
+    zwischensumme: [
+      { wert: 'Zwischensumme', spannt: 4 },
+      { wert: alsEuro(gesamt) },
+      { wert: alsEuro(eigenerAnteil) },
+    ],
     ungeteilt: true,
   })
 }
@@ -471,7 +475,7 @@ function alsPlangeschluesselwertGesamt(
   if (
     wert === 'Kein Umlageschlüssel gewählt.' ||
     wert === 'Feste Zuordnung je Einheit; kein relatives Gewicht.' ||
-    wert.endsWith('dieser Fassung nicht überliefert.')
+    wert.endsWith('nicht überliefert.')
   ) {
     return '—'
   }

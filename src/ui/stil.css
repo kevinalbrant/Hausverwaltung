@@ -848,8 +848,7 @@ input::placeholder {
 }
 
 /*
- * Ein mehrzeiliges Feld für die Texte, die mehr als eine Zeile verdienen: die
- * Begründung, mit der eine abgeschlossene Periode geöffnet wird, und das
+ * Ein mehrzeiliges Feld für Texte, die mehr als eine Zeile verdienen, etwa das
  * Anschreiben, mit dem die Abrechnung beim Eigentümer ankommt.
  */
 textarea {

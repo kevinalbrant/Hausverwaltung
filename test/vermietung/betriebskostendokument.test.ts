@@ -79,7 +79,6 @@ function buchenUndAbschliessen({ gemeinschaft, bankkontoId }: Bestand): void {
     })
   }
 
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 }
 
 /** Ein ganzes Jahr vermietet, mit erfasstem Heizkostenbetrag — der Regelfall. */
@@ -144,9 +143,7 @@ test('das Dokument nennt Mieter, Einheit und den abgerechneten Zeitraum', () => 
   assert.match(dokument.html, /Katrin Uhlig/)
   assert.match(dokument.html, /Wohnung 1, Erdgeschoss links/)
   assert.match(dokument.html, /01\.01\.2026 bis 31\.12\.2026/)
-  // Aus der Fassung und nicht aus einer zweiten Rechnung (ADR-0005): der
-  // Vermerk sagt, welchen Stand der Mieter in der Hand hält.
-  assert.match(dokument.html, /Fassung 1/)
+  assert.match(dokument.html, /Ausgabestand 1/)
   assert.match(dokument.html, /anbei erhalten Sie die Abrechnung über die Betriebskosten/)
 })
 
@@ -222,7 +219,6 @@ test('Hausgrundlage, eingefrorener Gemeinschaftsschlüssel und Mietmaßstab steh
     kostenartId: hauswasser,
   })
   gemeinschaft.umlageschluesselFestlegen(2026, hauswasser, { typ: 'einheitenzahl' })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const dokument = vermietung.betriebskostenabrechnungDokument(id)
   const zeilen = dokument.html.split('\n')
@@ -256,10 +252,8 @@ test('ein gespeicherter Stand bewahrt Hausbetrag und Schlüsselwerte nach einer 
     kostenartId: versicherung,
   })
   gemeinschaft.umlageschluesselFestlegen(2026, versicherung, { typ: 'miteigentumsanteil' })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.betriebskostenabrechnungDokument(id)
 
-  gemeinschaft.wirtschaftsperiodeOeffnen(2026, 'Versicherungssumme berichtigen.')
   gemeinschaft.buchungAendern(buchungId, {
     jahr: 2026,
     datum: '2026-06-15',
@@ -268,7 +262,6 @@ test('ein gespeicherter Stand bewahrt Hausbetrag und Schlüsselwerte nach einer 
     kostenartId: versicherung,
   })
   gemeinschaft.umlageschluesselFestlegen(2026, versicherung, { typ: 'einheitenzahl' })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const aktuell = vermietung.betriebskostenabrechnungDokument(id)
   const nachdruck = vermietung.betriebskostenabrechnungDokument(
@@ -366,14 +359,12 @@ test('ohne alten separaten Heizkostenbestand ist der allgemeine Kostenweg vollst
   assert.equal(aufbau.vermietung.betriebskostenabrechnungen(2026).offeneHeizkosten, 0)
 })
 
-test('eine offene Periode und ein fremdes Mietverhältnis geben kein Dokument her', () => {
+test('ein Dokument ist aus der aktuellen Periode verfügbar, ein fremdes Mietverhältnis nicht', () => {
   const aufbau = bestand()
   const id = aufbau.vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(aufbau.einheitId))
 
-  assert.throws(
-    () => aufbau.vermietung.betriebskostenabrechnungDokument(id, 2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  const aktuellesDokument = aufbau.vermietung.betriebskostenabrechnungDokument(id, 2026)
+  assert.match(aktuellesDokument.html, /Betriebskostenabrechnung 2026/)
 
   buchenUndAbschliessen(aufbau)
   assert.throws(
@@ -387,7 +378,6 @@ test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
   const einheiten = legeAchtEinheitenAn(gemeinschaft)
   gemeinschaft.wirtschaftsperiodeAnlegen(2026)
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheiten[0] ?? 0))
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },

@@ -35,7 +35,6 @@ import type {
 } from './begriffe.ts'
 import * as buchungen from './buchungen.ts'
 import * as einheiten from './einheiten.ts'
-import * as fassungen from './fassungen.ts'
 import * as jahresabrechnung from './jahresabrechnung.ts'
 import * as jahreskontostaende from './jahreskontostaende.ts'
 import * as kostenarten from './kostenarten.ts'
@@ -73,7 +72,6 @@ export {
   type Einheitenuebersicht,
   type Einzelabrechnung,
   type Einzelanteil,
-  type Fassungseintrag,
   type GemeinschaftStammdaten,
   type GeplanteKosten,
   type Gesamtposten,
@@ -87,7 +85,6 @@ export {
   type Einheitsgewicht,
   type FesterEurobetrag,
   type Nachweisbewegung,
-  type Oeffnung,
   type Personenzahl,
   type PersonenzahlAenderung,
   type Planvorschuss,
@@ -168,8 +165,8 @@ export type GemeinschaftAnwendung = {
    * Eigentümer Adressat von Wirtschaftsplan und Jahresabrechnung dieser
    * Einheit. Ein zweiter Wechsel zum selben Stichtag ersetzt den ersten.
    *
-   * Bereits abgeschlossene Fassungen bleiben unberührt: sie haben ihren
-   * Adressaten mit ihren Zahlen eingefroren (ADR-0005).
+   * Rückwirkende Abrechnungen werden danach mit dem aktuellen Eigentümerbestand
+   * neu berechnet.
    */
   eigentuemerwechselErfassen(eingabe: EigentuemerwechselEingabe): void
   /**
@@ -325,63 +322,37 @@ export type GemeinschaftAnwendung = {
    * Einheit und Vermögensübersicht. Kostenbuchungen zählen nach ihrem
    * ausdrücklichen Zuordnungsjahr, nicht nach einem bekannten Zahlungstag.
    *
-   * Solange die Periode offen ist, bei jedem Aufruf neu gerechnet; ist sie
-   * abgeschlossen, gelesen — dann liefert sie die Zahlen der geltenden Fassung,
-   * auch wenn sich Stammdaten inzwischen geändert haben. `fassung` fragt gezielt
-   * nach einer älteren; eine unbekannte ist ein `Eingabefehler`.
+   * Bei jedem Aufruf aus den aktuell erfassten Daten neu gerechnet.
    *
    * Ohne Jahr die jüngste Periode; ein unbekanntes Jahr ist ein `Eingabefehler`.
    */
-  jahresabrechnung(jahr?: number, fassung?: number): Jahresabrechnung
+  jahresabrechnung(jahr?: number): Jahresabrechnung
 
   /** Anfangsbestand, Jahresbewegung und automatisch berechneter Endbestand eines Jahres. */
   jahreskontostaende(jahr: number): readonly Jahreskontostand[]
 
   /**
-   * Schließt eine Wirtschaftsperiode ab und gibt die Nummer der erzeugten
-   * Fassung zurück — fortlaufend je Periode, beginnend bei 1.
-   *
-   * Danach sind Buchungen, Umbuchungen, Vorschüsse, Umlageschlüssel und
-   * Personenzahlen dieser Periode nicht mehr veränderbar, und die Abrechnung
-   * wird nicht mehr gerechnet, sondern gelesen. Eine bereits abgeschlossene
-   * Periode erneut abzuschließen ist ein `Eingabefehler`.
-   */
-  wirtschaftsperiodeAbschliessen(jahr: number): number
-  /**
-   * Öffnet eine abgeschlossene Wirtschaftsperiode wieder. Der Kommentar ist
-   * Pflicht und bleibt in der Fassungshistorie lesbar; er ist die Antwort auf
-   * die Frage, warum es von dieser Periode zwei Stände gibt.
-   *
-   * Die bisherige Fassung wird nicht überschrieben — der erneute Abschluss
-   * erzeugt die nächste (ADR-0005).
-   */
-  wirtschaftsperiodeOeffnen(jahr: number, kommentar: string): void
-
-  /**
-   * Die Gesamtabrechnung einer abgeschlossenen Fassung als druckfertiges HTML —
+   * Die Gesamtabrechnung einer Wirtschaftsperiode als druckfertiges HTML —
    * das Blatt für die eigenen Unterlagen, auf dem alle Einheiten
    * nebeneinanderstehen.
    *
-   * Ohne Jahr die jüngste Periode, ohne Fassung die geltende. Eine offene
-   * Periode und fehlende Stammdaten sind ein `Eingabefehler`: ein Dokument im
-   * Umlauf trägt eine Fassungsnummer und einen Absender (ADR-0005).
+   * Ohne Jahr die jüngste Periode.
    *
-   * Alle drei Dokumente nehmen einen `drucktag` (`JJJJ-MM-TT`) entgegen, ohne
-   * ihn gilt heute. Er gehört nicht zur Fassung (ADR-0013).
+   * Alle Dokumente nehmen einen `drucktag` (`JJJJ-MM-TT`) entgegen, ohne
+   * ihn gilt heute.
    */
-  gesamtabrechnungDokument(jahr?: number, fassung?: number, drucktag?: string): Dokument
+  gesamtabrechnungDokument(jahr?: number, drucktag?: string): Dokument
   /**
    * Die Einzelabrechnung eines Eigentümers als druckfertiges HTML — ohne die
    * Zahlen der anderen Eigentümer.
    *
    * Sie geht an den Eigentümer und nicht an die Einheit: wem mehrere gehören,
-   * bekommt ein Dokument mit einem Abschnitt je Einheit. Wem in dieser Fassung
+   * bekommt ein Dokument mit einem Abschnitt je Einheit. Wem in dieser Periode
    * keine gehört, für den gibt es keines — das ist ein `Eingabefehler`.
    */
   einzelabrechnungDokument(
     eigentuemerId: number,
     jahr?: number,
-    fassung?: number,
     drucktag?: string,
   ): Dokument
   /**
@@ -470,20 +441,18 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschussLoeschen: (id) => vorschuesse.loeschen(datenbank, id),
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
-    jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+    jahresabrechnung: (jahr) => jahresabrechnung.abrechnung(datenbank, jahr),
     jahreskontostaende: (jahr) => jahreskontostaende.liste(datenbank, jahr),
-    wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
-    wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),
 
-    gesamtabrechnungDokument: (jahr, fassung, drucktag) =>
+    gesamtabrechnungDokument: (jahr, drucktag) =>
       dokumente.gesamtabrechnung(
-        jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+        jahresabrechnung.abrechnung(datenbank, jahr),
         stammdaten.lesen(datenbank),
         drucktag ?? heute(),
       ),
-    einzelabrechnungDokument: (eigentuemerId, jahr, fassung, drucktag) =>
+    einzelabrechnungDokument: (eigentuemerId, jahr, drucktag) =>
       dokumente.einzelabrechnung(
-        jahresabrechnung.abrechnung(datenbank, jahr, fassung),
+        jahresabrechnung.abrechnung(datenbank, jahr),
         stammdaten.lesen(datenbank),
         eigentuemerId,
         drucktag ?? heute(),

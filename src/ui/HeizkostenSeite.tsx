@@ -356,10 +356,9 @@ function Betragsformular(eigenschaften: {
           */}
           {art === 'gutschrift' && (
             <p className="nebenbei" role="status">
-              Gehört die Gutschrift in eine abgeschlossene Periode, ist deren Berichtigung der
-              sauberere Weg: die Periode mit Begründung öffnen, den Betrag dort ändern, neu
-              abschließen und die berichtigte Abrechnung verschicken. Hier erfasst, mindert sie die
-              Kosten dieses Zeitraums — und bei einem Mieterwechsel die des falschen Mieters.
+              Gehört die Gutschrift in ein früheres Jahr, wird die Abrechnung dieses Jahres mit dem
+              geänderten Betrag neu berechnet. Hier erfasst, mindert sie die Kosten dieses Zeitraums
+              — und bei einem Mieterwechsel die des falschen Mieters.
             </p>
           )}
         </fieldset>

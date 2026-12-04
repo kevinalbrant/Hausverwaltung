@@ -126,10 +126,7 @@ test('eine neue Kostenverteilung braucht eine bewusste Schlüsselwahl', () => {
     anwendung.verteilung(2026).vollstaendigkeit.gruende[0]?.code,
     'schluessel-fehlt',
   )
-  assert.throws(
-    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, wasser, { typ: 'miteigentumsanteil' })
@@ -176,10 +173,7 @@ test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => 
       (grund) => grund.code === 'verteilungsdifferenz',
     ),
   )
-  assert.throws(
-    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 
   const betraege = (letzter: number) =>
     anwendung.umlageschluesselFestlegen(2026, kostenart, {
@@ -197,7 +191,6 @@ test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => 
 
   betraege(-350000)
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
-  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
   assert.deepEqual(
     anwendung.jahresabrechnung(2026).einzelabrechnungen.map(
       (eintrag) => eintrag.anteile[0]?.betragCent,
@@ -205,7 +198,6 @@ test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => 
     [-200000, -250000, -350000],
   )
 
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Gesamtkosten wurden berichtigt.')
   anwendung.buchungAendern(buchungId, {
     jahr: 2026,
     betragCent: -700000,
@@ -217,12 +209,11 @@ test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => 
 
   betraege(-250000)
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
-  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 2)
   assert.deepEqual(
-    anwendung.jahresabrechnung(2026, 1).einzelabrechnungen.map(
+    anwendung.jahresabrechnung(2026).einzelabrechnungen.map(
       (eintrag) => eintrag.anteile[0]?.betragCent,
     ),
-    [-200000, -250000, -350000],
+    [-200000, -250000, -250000],
   )
 })
 
@@ -263,7 +254,6 @@ test('Gutschriften brauchen Beträge mit passendem Vorzeichen', () => {
     festeEurobetraege: einheiten.map((einheitId) => ({ einheitId, betragCent: 40000 })),
   })
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
-  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
 })
 
 test('feste Eurobeträge bleiben nach einem Neustart centgenau lesbar', () => {
@@ -460,10 +450,7 @@ test('fehlende und ausdrückliche Nullmengen bleiben unterscheidbar', () => {
       (grund) => grund.code === 'keine-verbrauchsgrundlage',
     ),
   )
-  assert.throws(
-    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 })
 
 test('große Dezimalmengen bleiben bis zur sicheren Integergrenze exakt', () => {
@@ -596,7 +583,7 @@ test('ungültige Verbrauchsmengen, Genauigkeiten und Einheiten werden abgewiesen
   }
 })
 
-test('Verbrauch, Einheit und Kosten bleiben in einer abgeschlossenen Fassung eingefroren', () => {
+test('Verbrauch, Einheit und Kosten folgen rückwirkenden Korrekturen live', () => {
   const datei = frischeDatenbankdatei()
   const anwendung = gemeinschaftAnwendung(datei)
   const eigentuemer = anwendung.eigentuemerAnlegen(beispielEigentuemer)
@@ -626,7 +613,6 @@ test('Verbrauch, Einheit und Kosten bleiben in einer abgeschlossenen Fassung ein
       mengen: einheiten.map((einheitId, stelle) => ({ einheitId, menge: ersteMengen[stelle] ?? null })),
     },
   })
-  assert.equal(anwendung.wirtschaftsperiodeAbschliessen(2026), 1)
   anwendung.schliessen()
 
   const neustart = gemeinschaftAnwendung(datei)
@@ -639,7 +625,6 @@ test('Verbrauch, Einheit und Kosten bleiben in einer abgeschlossenen Fassung ein
       gesamtmenge: '200',
     })
 
-    neustart.wirtschaftsperiodeOeffnen(2026, 'Der Wasserbetrag wurde berichtigt.')
     neustart.buchungAendern(buchungId, {
       jahr: 2026,
       betragCent: -400000,
@@ -658,17 +643,16 @@ test('Verbrauch, Einheit und Kosten bleiben in einer abgeschlossenen Fassung ein
       },
     })
 
-    const alt = neustart.jahresabrechnung(2026, 1)
-    assert.equal(alt.gesamtaufstellung.find((posten) => posten.kostenart?.id === wasser)?.betragCent, -800000)
+    const aktuell = neustart.jahresabrechnung(2026)
+    assert.equal(aktuell.gesamtaufstellung.find((posten) => posten.kostenart?.id === wasser)?.betragCent, -400000)
     assert.deepEqual(
-      alt.einzelabrechnungen.map((eintrag) => eintrag.anteile.find((anteil) => anteil.kostenart?.id === wasser)?.verbrauch?.menge),
-      ersteMengen,
+      aktuell.einzelabrechnungen.map((eintrag) => eintrag.anteile.find((anteil) => anteil.kostenart?.id === wasser)?.verbrauch?.menge),
+      ['250,0', '750,0', '1000,0'],
     )
-    assert.equal(neustart.wirtschaftsperiodeAbschliessen(2026), 2)
-    const aktuell = posten(neustart, 2026, wasser)
-    assert.deepEqual(aktuell.anteile.map((anteil) => anteil.betragCent), [-50000, -150000, -200000])
-    assert.equal(aktuell.verbrauch?.masseinheit, 'Liter')
-    assert.equal(aktuell.verbrauch?.gesamtmenge, '2000,0')
+    const aktuellPosten = posten(neustart, 2026, wasser)
+    assert.deepEqual(aktuellPosten.anteile.map((anteil) => anteil.betragCent), [-50000, -150000, -200000])
+    assert.equal(aktuellPosten.verbrauch?.masseinheit, 'Liter')
+    assert.equal(aktuellPosten.verbrauch?.gesamtmenge, '2000,0')
   } finally {
     neustart.schliessen()
   }
@@ -1148,7 +1132,7 @@ test('Personenzahlen gelten ab ihrem Stichtag und ergeben Personentage', () => {
   assert.equal(uebersicht.vollstaendigkeit.vollstaendig, true)
 })
 
-test('Fassungen halten Personentage und ihre Zeiträume unverändert fest', () => {
+test('Personentage und ihre Zeiträume werden rückwirkend neu berechnet', () => {
   const anwendung = frischeAnwendung()
   const { einheiten, hausreinigung, bankkonto } = aufbau(anwendung)
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'personenzahl' })
@@ -1167,8 +1151,7 @@ test('Fassungen halten Personentage und ihre Zeiträume unverändert fest', () =
   anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-01-01', anzahl: 2 })
   anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-07-01', anzahl: 3 })
 
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-  const erste = anwendung.jahresabrechnung(2026, 1).gesamtaufstellung.find(
+  const erste = anwendung.jahresabrechnung(2026).gesamtaufstellung.find(
     (posten) => posten.kostenart?.id === hausreinigung,
   )?.nachweis
   const zeitraeume = erste?.personenzeiten?.find(
@@ -1184,28 +1167,13 @@ test('Fassungen halten Personentage und ihre Zeiträume unverändert fest', () =
     ],
   )
 
-  assert.throws(
-    () =>
-      anwendung.personenzahlAenderungFestlegen({
-        einheitId: ersteEinheit,
-        gueltigAb: '2026-07-01',
-        anzahl: 4,
-      }),
-    (fehler: unknown) => fehler instanceof Eingabefehler && fehler.message.includes('Fassung 1'),
-  )
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Personenzahl berichtigen')
   anwendung.personenzahlAenderungFestlegen({ einheitId: ersteEinheit, gueltigAb: '2026-07-01', anzahl: 4 })
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  const alteFassung = anwendung.jahresabrechnung(2026, 1).gesamtaufstellung.find(
-    (posten) => posten.kostenart?.id === hausreinigung,
-  )?.nachweis?.gewichte.find((eintrag) => eintrag.einheitId === ersteEinheit)
-  const neueFassung = anwendung.jahresabrechnung(2026, 2).gesamtaufstellung.find(
+  const neuerStand = anwendung.jahresabrechnung(2026).gesamtaufstellung.find(
     (posten) => posten.kostenart?.id === hausreinigung,
   )?.nachweis?.gewichte.find((eintrag) => eintrag.einheitId === ersteEinheit)
 
-  assert.equal(alteFassung?.gewicht, 914)
-  assert.equal(neueFassung?.gewicht, 1098)
+  assert.equal(neuerStand?.gewicht, 1098)
 })
 
 test('Personentage zählen Schaltjahre, tragen Werte über Jahresgrenzen und erhalten echte Null', () => {
@@ -1272,10 +1240,7 @@ test('eine fehlende Ausgangsangabe bleibt offen und sperrt den Abschluss', () =>
   assert.equal(personenzahl?.fehlendeTage, 31)
   assert.equal(grund?.fehlendeTage, 31)
   assert.equal(grund?.fehlendeEinheiten?.length, 1)
-  assert.throws(
-    () => anwendung.wirtschaftsperiodeAbschliessen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler && fehler.message.includes('Personenzahl fehlt'),
-  )
+  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 })
 
 test('ohne Kosten verlangt der Personenzahlschlüssel keine vollständigen Zeiträume', () => {
@@ -1330,19 +1295,6 @@ test('unbrauchbare Festlegungen werden abgewiesen', () => {
   // Und nichts davon hat etwas hinterlassen.
   assert.equal(posten(anwendung, 2026, hausreinigung).schluessel, 'miteigentumsanteil')
   assert.deepEqual(anwendung.verteilung(2026).personenzahlen, [])
-})
-
-test('die Verteilung sagt, ob ihre Periode abgeschlossen und damit eingefroren ist', () => {
-  const anwendung = frischeAnwendung()
-  aufbau(anwendung)
-
-  assert.equal(anwendung.verteilung(2026).abgeschlossen, false)
-
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-  assert.equal(anwendung.verteilung(2026).abgeschlossen, true)
-
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Korrektur')
-  assert.equal(anwendung.verteilung(2026).abgeschlossen, false)
 })
 
 test('ein Posten ohne Gewicht bleibt in der Jahresabrechnung als Abweichung stehen', () => {

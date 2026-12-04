@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
 import {
-  abgeschlosseneWirtschaftsperioden,
+  wirtschaftsperioden,
   kostenanteile,
   pruefeWirtschaftsperiode,
 } from '../gemeinschaft/leseschnittstelle.ts'
@@ -22,19 +22,15 @@ import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 /**
  * Fertige Eurobeträge einer externen Abrechnung werden einer allgemeinen
  * Kostenart zugeordnet und auf alle Nutzungen der Einheit übernommen. Die
- * Gemeinschaft bleibt unverändert; ihre abgeschlossenen Einheitsbeträge sind
+ * Gemeinschaft bleibt unverändert; ihre aktuell berechneten Einheitsbeträge sind
  * die Prüfsumme für die zweite Stufe.
  */
 export function uebersicht(datenbank: DatabaseSync, jahr?: number): ExterneBetragsuebersicht {
-  const jahre = abgeschlosseneWirtschaftsperioden(datenbank)
+  const jahre = wirtschaftsperioden(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
-  if (gezeigt === null) return { jahr: null, jahre, fassung: null, positionen: [], verwaiste: [] }
+  if (gezeigt === null) return { jahr: null, jahre, positionen: [], verwaiste: [] }
 
   pruefeWirtschaftsperiode(datenbank, gezeigt)
-  if (!jahre.includes(gezeigt)) {
-    return { jahr: gezeigt, jahre, fassung: null, positionen: [], verwaiste: [] }
-  }
-
   const periode = kostenanteile(datenbank, gezeigt)
   const nutzungen = heizkostenuebersicht(datenbank, gezeigt)
   const nutzungenJeEinheit = new Map(
@@ -76,7 +72,7 @@ export function uebersicht(datenbank: DatabaseSync, jahr?: number): ExterneBetra
       betraege: eintrag.betraege,
     }))
 
-  return { jahr: gezeigt, jahre, fassung: periode.fassung, positionen, verwaiste }
+  return { jahr: gezeigt, jahre, positionen, verwaiste }
 }
 
 /** Speichert die zweite Stufe als Entwurf, auch wenn Beträge oder Quelle noch fehlen. */

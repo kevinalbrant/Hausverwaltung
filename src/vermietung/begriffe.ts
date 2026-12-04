@@ -221,7 +221,7 @@ export type ExterneBetragsposition = {
   readonly kostenartId: number
   readonly bezeichnung: string
   readonly schluessel: Schluesseltyp
-  /** Der eingefrorene Betrag der Gemeinschaft, mit deren Vorzeichen. */
+  /** Der aktuell berechnete Betrag der Gemeinschaft, mit deren Vorzeichen. */
   readonly einheitsbetragCent: number
   readonly quelle: string | null
   readonly status: ExterneBetragsstatus
@@ -247,7 +247,6 @@ export type VerwaisteExterneBetragsposition = {
 export type ExterneBetragsuebersicht = {
   readonly jahr: number | null
   readonly jahre: readonly number[]
-  readonly fassung: number | null
   readonly positionen: readonly ExterneBetragsposition[]
   readonly verwaiste: readonly VerwaisteExterneBetragsposition[]
 }
@@ -452,7 +451,7 @@ export type VerbrauchspositionAufteilung = {
   readonly einheitsbetragCent: number
   readonly masseinheit: string
   readonly dezimalstellen: number
-  /** Die im Abschluss eingefrorene Jahresmenge dieser Einheit. */
+  /** Die aktuelle Jahresmenge dieser Einheit. */
   readonly einheitsmenge: string | null
   readonly gesamtmenge: string | null
   /** Die Summe aller erfassten Nutzungsmengen, falls sie sicher darstellbar ist. */
@@ -470,14 +469,12 @@ export type Einheitsverbrauchsaufteilung = {
   readonly positionen: readonly VerbrauchspositionAufteilung[]
 }
 
-/** Was die Vermietung aus einer abgeschlossenen Gemeinschaftsfassung weiterverteilt. */
+/** Was die Vermietung aus der aktuellen Gemeinschaftsabrechnung weiterverteilt. */
 export type Verbrauchsaufteilungsuebersicht = {
-  /** Das gewählte Jahr, auch wenn seine Gemeinschaftsfassung noch offen ist. */
+  /** Das gewählte Jahr. */
   readonly jahr: number | null
-  /** Nur die Jahre, für die ein unveränderlicher Einheitsbetrag vorliegt. */
+  /** Alle angelegten Perioden, jüngste zuerst. */
   readonly jahre: readonly number[]
-  readonly fassung: number | null
-  readonly abgeschlossen: boolean
   readonly jeEinheit: readonly Einheitsverbrauchsaufteilung[]
 }
 
@@ -566,7 +563,7 @@ export type Vorauszahlungsangabe =
  * Beide Beträge stehen nebeneinander, weil erst das die Zeile nachvollziehbar
  * macht: der Mieteranteil folgt aus dem Einheitsbetrag und nicht aus dem, was
  * die Gemeinschaft insgesamt aufgewandt hat (ADR-0002). Wer nachrechnen will,
- * findet den Einheitsbetrag in der Einzelabrechnung derselben Fassung wieder.
+ * findet den Einheitsbetrag in der aktuellen Einzelabrechnung wieder.
  */
 export type Abrechnungsposition = {
   /** Wie die Kostenart heißt — die Kennung bleibt in der Gemeinschaft. */
@@ -582,7 +579,7 @@ export type Abrechnungsposition = {
    */
   readonly schluessel: Schluesseltyp
   /**
-   * Hausgrundlage und Schlüsselwerte der abgeschlossenen Gemeinschaftsfassung.
+   * Hausgrundlage und Schlüsselwerte der aktuellen Gemeinschaftsabrechnung.
    * In älteren Ausgabeständen fehlen sie, weil die Werte damals nicht mit
    * gespeichert wurden.
    */
@@ -594,7 +591,7 @@ export type Abrechnungsposition = {
   readonly einheitsbetragCent: number
   /** Was davon auf den Nutzungszeitraum dieses Mietverhältnisses entfällt. */
   readonly betragCent: number | null
-  /** Die im Abschluss eingefrorene Einheitsmenge samt Gesamtverbrauch. */
+  /** Die aktuelle Einheitsmenge samt Gesamtverbrauch. */
   readonly verbrauch?: Verbrauchsangabe
   /** Die Menge dieser konkreten Nutzung, soweit sie vollständig zugeordnet ist. */
   readonly verbrauchsNutzung?: {
@@ -616,15 +613,11 @@ export type Abrechnungsposition = {
 /**
  * Was ein Mieter für eine Wirtschaftsperiode schuldet oder zurückbekommt.
  *
- * Sie entsteht erst nach dem Abschluss der Periode und trägt deshalb deren
- * Fassungsnummer: was ein Mieter in der Hand hält, beruht auf einem
- * festgeschriebenen Stand und nicht auf vorläufigen Zahlen.
+ * Sie wird bei jedem Abruf aus den aktuellen Erfassungen berechnet.
  */
 export type Betriebskostenabrechnung = {
   /** Die abgerechnete Periode. */
   readonly jahr: number
-  /** Die Fassung der Jahresabrechnung, aus der die Einheitsbeträge stammen. */
-  readonly fassung: number
   /** Die Einheit samt ihrem Eigentümer — dem Vermieter, dessen Abrechnung dies ist. */
   readonly einheit: Einheit
   /**
@@ -685,7 +678,6 @@ export type BetriebskostenAusgabestand = {
   readonly jahr: number
   readonly mietverhaeltnisId: number
   readonly nummer: number
-  readonly fassung: number
   readonly erstelltAm: string
   readonly mieterName: string
   readonly einheitBezeichnung: string
@@ -696,19 +688,14 @@ export type BetriebskostenAusgabestand = {
 /**
  * Die Betriebskostenabrechnungen einer Wirtschaftsperiode, je Mietverhältnis.
  *
- * Anders als jede andere Aufstellung dieses Kontexts kennt sie nur
- * **abgeschlossene** Perioden: eine offene hat keine Zahlen, aus denen sich
- * abrechnen ließe. Ohne Jahresangabe deshalb die jüngste abgeschlossene, und
- * `jahre` zählt auch nur diese auf — eine offene zur Auswahl zu stellen hieße,
- * eine Auswahl anzubieten, die als Fehler endet.
+ * Sie wird live aus den aktuellen Erfassungen berechnet. Bereits ausgegebene
+ * Dokumente bleiben als Ausgabestände lesbar.
  */
 export type Betriebskostenuebersicht = {
-  /** Die gezeigte Periode, oder `null`, solange keine abgeschlossen ist. */
+  /** Die gezeigte Periode, oder `null`, solange keine angelegt ist. */
   readonly jahr: number | null
-  /** Alle abgeschlossenen Perioden, jüngste zuerst. */
+  /** Alle angelegten Perioden, jüngste zuerst. */
   readonly jahre: readonly number[]
-  /** Die Fassung, aus der die Zahlen stammen, oder `null` ohne gezeigte Periode. */
-  readonly fassung: number | null
   /**
    * Je Mietverhältnis der Periode eine Abrechnung, nach Einheit und darin nach
    * Beginn geordnet. Leer, solange keine Einheit vermietet war.

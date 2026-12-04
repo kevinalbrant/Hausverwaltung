@@ -1,5 +1,7 @@
 # Eine abgeschlossene Wirtschaftsperiode wird eingefroren, kann aber mit Begründung wieder geöffnet werden
 
+**Superseded by [ADR-0023](./0023-wirtschaftsperioden-bleiben-live.md).** Retained below as historical context.
+
 Der Abschluss einer Wirtschaftsperiode erzeugt eine fortlaufend nummerierte Fassung: die Zahlen, die verwendeten Umlageschlüssel und die erzeugten Dokumente sind danach unveränderlich. Ein Fehler wird nicht stillschweigend korrigiert — die Periode wird mit einem begründenden Kommentar wieder geöffnet und der erneute Abschluss erzeugt eine neue Fassung. Alte Fassungen bleiben lesbar, damit nachvollziehbar bleibt, welches der im Umlauf befindlichen Dokumente gilt.
 
 ## Konsequenzen

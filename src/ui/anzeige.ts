@@ -18,7 +18,7 @@ export {
   alsVerbrauchsmasstab,
   alsVerbrauchsmenge,
   alsSchluesselwort,
-  alsSchluesselwortFuerFassung,
+  alsSchluesselwortMitPersonentagen,
   alsZeitanteil,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
@@ -27,8 +27,6 @@ export {
   unverteiltNachSchluessel,
   unverteiltWeilOhneGewicht,
 } from '../darstellung/format.ts'
-
-const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 
 /**
  * Ob ein Betrag Aufmerksamkeit verlangt (Rückstand, Nachzahlung, ein
@@ -44,16 +42,6 @@ export function alsZeile({ anschrift }: Eigentuemer): string {
   return [anschrift.strasse, `${anschrift.plz} ${anschrift.ort}`.trim()]
     .filter((teil) => teil.trim() !== '')
     .join(', ')
-}
-
-/**
- * Ein Zeitpunkt nach ISO 8601 in der Schreibweise und der Zeitzone des
- * Rechners. Anders als ein Buchungsdatum ist er ein Ereignis in der Zeit und
- * kein Tag im Kalender: wann abgeschlossen wurde, ist die Auskunft, die eine
- * Fassung von der nächsten unterscheidet.
- */
-export function alsZeitpunkt(iso: string): string {
-  return zeitpunkt.format(new Date(iso))
 }
 
 /**

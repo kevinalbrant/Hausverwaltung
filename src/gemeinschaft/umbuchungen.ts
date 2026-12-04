@@ -11,11 +11,9 @@ import {
   type Umbuchung,
   type UmbuchungEingabe,
 } from './begriffe.ts'
-import { pruefeOffenAm } from './fassungen.ts'
 
 export function erfassen(datenbank: DatabaseSync, eingabe: UmbuchungEingabe): number {
   pruefeUmbuchung(datenbank, eingabe)
-  pruefeOffenAm(datenbank, eingabe.datum, 'Umbuchung')
 
   const ergebnis = datenbank
     .prepare(
@@ -35,11 +33,10 @@ export function erfassen(datenbank: DatabaseSync, eingabe: UmbuchungEingabe): nu
 
 export function aendern(datenbank: DatabaseSync, id: number, eingabe: UmbuchungEingabe): void {
   pruefeKennung(id)
+  bisherigesDatum(datenbank, id)
   pruefeUmbuchung(datenbank, eingabe)
 
   // Beide Tage, wie bei einer Buchung: der bisherige und der künftige.
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Umbuchung')
-  pruefeOffenAm(datenbank, eingabe.datum, 'Umbuchung')
 
   datenbank
     .prepare(
@@ -71,7 +68,7 @@ function bisherigesDatum(datenbank: DatabaseSync, id: number): string {
  */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
-  pruefeOffenAm(datenbank, bisherigesDatum(datenbank, id), 'Umbuchung')
+  bisherigesDatum(datenbank, id)
 
   datenbank.prepare('DELETE FROM umbuchung WHERE id = ?').run(id)
 }

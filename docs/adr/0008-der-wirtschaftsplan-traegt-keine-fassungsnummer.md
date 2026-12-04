@@ -1,5 +1,7 @@
 # Der Wirtschaftsplan trägt keine Fassungsnummer
 
+**Superseded by [ADR-0023](./0023-wirtschaftsperioden-bleiben-live.md).** The no-version outcome remains, but there is no longer a period-finalization workflow.
+
 ADR-0005 verlangt: „Jedes erzeugte PDF trägt seine Fassungsnummer sichtbar. Ohne das ist die Fassungsverwaltung folgenlos." Der Wirtschaftsplan ist die eine Ausnahme davon.
 
 Eine **Fassung** entsteht beim Abschluss einer Wirtschaftsperiode. Der Wirtschaftsplan wird aber verschickt, bevor die Periode überhaupt begonnen hat — es gibt zu diesem Zeitpunkt nichts abzuschließen und folglich keine Nummer, die er tragen könnte. Auf ihn zu warten hieße, ihn ein Jahr zu spät zu verschicken.

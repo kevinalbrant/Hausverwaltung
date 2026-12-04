@@ -29,7 +29,7 @@ export function alsSchluesselwert(
 
   if (schluessel === 'verbrauch') {
     if (angaben.verbrauch === undefined || angaben.verbrauch === null) {
-      return 'Verbrauchswerte dieser Fassung nicht überliefert.'
+      return 'Verbrauchswerte nicht überliefert.'
     }
     return alsVerbrauchsmasstab(angaben.verbrauch)
   }
@@ -41,7 +41,7 @@ export function alsSchluesselwert(
     angaben.gesamtgewicht === undefined ||
     angaben.gesamtgewicht === null
   ) {
-    return 'Schlüsselwerte dieser Fassung nicht überliefert.'
+    return 'Schlüsselwerte nicht überliefert.'
   }
 
   const einheit = einheitDesGewichts(schluessel, angaben.personentage === true)
@@ -68,11 +68,11 @@ export function alsGesamtschluesselwert(
   }
   if (schluessel === 'verbrauch') {
     return angaben.verbrauch === undefined || angaben.verbrauch === null
-      ? 'Verbrauchswerte dieser Fassung nicht überliefert.'
+      ? 'Verbrauchswerte nicht überliefert.'
       : alsVerbrauchsmasstab(angaben.verbrauch)
   }
   if (!angaben.ueberliefert || angaben.gesamtgewicht === undefined || angaben.gesamtgewicht === null) {
-    return 'Gesamtschlüsselwert dieser Fassung nicht überliefert.'
+    return 'Gesamtschlüsselwert nicht überliefert.'
   }
 
   return `Gesamtschlüsselwert: ${alsNumerischerGewichtswert(

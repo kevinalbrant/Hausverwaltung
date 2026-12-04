@@ -424,7 +424,6 @@ test('ohne angelegte Wirtschaftsperiode ist die Auskunft leer statt ein Fehler',
 test('der Abschluss der Wirtschaftsperiode hindert das Erfassen nicht', () => {
   const { vermietung, einheiten, gemeinschaft } = bestand()
   const einheitId = einheiten[0] ?? 0
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   // Die Heizkostenabrechnung des Ablesedienstes kommt fast immer nach dem
   // Abschluss — wäre sie danach gesperrt, ließe sie sich nie erfassen.

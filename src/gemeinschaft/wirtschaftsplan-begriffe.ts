@@ -158,9 +158,4 @@ export type Wirtschaftsplan = {
   readonly jeEigentuemer: readonly Rueckstandszeile[]
   /** Gemeinsame fachliche Gründe, die die Ausgabe als PDF verhindern. */
   readonly vollstaendigkeit: Vollstaendigkeit
-  /**
-   * Ob die Periode abgeschlossen ist. Dann ist der Plan nur noch lesbar — wie
-   * alles andere, was diese Periode betrifft.
-   */
-  readonly abgeschlossen: boolean
 }

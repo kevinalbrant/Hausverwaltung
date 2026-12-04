@@ -45,7 +45,7 @@ export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
 
   async function absenden(ereignis: FormEvent<HTMLFormElement>): Promise<void> {
     ereignis.preventDefault()
-    if (!vollstaendig || gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen) return
+    if (!vollstaendig || gesperrt || schluesselGesperrt) return
 
     setGesperrt(true)
     setHinweis('')
@@ -100,13 +100,13 @@ export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
               nachkommastellen={2}
               optional
               breite="mittel"
-              deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
+              deaktiviert={gesperrt}
             />
             <label>
               Umlageschlüssel für Rücklagen
               <select
                 value={schluessel ?? ''}
-                disabled={gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen}
+                disabled={gesperrt || schluesselGesperrt}
                 onChange={(ereignis) => {
                   const typ = ereignis.target.value
                   if (typ !== '') void schluesselWaehlen(typ as Schluesseltyp)
@@ -131,13 +131,13 @@ export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
               nachkommastellen={2}
               optional
               breite="mittel"
-              deaktiviert={gesperrt || eigenschaften.plan.abgeschlossen}
+              deaktiviert={gesperrt}
             />
             <label>
               Umlageschlüssel für Rücklagen im Vorjahr
               <select
                 value={ruecklagenVorjahrSchluessel ?? ''}
-                disabled={gesperrt || eigenschaften.plan.abgeschlossen}
+                disabled={gesperrt}
                 onChange={(ereignis) => {
                   const typ = ereignis.target.value
                   setRuecklagenVorjahrSchluessel(
@@ -160,7 +160,7 @@ export function WirtschaftsplanMonatswerteFormular(eigenschaften: {
             <button
               type="submit"
               className="haupt"
-              disabled={!vollstaendig || gesperrt || schluesselGesperrt || eigenschaften.plan.abgeschlossen}
+              disabled={!vollstaendig || gesperrt || schluesselGesperrt}
             >
               {gesperrt ? 'Speichert …' : 'Planwerte speichern'}
             </button>

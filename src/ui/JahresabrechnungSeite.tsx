@@ -10,9 +10,8 @@ import {
   alsEuro,
   alsGewicht,
   alsTag,
-  alsZeitpunkt,
   alsSchluesselwort,
-  alsSchluesselwortFuerFassung,
+  alsSchluesselwortMitPersonentagen,
   alsVerbrauchsmasstab,
   alsVerbrauchsmenge,
   betragsklasse,
@@ -22,48 +21,29 @@ import {
 } from './anzeige.ts'
 import { sendeAnfrage, type Jahresabrechnungsantwort } from './api.ts'
 import { Dialog } from './Dialog.tsx'
-import { OeffnungFormular } from './OeffnungFormular.tsx'
 import { useJahreskontext } from './Jahreskontext.tsx'
 import { istZufuehrungZurErhaltungsruecklage } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { Seitenkopf } from './Seitenkopf.tsx'
-import { useSpeichernSperre } from './useSpeichernSperre.ts'
 
 /**
  * Die Jahresabrechnung einer Wirtschaftsperiode.
  *
- * Die Seite, die die Zahlen nur zeigt: wer hier eine für falsch hält, ändert
- * sie nicht hier, sondern dort, wo sie herkommt. Gehandelt wird nur an einer
- * Stelle — dem Abschluss, der aus den gezeigten Zahlen einen Stand macht, und
- * dem begründeten Öffnen, das ihn wieder aufhebt.
+ * Die Zahlen werden bei jedem Abruf aus den aktuellen Erfassungen berechnet.
  */
 export function JahresabrechnungSeite() {
   const [abrechnung, setAbrechnung] = useState<Jahresabrechnung | null>(null)
   const { jahr } = useJahreskontext()
-  // Leer heißt „die geltende Fassung", und ohne eine: die neu gerechneten Zahlen.
-  const [fassung, setFassung] = useState('')
-  const [oeffnung, setOeffnung] = useState(false)
   // Die Stelle des Postens, dessen Nachweis offen ist — nicht der Posten
   // selbst: er wandert mit jedem Abruf neu ein, und eine festgehaltene Kopie
   // zeigte irgendwann etwas anderes als die Tabelle darunter.
   const [nachweisstelle, setNachweisstelle] = useState<number | null>(null)
   const [hinweis, setHinweis] = useState('')
-  // Dieselbe Sperre schützt Abschluss und Öffnen — beide Knöpfe sind nie
-  // gleichzeitig sichtbar (siehe Fassungsstand), sie teilen sich denselben
-  // Zustand wie jede andere Anfrage dieser Seite.
-  const { laeuft: gesperrt, geschuetzt, schliessenGesperrt } = useSpeichernSperre()
-
-  useEffect(() => setFassung(''), [jahr])
-
-  const abfrage = [
-    ...(jahr === '' ? [] : [`jahr=${jahr}`]),
-    ...(fassung === '' ? [] : [`fassung=${fassung}`]),
-  ]
-  const angehaengt = abfrage.length === 0 ? '' : `?${abfrage.join('&')}`
+  const angehaengt = jahr === '' ? '' : `?jahr=${jahr}`
 
   useEffect(() => {
-    // Ein offener Nachweis gehört dem Stand, aus dem er stammt: eine andere
-    // Periode oder Fassung sortiert ihre Posten anders, und dieselbe Stelle
+    // Ein offener Nachweis gehört der Periode, aus der er stammt: eine andere
+    // Periode sortiert ihre Posten anders, und dieselbe Stelle
     // meinte dort eine andere Kostenart.
     setNachweisstelle(null)
     void sendeAnfrage<Jahresabrechnungsantwort>(`/api/jahresabrechnung${angehaengt}`)
@@ -71,29 +51,10 @@ export function JahresabrechnungSeite() {
       .catch(() => setHinweis('Die Jahresabrechnung konnte nicht berechnet werden.'))
   }, [angehaengt])
 
-  /**
-   * Abschluss und Öffnen geben die Abrechnung vollständig zurück; die Anzeige
-   * folgt ihr. Danach steht immer der geltende Stand da und nicht die Fassung,
-   * die davor gewählt war — sie wäre nach dem Vorgang eine andere.
-   */
-  async function sendeUndUebernimm(pfad: string, koerper?: unknown): Promise<boolean> {
-    setHinweis('')
-    try {
-      const antwort = await sendeAnfrage<Jahresabrechnungsantwort>(pfad, 'POST', koerper)
-      setFassung('')
-      setNachweisstelle(null)
-      setAbrechnung(antwort.abrechnung)
-      return true
-    } catch (fehler) {
-      setHinweis(fehler instanceof Error ? fehler.message : 'Der Vorgang ist fehlgeschlagen.')
-      return false
-    }
-  }
-
   const kopf = (
     <Seitenkopf
       titel="Jahresabrechnung"
-          erklaerung="Was die Wirtschaftsperiode an Kosten gebracht hat, welche Beträge aus den Kontoauszügen stammen und was aus den erfassten Geldbewegungen berechnet wird."
+      erklaerung="Was die Wirtschaftsperiode an Kosten gebracht hat, welche Beträge aus den Kontoauszügen stammen und was aus den erfassten Geldbewegungen berechnet wird. Die Zahlen werden laufend neu berechnet und können sich durch spätere Korrekturen ändern."
     />
   )
 
@@ -123,20 +84,13 @@ export function JahresabrechnungSeite() {
         </p>
       ) : (
         <>
-          <Fassungsstand
-            abrechnung={abrechnung}
-            jahr={gezeigtesJahr}
-            waehleFassung={setFassung}
-            abschliessen={() => {
-              void geschuetzt(() => sendeUndUebernimm(`/api/abschluss?jahr=${gezeigtesJahr}`))
-            }}
-            gesperrt={gesperrt}
-            oeffnen={() => {
-              setHinweis('')
-              setOeffnung(true)
-            }}
-          />
-          <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
+          {abrechnung.vollstaendigkeit.vollstaendig ? (
+            <Dokumente abrechnung={abrechnung} jahr={gezeigtesJahr} />
+          ) : (
+            <p className="abweichung" role="status">
+              Dokumente erst nach Klärung verfügbar: {vollstaendigkeitsmeldung(abrechnung.vollstaendigkeit)}
+            </p>
+          )}
           <Gesamtaufstellung abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           <Einzelabrechnungen abrechnung={abrechnung} zeigeNachweis={setNachweisstelle} />
           {abrechnung.vermoegen !== null && <Vermoegen vermoegen={abrechnung.vermoegen} />}
@@ -156,41 +110,7 @@ export function JahresabrechnungSeite() {
         </Dialog>
       )}
 
-      {oeffnung && gezeigtesJahr !== null && abrechnung.fassung !== null && (
-        <Dialog
-          titel={`Wirtschaftsperiode ${gezeigtesJahr} öffnen`}
-          hinweis={hinweis}
-          schliessen={() =>
-            schliessenGesperrt(() => {
-              setOeffnung(false)
-              setHinweis('')
-            })
-          }
-        >
-          <OeffnungFormular
-            jahr={gezeigtesJahr}
-            fassung={abrechnung.fassung}
-            oeffnen={async (kommentar) => {
-              await geschuetzt(async () => {
-                if (
-                  await sendeUndUebernimm(`/api/oeffnung?jahr=${gezeigtesJahr}`, { kommentar })
-                ) {
-                  setOeffnung(false)
-                }
-              })
-            }}
-            abbrechen={() =>
-              schliessenGesperrt(() => {
-                setOeffnung(false)
-                setHinweis('')
-              })
-            }
-            gesperrt={gesperrt}
-          />
-        </Dialog>
-      )}
-
-      {!oeffnung && hinweis !== '' && (
+      {hinweis !== '' && (
         <p className="abweichung" role="status">
           {hinweis}
         </p>
@@ -200,161 +120,18 @@ export function JahresabrechnungSeite() {
 }
 
 /**
- * Der Stand der Periode: offen oder abgeschlossen, und mit welcher Fassung.
- *
- * Er steht über der Abrechnung und nicht unter ihr, weil er sagt, wie die
- * Zahlen darunter zu lesen sind — vorläufig oder festgeschrieben. Wer eine
- * ältere Fassung wählt, sieht das ausdrücklich vermerkt: zwei Stände
- * nebeneinanderzulegen ist der Zweck der Nummerierung, aber nur, solange
- * erkennbar bleibt, welcher gerade vor einem liegt.
- */
-function Fassungsstand(eigenschaften: {
-  abrechnung: Jahresabrechnung
-  jahr: number
-  waehleFassung: (nummer: string) => void
-  abschliessen: () => void
-  oeffnen: () => void
-  gesperrt: boolean
-}) {
-  const { abgeschlossen, fassung, fassungen } = eigenschaften.abrechnung
-  const geltend = fassungen.find((eintrag) => eintrag.geoeffnet === null) ?? null
-  // Eine gezeigte Fassung, die nicht die geltende ist — auch dann, wenn es gar
-  // keine geltende gibt, weil die Periode gerade offen ist.
-  const veraltet = fassung !== null && fassung !== geltend?.nummer
-
-  return (
-    <div className="karte">
-      <table>
-        <caption>Abschluss und Fassungen {eigenschaften.jahr}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Fassung</th>
-            <th scope="col">Abgeschlossen</th>
-            <th scope="col">Wieder geöffnet</th>
-            <th scope="col" className="zahl">
-              Anzeige
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {fassungen.map((eintrag) => (
-            <tr key={eintrag.nummer}>
-              <td>
-                Fassung {eintrag.nummer}
-                {eintrag.nummer === fassung && <span className="nebenbei">wird gerade gezeigt</span>}
-              </td>
-              <td>{alsZeitpunkt(eintrag.abgeschlossenAm)}</td>
-              <td>
-                {eintrag.geoeffnet === null ? (
-                  '—'
-                ) : (
-                  <>
-                    {alsZeitpunkt(eintrag.geoeffnet.am)}
-                    <span className="nebenbei">{eintrag.geoeffnet.kommentar}</span>
-                  </>
-                )}
-              </td>
-              <td className="zahl">
-                <button
-                  type="button"
-                  className="leise"
-                  disabled={eintrag.nummer === fassung}
-                  onClick={() => eigenschaften.waehleFassung(String(eintrag.nummer))}
-                >
-                  Anzeigen
-                </button>
-              </td>
-            </tr>
-          ))}
-          {fassungen.length === 0 && (
-            <tr>
-              <td colSpan={4} className="leer">
-                Noch nicht abgeschlossen — die Zahlen unten sind soeben gerechnet und ändern sich mit
-                jeder Erfassung.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-
-      {veraltet && (
-        <p className="abweichung" role="status">
-          Gezeigt wird Fassung {fassung}.{' '}
-          {geltend === null
-            ? 'Sie gilt nicht mehr — die Periode ist derzeit geöffnet.'
-            : `Sie wurde durch Fassung ${geltend.nummer} ersetzt und gilt nicht mehr.`}
-        </p>
-      )}
-
-      {!eigenschaften.abrechnung.vollstaendigkeit.vollstaendig && (
-        <p className="abweichung" role="status">
-          Abschluss gesperrt: {vollstaendigkeitsmeldung(eigenschaften.abrechnung.vollstaendigkeit)}
-        </p>
-      )}
-
-      {veraltet ? (
-        // Kein Abschluss und kein Öffnen, solange ein alter Stand vor einem
-        // liegt: beides bezöge sich auf Zahlen, die hier gerade nicht stehen.
-        <div className="knopfreihe">
-          <button type="button" onClick={() => eigenschaften.waehleFassung('')}>
-            Geltenden Stand zeigen
-          </button>
-        </div>
-      ) : abgeschlossen ? (
-        <>
-          <p className="nebenbei">
-            Die Periode ist abgeschlossen: Buchungen, Vorschüsse und Umlageschlüssel sind nicht mehr
-            veränderbar, und die Abrechnung wird nicht mehr gerechnet, sondern gelesen.
-          </p>
-          <div className="knopfreihe">
-            <button type="button" onClick={eigenschaften.oeffnen}>
-              Periode öffnen …
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="nebenbei">
-            Der Abschluss schreibt die gezeigten Zahlen als Fassung {(fassungen[0]?.nummer ?? 0) + 1}{' '}
-            fest und sperrt die Erfassung dieser Periode. Rückgängig gemacht wird das nur durch das
-            Öffnen mit einem Kommentar.
-          </p>
-          <div className="knopfreihe">
-            <button
-              type="button"
-              className="haupt"
-              disabled={
-                eigenschaften.gesperrt || !eigenschaften.abrechnung.vollstaendigkeit.vollstaendig
-              }
-              onClick={eigenschaften.abschliessen}
-            >
-              {eigenschaften.gesperrt ? 'Schließt ab …' : 'Wirtschaftsperiode abschließen'}
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-/**
  * Die Dokumente, die verschickt werden: die Gesamtabrechnung für die eigenen
  * Unterlagen und je Eigentümer eine Einzelabrechnung.
  *
- * Nur aus einer Fassung — solange die Periode offen ist, gibt es keine Nummer,
- * die ein Empfänger seinem Blatt ansehen könnte, und deshalb auch kein Blatt.
- * Gezeigt wird die Fassung, die gerade vor einem liegt: so lässt sich auch eine
- * ältere nachdrucken.
+ * Aus den aktuell erfassten Zahlen; bei jeder Ausgabe wird neu gerechnet.
  *
  * Als Verweise und nicht als Knöpfe: der Browser holt das PDF, zeigt es an und
  * legt es ab, wohin die verwaltende Person es haben will. Die Oberfläche muss
  * es dafür nicht anfassen.
  */
 function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }) {
-  const { einzelabrechnungen, fassung } = eigenschaften.abrechnung
-  if (fassung === null) return null
-
-  const abfrage = `?jahr=${eigenschaften.jahr}&fassung=${fassung}`
+  const { einzelabrechnungen } = eigenschaften.abrechnung
+  const abfrage = `?jahr=${eigenschaften.jahr}`
 
   // Ein Eigentümer, dem zwei Einheiten gehören, bekommt einen Brief und nicht
   // zwei — die Einzelabrechnung geht an ihn, mit einem Abschnitt je Einheit.
@@ -367,7 +144,7 @@ function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }
   return (
     <div className="karte">
       <table>
-        <caption>Dokumente zu Fassung {fassung}</caption>
+        <caption>Dokumente zur Wirtschaftsperiode {eigenschaften.jahr}</caption>
         <thead>
           <tr>
             <th scope="col">Dokument</th>
@@ -693,20 +470,18 @@ function Einzelabrechnungen(eigenschaften: {
  * die Buchungen, „warum entfällt auf mich so viel?" die Gewichte. Sie stehen in
  * einem Fenster, weil am Telefon beide nacheinander kommen.
  *
- * Gezeigt wird, was die gerade gelesene Fassung mitgeschrieben hat, und nicht,
- * was heute erfasst ist: eine drei Jahre alte Abrechnung erklärt sich mit ihren
- * eigenen Zahlen (ADR-0009).
+ * Gezeigt wird der Nachweis zu den aktuell berechneten Zahlen.
  */
 function Nachweis(eigenschaften: {
   abrechnung: Jahresabrechnung
   posten: Abrechnungsposten
   stelle: number
 }) {
-  const { einzelabrechnungen, fassung } = eigenschaften.abrechnung
+  const { einzelabrechnungen } = eigenschaften.abrechnung
   const { posten } = eigenschaften
   const { nachweis } = posten
   const personentageBelegt = nachweis?.personenzeiten !== undefined
-  const massstab = alsSchluesselwortFuerFassung(posten.schluessel, personentageBelegt)
+  const massstab = alsSchluesselwortMitPersonentagen(posten.schluessel, personentageBelegt)
   const gewichte = new Map(
     nachweis?.gewichte.map((eintrag) => [eintrag.einheitId, eintrag.gewicht]) ?? [],
   )
@@ -725,13 +500,8 @@ function Nachweis(eigenschaften: {
   return (
     <>
       {nachweis === null ? (
-        // Die Gewichte fehlen mit dem Nachweis, der Schlüssel und die Anteile
-        // nicht: sie stehen in den Zahlen der Fassung selbst. Gezeigt wird
-        // deshalb, was sie festhält, und benannt, was sie nicht festhält.
         <p role="status" className="abweichung">
-          Fassung {fassung} wurde abgeschlossen, bevor die Nachweise mitgeschrieben wurden. Ihre
-          Zahlen gelten unverändert — die Buchungen dahinter und die Gewichte hält sie aber nicht
-          fest, und aus dem heutigen Bestand ließe sich das nur behaupten.
+          Für diesen Posten liegt kein Nachweis vor.
         </p>
       ) : (
         <>
@@ -821,7 +591,7 @@ function Nachweis(eigenschaften: {
 
       {nachweis !== null && nachweis.personenzeiten !== undefined && (
         <table>
-          <caption>Personentage nach Einheit — eingefroren in Fassung {fassung}</caption>
+            <caption>Personentage nach Einheit</caption>
           <thead>
             <tr>
               <th scope="col">Einheit</th>

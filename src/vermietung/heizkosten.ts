@@ -32,8 +32,7 @@ import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
  * erfasst: bei einem Mieterwechsel liefert der Ablesedienst bereits zwei
  * Beträge, und in welche Zeile welcher gehört, steht schon im Bestand.
  *
- * Wie bei den Mietverhältnissen hält der Abschluss einer Periode dieses Modul
- * nicht auf — die Abrechnung des Ablesedienstes kommt fast immer nach ihm.
+ * Die Abrechnung des Ablesedienstes kommt fast immer nach dem Periodenende.
  */
 
 /**

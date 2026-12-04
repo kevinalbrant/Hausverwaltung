@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { leseDezimalmenge } from '../eingaben/dezimal.ts'
 import { Eingabefehler, pruefeForm } from '../eingaben/pruefung.ts'
 import {
-  abgeschlosseneWirtschaftsperioden,
+  wirtschaftsperioden,
   kostenanteile,
   pruefeWirtschaftsperiode,
 } from '../gemeinschaft/leseschnittstelle.ts'
@@ -22,7 +22,7 @@ import { uebersicht as heizkostenuebersicht } from './heizkosten.ts'
 
 /**
  * Die Mengenverteilung innerhalb einer vermieteten Einheit. Sie beginnt mit
- * den eingefrorenen Kostenanteilen der Gemeinschaft und verteilt genau deren
+ * den aktuellen Kostenanteilen der Gemeinschaft und verteilt genau deren
  * Einheitsbetrag auf die Nutzungen weiter. Die Gemeinschaft erfährt nichts von
  * diesen Eingaben.
  */
@@ -30,18 +30,14 @@ export function uebersicht(
   datenbank: DatabaseSync,
   jahr?: number,
 ): Verbrauchsaufteilungsuebersicht {
-  const jahre = abgeschlosseneWirtschaftsperioden(datenbank)
+  const jahre = wirtschaftsperioden(datenbank)
   const gezeigt = jahr ?? jahre[0] ?? null
 
   if (gezeigt === null) {
-    return { jahr: null, jahre, fassung: null, abgeschlossen: false, jeEinheit: [] }
+    return { jahr: null, jahre, jeEinheit: [] }
   }
 
   pruefeWirtschaftsperiode(datenbank, gezeigt)
-  if (!jahre.includes(gezeigt)) {
-    return { jahr: gezeigt, jahre, fassung: null, abgeschlossen: false, jeEinheit: [] }
-  }
-
   const periode = kostenanteile(datenbank, gezeigt)
   const nutzungen = heizkostenuebersicht(datenbank, gezeigt)
   const anteileJeEinheit = new Map(
@@ -51,8 +47,6 @@ export function uebersicht(
   return {
     jahr: gezeigt,
     jahre,
-    fassung: periode.fassung,
-    abgeschlossen: true,
     jeEinheit: nutzungen.jeEinheit.map((zeile) => {
       const aktuelleNutzungen = zeile.zeitraeume.map(
         ({ ziel, mieter, von, bis, tage, unterbrochen }) => ({
@@ -107,7 +101,7 @@ export function festlegen(
   const verbrauchsgrundlage = kostenanteil?.verbrauch
   if (kostenanteil?.schluessel !== 'verbrauch' || verbrauchsgrundlage === undefined) {
     throw new Eingabefehler(
-      'Verbrauchsmengen: die Kostenart gehört in dieser Fassung nicht zu dieser Einheit.',
+      'Verbrauchsmengen: die Kostenart gehört in dieser Wirtschaftsperiode nicht zu dieser Einheit.',
     )
   }
 

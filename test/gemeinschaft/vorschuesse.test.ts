@@ -330,7 +330,7 @@ test('ein Vorschussjahr muss angelegt sein; ein späterer Zahlungstag muss es ni
   assert.equal(zeile(anwendung, 2026, vera).vorschuesse.length, 1)
 })
 
-test('eine Zuordnungsänderung aus einer abgeschlossenen bisherigen Periode wird abgewiesen', () => {
+test('eine Zuordnungsänderung aktualisiert beide betroffenen Jahresabrechnungen', () => {
   const anwendung = frischeAnwendung()
   const { vera, konto } = aufbau(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2025)
@@ -341,21 +341,16 @@ test('eine Zuordnungsänderung aus einer abgeschlossenen bisherigen Periode wird
     eigentuemerId: vera,
     bankkontoId: konto,
   })
-  anwendung.wirtschaftsperiodeAbschliessen(2025)
 
-  assert.throws(
-    () =>
-      anwendung.vorschussAendern(id, {
-        zuordnungsjahr: 2026,
-        datum: '2026-01-03',
-        betragCent: 24000,
-        eigentuemerId: vera,
-        bankkontoId: konto,
-      }),
-    /Wirtschaftsperiode 2025 ist mit Fassung 1 abgeschlossen/,
-  )
-  assert.equal(anwendung.jahresabrechnung(2025).vorschuesseCent, 24000)
-  assert.equal(anwendung.vorschuesse(2026).summeCent, 0)
+  anwendung.vorschussAendern(id, {
+    zuordnungsjahr: 2026,
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  assert.equal(anwendung.jahresabrechnung(2025).vorschuesseCent, 0)
+  assert.equal(anwendung.jahresabrechnung(2026).vorschuesseCent, 24000)
 })
 
 test('zwölf bestätigte Monatsvorschüsse werden einzeln und mit richtiger Jahressumme erfasst', () => {
@@ -605,20 +600,15 @@ test('ein fehlerhafter oder gesperrter Monatsstapel hinterlässt keine Teilzahlu
   )
   assert.deepEqual(zeileFuer(anwendung, 2026, vera).vorschuesse, [])
 
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-  assert.throws(
-    () =>
-      anwendung.vorschussStapelErfassen({
-        bestaetigt: true,
-        idempotenzschluessel: 'closed-stapel',
-        zuordnungsjahr: 2026,
-        eigentuemerId: vera,
-        bankkontoId: konto,
-        zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
-      }),
-    /Wirtschaftsperiode 2026 ist mit Fassung 1 abgeschlossen/,
-  )
-  assert.deepEqual(zeileFuer(anwendung, 2026, vera).vorschuesse, [])
+  anwendung.vorschussStapelErfassen({
+    bestaetigt: true,
+    idempotenzschluessel: 'live-stapel',
+    zuordnungsjahr: 2026,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+    zahlungen: [{ zuordnungsmonat: 1, betragCent: 25000 }],
+  })
+  assert.equal(zeileFuer(anwendung, 2026, vera).vorschuesse.length, 1)
 })
 
 function zeileFuer(
@@ -629,7 +619,7 @@ function zeileFuer(
   return zeile(anwendung, jahr, eigentuemerId)
 }
 
-test('eine Zuordnungsänderung in eine abgeschlossene Zielperiode wird abgewiesen', () => {
+test('eine Zuordnungsänderung in ein anderes Jahr wird live übernommen', () => {
   const anwendung = frischeAnwendung()
   const { vera, konto } = aufbau(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2025)
@@ -640,21 +630,16 @@ test('eine Zuordnungsänderung in eine abgeschlossene Zielperiode wird abgewiese
     eigentuemerId: vera,
     bankkontoId: konto,
   })
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  assert.throws(
-    () =>
-      anwendung.vorschussAendern(id, {
-        zuordnungsjahr: 2026,
-        datum: '2026-01-03',
-        betragCent: 24000,
-        eigentuemerId: vera,
-        bankkontoId: konto,
-      }),
-    /Wirtschaftsperiode 2026 ist mit Fassung 1 abgeschlossen/,
-  )
-  assert.equal(anwendung.vorschuesse(2025).summeCent, 24000)
-  assert.equal(anwendung.jahresabrechnung(2026).vorschuesseCent, 0)
+  anwendung.vorschussAendern(id, {
+    zuordnungsjahr: 2026,
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: konto,
+  })
+  assert.equal(anwendung.vorschuesse(2025).summeCent, 0)
+  assert.equal(anwendung.jahresabrechnung(2026).vorschuesseCent, 24000)
 })
 
 test('ein unbekannter Eigentümer wird abgewiesen', () => {
@@ -992,7 +977,7 @@ test('eine Erstattung ist änderbar und löschbar wie jeder Vorschuss', () => {
   assert.equal(stand(anwendung, konto), 0)
 })
 
-test('das Bankkonto eines Vorschusses ist nach dem Abschluss nicht mehr änderbar', () => {
+test('das Bankkonto eines Vorschusses kann korrigiert werden', () => {
   const anwendung = frischeAnwendung()
   const { vera, konto } = aufbau(anwendung)
   const zweites = anwendung.bankkontoAnlegen({
@@ -1009,21 +994,14 @@ test('das Bankkonto eines Vorschusses ist nach dem Abschluss nicht mehr änderba
     eigentuemerId: vera,
     bankkontoId: konto,
   })
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  // Das Bankkonto ist eine Geldbewegung geworden: es zu verschieben veränderte
-  // den Kontostand, den die Fassung festgeschrieben hat.
-  assert.throws(
-    () =>
-      anwendung.vorschussAendern(id, {
-        zuordnungsjahr: 2026,
-        datum: '2026-01-03',
-        betragCent: 24000,
-        eigentuemerId: vera,
-        bankkontoId: zweites,
-      }),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.equal(stand(anwendung, konto), 24000)
-  assert.equal(stand(anwendung, zweites), 0)
+  anwendung.vorschussAendern(id, {
+    zuordnungsjahr: 2026,
+    datum: '2026-01-03',
+    betragCent: 24000,
+    eigentuemerId: vera,
+    bankkontoId: zweites,
+  })
+  assert.equal(stand(anwendung, konto), 0)
+  assert.equal(stand(anwendung, zweites), 24000)
 })

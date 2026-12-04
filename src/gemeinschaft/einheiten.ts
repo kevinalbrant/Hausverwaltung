@@ -13,7 +13,6 @@ import {
 } from './begriffe.ts'
 import { loescheOhneVerweis } from '../datenbank/datenbank.ts'
 import { heute } from '../darstellung/format.ts'
-import { pruefeOffenAb } from './fassungen.ts'
 import { miteigentumsanteileGesamt } from './stammdaten.ts'
 import { grenzen, istKalenderjahr, schreibeInEinemZug, seitJeher } from './wirtschaftsperioden.ts'
 
@@ -148,12 +147,9 @@ export function einheitAendern(datenbank: DatabaseSync, id: number, eingabe: Ein
  * noch einmal und meint eine Korrektur, nicht einen zweiten Verkauf am selben
  * Tag.
  *
- * Keine abgeschlossene Periode ab dem Stichtag darf im Weg stehen: der Wechsel
- * gilt nicht nur in seinem Jahr, sondern in jedem folgenden, und die Anzeige
- * eines abgerechneten Jahres soll sich nachträglich nicht verschieben. Wer einen
- * Wechsel zu spät erfährt, öffnet die betroffene Periode mit einem Kommentar —
- * der erneute Abschluss erzeugt dann eine neue Fassung, während die alte ihren
- * damaligen Adressaten behält (ADR-0005).
+ * Der Wechsel gilt nicht nur in seinem Jahr, sondern in jedem folgenden.
+ * Abrechnungen dieser Jahre werden aus dem aktuellen Eigentümerbestand neu
+ * berechnet.
  */
 export function eigentuemerwechselErfassen(
   datenbank: DatabaseSync,
@@ -165,7 +161,6 @@ export function eigentuemerwechselErfassen(
     ['ab', eingabe?.ab, 'datum'],
   ])
   pruefeStichtag(eingabe.ab)
-  pruefeOffenAb(datenbank, eingabe.ab, 'Eigentümerwechsel')
 
   schreibeInEinemZug(
     datenbank,
@@ -189,8 +184,7 @@ export function eigentuemerwechselErfassen(
  * gehörte die Einheit niemandem, und jede Abrechnung über sie verlöre ihren
  * Adressaten. Sie wird über `einheitAendern` berichtigt.
  *
- * Abgeschlossene Perioden ab dem Stichtag stehen im Weg, wie beim Erfassen: das
- * Zurücknehmen verschiebt dieselbe Anzeige in die andere Richtung.
+ * Das Zurücknehmen wirkt sich wie das Erfassen auf alle betroffenen Jahre aus.
  */
 export function eigentuemerwechselLoeschen(
   datenbank: DatabaseSync,
@@ -201,7 +195,6 @@ export function eigentuemerwechselLoeschen(
     ['einheitId', einheitId, 'ganzzahlAbNull'],
     ['ab', ab, 'datum'],
   ])
-  pruefeOffenAb(datenbank, ab, 'Eigentümerwechsel zurücknehmen')
 
   const ergebnis = datenbank
     .prepare('DELETE FROM eigentumszuordnung WHERE einheit_id = ? AND ab_datum = ? AND ab_datum <> ?')

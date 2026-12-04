@@ -16,8 +16,8 @@ import {
 
 /**
  * Der Eigentümerwechsel aus Sicht der verwaltenden Person: sie erfasst ihn mit
- * Stichtag, und ab dann geht die Post an den Käufer — während jede bereits
- * abgeschlossene Abrechnung an den Verkäufer gerichtet bleibt.
+ * Stichtag, und die aktuelle Jahresabrechnung verwendet den Eigentümer am
+ * Periodenende.
  */
 
 const verkaeufer = beispielEigentuemer
@@ -152,7 +152,7 @@ test('auch der Wirtschaftsplan nennt den Eigentümer zum Ende der Periode', () =
   assert.equal(plan.jeEinheit[0]?.vorschussCent, 60000)
 })
 
-test('Wechsel, Abschluss, erneuter Wechsel — der Nachdruck nennt den damaligen Eigentümer', () => {
+test('rückwirkender Eigentümerwechsel aktualisiert die Jahresabrechnung', () => {
   const anwendung = frischeAnwendung()
   const { einheit, verkaeufer: erster, kaeufer: zweiter } = eineEinheit(anwendung)
   periodeMitKosten(anwendung, 2026, 120000)
@@ -163,84 +163,41 @@ test('Wechsel, Abschluss, erneuter Wechsel — der Nachdruck nennt den damaligen
     eigentuemerId: zweiter,
     ab: '2026-07-01',
   })
-  const erstFassung = anwendung.wirtschaftsperiodeAbschliessen(2026)
-
   // Später stellt sich heraus, dass die Wohnung noch im selben Jahr ein zweites
-  // Mal den Eigentümer gewechselt hat. Der Nachtrag verlangt, die abgerechnete
-  // Periode zu öffnen — die erste Fassung bleibt daneben stehen.
+  // Mal den Eigentümer gewechselt hat. Die Live-Abrechnung übernimmt den Nachtrag.
   const dritterId = anwendung.eigentuemerAnlegen(dritte)
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Zweiter Eigentümerwechsel im November nachgemeldet.')
   anwendung.eigentuemerwechselErfassen({
     einheitId: einheit,
     eigentuemerId: dritterId,
     ab: '2026-11-01',
   })
-  const zweitFassung = anwendung.wirtschaftsperiodeAbschliessen(2026)
-
-  // Die neue Fassung geht an den dritten Eigentümer — er war es am 31.12.2026.
-  assert.equal(zweitFassung, erstFassung + 1)
-  const neuerStand = anwendung.jahresabrechnung(2026, zweitFassung)
-  assert.equal(neuerStand.einzelabrechnungen[0]?.einheit.eigentuemer.name, dritte.name)
-
-  // Der Nachdruck der ersten Fassung nennt dagegen weiterhin den Käufer: sie hat
-  // ihren Adressaten mit ihren Zahlen eingefroren (ADR-0005). Genau daran — und
-  // nicht am Periodenende — hängt diese Zusicherung: gerechnet würde hier
-  // ebenfalls der dritte Eigentümer herauskommen.
-  const nachdruck = anwendung.jahresabrechnung(2026, erstFassung)
-  assert.equal(nachdruck.einzelabrechnungen[0]?.einheit.eigentuemer.name, kaeufer.name)
-
-  const dokument = anwendung.einzelabrechnungDokument(zweiter, 2026, erstFassung)
-  assert.ok(dokument.html.includes(kaeufer.name))
-  assert.ok(!dokument.html.includes(dritte.name))
-  assert.ok(dokument.html.includes(`Fassung ${erstFassung}`))
-
-  // Und sie geht nicht an den Verkäufer, der im Juli ausgeschieden ist, und
-  // nicht an den dritten Eigentümer, den es in dieser Fassung noch nicht gab.
-  for (const fremder of [erster, dritterId]) {
-    assert.throws(
-      () => anwendung.einzelabrechnungDokument(fremder, 2026, erstFassung),
-      (fehler: unknown) => fehler instanceof Eingabefehler,
-    )
+  const abrechnung = anwendung.jahresabrechnung(2026)
+  assert.equal(abrechnung.einzelabrechnungen[0]?.einheit.eigentuemer.name, dritte.name)
+  const dokument = anwendung.einzelabrechnungDokument(dritterId, 2026)
+  assert.ok(dokument.html.includes(dritte.name))
+  assert.ok(!dokument.html.includes(kaeufer.name))
+  for (const fremder of [erster, zweiter]) {
+    assert.throws(() => anwendung.einzelabrechnungDokument(fremder, 2026), Eingabefehler)
   }
 })
 
-test('ein Wechsel in eine abgeschlossene Periode hinein wird abgewiesen', () => {
+test('ein Wechsel in ein bereits angelegtes Jahr aktualisiert die Abrechnung', () => {
   const anwendung = frischeAnwendung()
   const { einheit, kaeufer: neuer } = eineEinheit(anwendung)
   periodeMitKosten(anwendung, 2026, 120000)
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  assert.throws(
-    () =>
-      anwendung.eigentuemerwechselErfassen({
-        einheitId: einheit,
-        eigentuemerId: neuer,
-        ab: '2026-07-01',
-      }),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.equal(anwendung.einheitenuebersicht().zuordnungen.length, 1)
+  anwendung.eigentuemerwechselErfassen({ einheitId: einheit, eigentuemerId: neuer, ab: '2026-07-01' })
+  assert.equal(anwendung.jahresabrechnung(2026).einzelabrechnungen[0]?.einheit.eigentuemer.name, kaeufer.name)
 })
 
-test('auch eine spätere abgeschlossene Periode steht einem früheren Stichtag im Weg', () => {
+test('ein früherer Wechsel aktualisiert auch eine spätere Jahresabrechnung', () => {
   const anwendung = frischeAnwendung()
   const { einheit, kaeufer: neuer } = eineEinheit(anwendung)
   anwendung.wirtschaftsperiodeAnlegen(2026)
   periodeMitKosten(anwendung, 2027, 120000)
-  anwendung.wirtschaftsperiodeAbschliessen(2027)
 
-  // 2026 ist offen, aber ein Wechsel dort wirkt bis in die abgerechnete Periode
-  // 2027 hinein: wer 2026 verkauft hat, ist auch 2027 nicht mehr Adressat.
-  assert.throws(
-    () =>
-      anwendung.eigentuemerwechselErfassen({
-        einheitId: einheit,
-        eigentuemerId: neuer,
-        ab: '2026-07-01',
-      }),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.equal(anwendung.einheitenuebersicht().zuordnungen.length, 1)
+  anwendung.eigentuemerwechselErfassen({ einheitId: einheit, eigentuemerId: neuer, ab: '2026-07-01' })
+  assert.equal(anwendung.jahresabrechnung(2027).einzelabrechnungen[0]?.einheit.eigentuemer.name, kaeufer.name)
 })
 
 test('ein Wechsel zum selben Stichtag berichtigt den erfassten, statt ihn zu verdoppeln', () => {

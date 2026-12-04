@@ -76,7 +76,6 @@ function buchenUndAbschliessen(aufbau: Bestand): void {
     kostenartId: gartenpflege,
     text: 'Gartenpflege 2026',
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 }
 
 /** Eine Abrechnung mit erfasstem Heizkostenbetrag — der Regelfall hier. */

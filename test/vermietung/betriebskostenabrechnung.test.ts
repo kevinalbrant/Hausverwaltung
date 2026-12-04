@@ -117,7 +117,6 @@ test('der Mieteranteil leitet sich aus dem Einheitsbetrag ab und nicht aus der G
   // Gemeinschaft verteilt hat, bevor die Zeit ins Spiel kam.
   assert.equal(gartenpflege?.schluessel, 'einheitenzahl')
   assert.equal(abrechnung.jahr, 2026)
-  assert.equal(abrechnung.fassung, 1)
   assert.equal(abrechnung.einheit.id, einheitId)
   assert.equal(abrechnung.mietverhaeltnis.mieter.name, 'Katrin Uhlig')
   assert.deepEqual(
@@ -165,7 +164,6 @@ test('die Vermietung liest eingefrorene Verbrauchsmenge und Maßeinheit der Geme
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: id },
     betragCent: 0,
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const abrechnung = vermietung.betriebskostenabrechnung(id)
   const gartenwasser = abrechnung.positionen.find((position) => position.bezeichnung === 'Gartenwasser')
@@ -222,7 +220,6 @@ test('direkte Verbrauchsmengen verteilen den eingefrorenen Einheitsbetrag centge
   heizkostenZiele.forEach((ziel) =>
     vermietung.heizkostenbetragErfassen({ jahr: 2026, ziel, betragCent: 0 }),
   )
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   const gemeinschaftsstand = gemeinschaft.jahresabrechnung(2026)
 
   vermietung.verbrauchsmengenFestlegen({
@@ -287,11 +284,8 @@ test('direkte Verbrauchsmengen verteilen den eingefrorenen Einheitsbetrag centge
     vermietung
       .betriebskostenabrechnungen(2026)
       .ausgabestaende.filter((stand) => stand.mietverhaeltnisId === vornutzer)
-      .map((stand) => [stand.nummer, stand.fassung]),
-    [
-      [2, 1],
-      [1, 1],
-    ],
+      .map((stand) => stand.nummer),
+    [2, 1],
   )
 })
 
@@ -308,8 +302,6 @@ test('die Eigentümernutzung trägt ihre direkt verbrauchte Menge mit', () => {
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
     betragCent: 0,
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
-  assert.equal(gemeinschaft.jahresabrechnung(2026).abgeschlossen, true)
 
   const aufteilung = vermietung.verbrauchsmengenFestlegen({
     jahr: 2026,
@@ -354,7 +346,6 @@ test('fehlende und abweichende Nutzungsmengen lassen nur die betroffenen Mietera
       betragCent: 0,
     })
   }
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   vermietung.verbrauchsmengenFestlegen({
     jahr: 2026,
@@ -420,7 +411,6 @@ test('eine nachträglich einer anderen Einheit zugeordnete Menge bleibt sichtbar
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId },
     betragCent: 0,
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.verbrauchsmengenFestlegen({
     jahr: 2026,
     kostenartId: wasser,
@@ -455,7 +445,6 @@ test('gespeicherte Nutzungsmengen müssen vor dem Löschen des Mietverhältnisse
     beispielmietverhaeltnis(einheitId),
   )
   const wasser = verbrauchskostenart(aufbau, ['100', '0', '0', '0', '0', '0', '0', '0'])
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.verbrauchsmengenFestlegen({
     jahr: 2026,
     kostenartId: wasser,
@@ -572,7 +561,6 @@ test('die Summe der Anteile geht auch dann exakt auf, wenn sie sich nicht glatt 
   const vorlage = beispielmietverhaeltnis(einheitId)
   const vornutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
   const nachnutzer = vermietung.mietverhaeltnisAnlegen({ ...vorlage, beginn: '2026-07-01' })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const vorne = vermietung.betriebskostenabrechnung(vornutzer)
   const hinten = vermietung.betriebskostenabrechnung(nachnutzer)
@@ -651,7 +639,6 @@ test('im Schaltjahr wird auf 366 Tage geteilt', () => {
     kostenartId,
     text: 'Gartenpflege',
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2028)
 
   const vorne = vermietung.betriebskostenabrechnung(vornutzer)
   const hinten = vermietung.betriebskostenabrechnung(nachnutzer)
@@ -778,46 +765,40 @@ test('jedes Mietverhältnis wird für sich gerundet, auch wenn es beiden nützt'
   assert.equal(vorne + hinten, 12 * 9001 + 1)
 })
 
-test('ein Aufruf für eine offene Wirtschaftsperiode ist ein Fehler', () => {
+test('eine angelegte Wirtschaftsperiode ist vorläufig abrechenbar', () => {
   const aufbau = bestand()
   const { gemeinschaft, vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
   gemeinschaft.kostenartAnlegen({ bezeichnung: 'Gartenpflege' })
 
-  assert.throws(
-    () => vermietung.betriebskostenabrechnungen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
-  assert.throws(
-    () => vermietung.betriebskostenabrechnung(id, 2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
-  )
+  assert.equal(vermietung.betriebskostenabrechnungen(2026).jahr, 2026)
+  assert.equal(vermietung.betriebskostenabrechnung(id, 2026).jahr, 2026)
 
-  // Ohne Jahresangabe steht keine abgeschlossene Periode zur Auswahl — dann
-  // gibt es nichts zu zeigen, und das ist kein Fehler, sondern die Auskunft.
+  // Ohne Jahresangabe steht die jüngste angelegte Periode zur Auswahl.
   const uebersicht = vermietung.betriebskostenabrechnungen()
-  assert.equal(uebersicht.jahr, null)
-  assert.deepEqual(uebersicht.jahre, [])
-  assert.deepEqual(uebersicht.abrechnungen, [])
+  assert.equal(uebersicht.jahr, 2026)
+  assert.deepEqual(uebersicht.jahre, [2026])
 })
 
-test('eine wieder geöffnete Periode ist bis zum erneuten Abschluss nicht abrechenbar', () => {
+test('eine rückwirkende Änderung aktualisiert die Betriebskostenabrechnung', () => {
   const aufbau = bestand()
   const { gemeinschaft, vermietung, einheitId } = aufbau
   vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
   buchenUndAbschliessen(aufbau)
-  gemeinschaft.wirtschaftsperiodeOeffnen(2026, 'Eine Rechnung war doppelt erfasst.')
 
-  assert.throws(
-    () => vermietung.betriebskostenabrechnungen(2026),
-    (fehler: unknown) => fehler instanceof Eingabefehler,
+  const vorKorrektur = vermietung.betriebskostenabrechnung(
+    vermietung.betriebskostenabrechnungen(2026).abrechnungen[0]!.mietverhaeltnis.id,
   )
-
-  assert.equal(gemeinschaft.wirtschaftsperiodeAbschliessen(2026), 2)
-  assert.equal(vermietung.betriebskostenabrechnungen(2026).fassung, 2)
+  const gartenpflege = gemeinschaft
+    .kostenartenuebersicht()
+    .kostenarten.find((kostenart) => kostenart.bezeichnung === 'Gartenpflege')
+  gemeinschaft.kostenartAendern(gartenpflege!.id, { bezeichnung: 'Gartenpflege', umlagefaehig: false })
+  const nachKorrektur = vermietung.betriebskostenabrechnung(vorKorrektur.mietverhaeltnis.id)
+  assert.ok(position(vorKorrektur, 'Gartenpflege') !== null)
+  assert.equal(position(nachKorrektur, 'Gartenpflege'), undefined)
 })
 
-test('die Abrechnung folgt der Fassung und nicht dem heutigen Stand der Kostenart', () => {
+test('eine spätere Änderung der Umlagefähigkeit wirkt auf die aktuelle Abrechnung', () => {
   const aufbau = bestand()
   const { gemeinschaft, vermietung, einheitId } = aufbau
   const id = vermietung.mietverhaeltnisAnlegen(beispielmietverhaeltnis(einheitId))
@@ -831,9 +812,7 @@ test('die Abrechnung folgt der Fassung und nicht dem heutigen Stand der Kostenar
     umlagefaehig: false,
   })
 
-  // Die Umlagefähigkeit steht in der Fassung. Eine herausgegebene Abrechnung
-  // ändert sich nicht, weil jemand die Kostenart später anders einordnet.
-  assert.equal(position(vermietung.betriebskostenabrechnung(id), 'Gartenpflege'), -91250)
+  assert.equal(position(vermietung.betriebskostenabrechnung(id), 'Gartenpflege'), undefined)
 })
 
 test('eine unvermietete Einheit erzeugt keine Abrechnung', () => {
@@ -935,7 +914,6 @@ function buchenUndAbschliessen(
     })
   }
 
-  gemeinschaft.wirtschaftsperiodeAbschliessen(jahr)
 }
 
 test('eine Gutschrift des Ablesedienstes wirkt auf den Saldo und sperrt das Dokument nicht', () => {
@@ -980,7 +958,6 @@ test('externe Eurobeträge je Nutzung ersetzen die Zeitverteilung genau einmal u
     typ: 'festeEurobetraege',
     festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const extern = vermietung.externeBetragsaufteilungFestlegen({
     jahr: 2026,
@@ -1026,7 +1003,6 @@ test('externe Beträge werden mit fehlender Quelle, fehlendem Ziel und abweichen
     typ: 'festeEurobetraege',
     festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   vermietung.externeBetragsaufteilungFestlegen({
     jahr: 2026,
@@ -1096,7 +1072,6 @@ test('alte Heizkosten werden erst nach ausdrücklicher Zuordnung übernommen und
     typ: 'festeEurobetraege',
     festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste },
@@ -1150,7 +1125,6 @@ test('verwaiste alte Heizkosten sperren die neue allgemeine Heizkostenabrechnung
     typ: 'festeEurobetraege',
     festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: altesMietverhaeltnis },
@@ -1190,7 +1164,6 @@ test('externe Eurobeträge prüfen die Eigentümernutzung gegen den Einheitsbetr
     typ: 'festeEurobetraege',
     festeEurobetraege: einheiten.map((id) => ({ einheitId: id, betragCent: -10000 })),
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
 
   const externe = vermietung.externeBetragsaufteilungFestlegen({
     jahr: 2026,

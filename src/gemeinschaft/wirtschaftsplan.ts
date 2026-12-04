@@ -15,7 +15,6 @@ import {
   type WirtschaftsplanPlanwerteEingabe,
 } from './begriffe.ts'
 import { einheitenDerPeriode } from './einheiten.ts'
-import { geltendeFassung, pruefeOffen } from './fassungen.ts'
 import { bestimmeVollstaendigkeit } from './vollstaendigkeit.ts'
 import { fuerPeriode as personenzahlenFuerPeriode } from './personenzahlen.ts'
 import {
@@ -56,9 +55,6 @@ export function festlegen(
   geplanteKosten: readonly GeplanteKosten[],
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  // Wie beim Umlageschlüssel: was eine abgeschlossene Periode betrifft, ist
-  // danach nur noch lesbar.
-  pruefeOffen(datenbank, jahr, 'Wirtschaftsplan')
 
   if (!Array.isArray(geplanteKosten)) {
     throw new Eingabefehler('Wirtschaftsplan: erwartet wird eine Liste je Kostenart.')
@@ -93,7 +89,6 @@ export function planwerteFestlegen(
   eingabe: WirtschaftsplanPlanwerteEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Wirtschaftsplan')
 
   if (typeof eingabe !== 'object' || eingabe === null) {
     throw new Eingabefehler('Wirtschaftsplan: erwartet werden Rücklagen-Planwerte.')
@@ -245,9 +240,7 @@ export function vorjahrUebernehmen(datenbank: DatabaseSync, jahr: number): void 
  * Der Wirtschaftsplan einer Periode: geplante Kosten, daraus abgeleitete
  * Vorschüsse je Einheit und die Gegenüberstellung mit den Zahlungseingängen.
  *
- * Er wird bei jedem Aufruf neu gerechnet, auch für eine abgeschlossene Periode:
- * eine Fassung friert die Jahresabrechnung ein, nicht den Plan — der ist die
- * Vorausschau, gegen die abgerechnet wurde, und keine ihrer Zahlen.
+ * Er wird bei jedem Aufruf aus den aktuellen Erfassungen neu gerechnet.
  */
 export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
   const jahre = periodenliste(datenbank)
@@ -277,7 +270,6 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       jeEigentuemer: [],
       vorschussplanungVollstaendig: true,
       vollstaendigkeit: { vollstaendig: true, gruende: [] },
-      abgeschlossen: false,
     }
   }
   pruefeAngelegt(datenbank, gezeigt)
@@ -349,7 +341,6 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
       vorjahrZahlungen,
     ),
     vollstaendigkeit: bestimmeVollstaendigkeit(posten, einheiten),
-    abgeschlossen: geltendeFassung(datenbank, gezeigt) !== null,
   }
 }
 

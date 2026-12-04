@@ -502,7 +502,7 @@ test('der Buchungsfilter grenzt auch die Umbuchungen ein', () => {
   assert.deepEqual(texte({ kostenartId: teile.versicherung }), [])
 })
 
-test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung mit der Fassung ein', () => {
+test('ein manueller Jahresbetrag ersetzt Umbuchungen und sein Nachweis folgt Korrekturen', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung, false)
   const [erste, zweite] = teile.einheiten
@@ -527,8 +527,6 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   assert.equal(bisher.betragCent, -175000)
   assert.equal(bisher.schluessel, null)
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
-  assert.throws(() => anwendung.wirtschaftsperiodeAbschliessen(2026), Eingabefehler)
-
   assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 
   const ruecklagenstand = stand(anwendung, teile.ruecklage)
@@ -563,27 +561,24 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und friert seinen Ursprung 
   assert.equal(offen.vollstaendigkeit.vollstaendig, true)
   assert.equal(stand(anwendung, teile.ruecklage), ruecklagenstand + 5000 - 50000)
 
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-  const ersteFassung = posten(anwendung.jahresabrechnung(2026, 1), zufuehrungErhaltungsruecklage)
-  assert.equal(ersteFassung.betragCent, -100000)
-  assert.equal(ersteFassung.schluessel, 'einheitenzahl')
-  assert.equal(ersteFassung.nachweis?.herkunft, 'jahresbetrag')
-  assert.equal(ersteFassung.nachweis?.nettoZugefuehrtCent, 100000)
-  assert.deepEqual(ersteFassung.nachweis?.bewegungen, [])
-  assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), erste, zufuehrungErhaltungsruecklage), -50000)
-  assert.equal(anteil(anwendung.jahresabrechnung(2026, 1), zweite, zufuehrungErhaltungsruecklage), -50000)
+  const aktuellerStand = posten(anwendung.jahresabrechnung(2026), zufuehrungErhaltungsruecklage)
+  assert.equal(aktuellerStand.betragCent, -100000)
+  assert.equal(aktuellerStand.schluessel, 'einheitenzahl')
+  assert.equal(aktuellerStand.nachweis?.herkunft, 'jahresbetrag')
+  assert.equal(aktuellerStand.nachweis?.nettoZugefuehrtCent, 100000)
+  assert.deepEqual(aktuellerStand.nachweis?.bewegungen, [])
+  assert.equal(anteil(anwendung.jahresabrechnung(2026), erste, zufuehrungErhaltungsruecklage), -50000)
+  assert.equal(anteil(anwendung.jahresabrechnung(2026), zweite, zufuehrungErhaltungsruecklage), -50000)
 
-  assert.throws(() => anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 200000), Eingabefehler)
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Der Jahresbetrag wurde berichtigt.')
-  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 120000)
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 200000)
   assert.equal(
-    posten(anwendung.jahresabrechnung(2026, 1), zufuehrungErhaltungsruecklage).betragCent,
-    -100000,
+    posten(anwendung.jahresabrechnung(2026), zufuehrungErhaltungsruecklage).betragCent,
+    -200000,
   )
+  anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 120000)
+
   assert.equal(
-    posten(anwendung.jahresabrechnung(2026, 2), zufuehrungErhaltungsruecklage).betragCent,
+    posten(anwendung.jahresabrechnung(2026), zufuehrungErhaltungsruecklage).betragCent,
     -120000,
   )
 })

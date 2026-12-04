@@ -27,7 +27,6 @@ import {
   type Betriebskostenantwort,
   type ExterneBetragsantwort,
   type Heizkostenantwort,
-  type Jahresabrechnungsantwort,
 } from './api.ts'
 import { Dialog } from './Dialog.tsx'
 import { Feld, Zahlenfeld } from './Feld.tsx'
@@ -46,16 +45,14 @@ type Bearbeitung = {
 }
 
 /**
- * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode.
+ * Die Betriebskostenabrechnungen einer Wirtschaftsperiode.
  *
  * Eine Seite, die nur zeigt: gerechnet wird aus dem, was anderswo erfasst ist —
  * die Kosten in der Gemeinschaft, die Mietverhältnisse und die
  * Heizkostenbeträge und Verbrauchsmengen in der Vermietung. Wer hier eine Zahl
  * für falsch hält, ändert sie dort, wo sie herkommt.
  *
- * Zur Auswahl stehen nur abgeschlossene Perioden: eine Betriebskostenabrechnung
- * entsteht erst nach dem Abschluss, und eine offene Periode anzubieten hieße,
- * eine Auswahl anzubieten, die als Fehlermeldung endet.
+ * Die Auswertung wird bei jedem Abruf aus den aktuellen Erfassungen gerechnet.
  */
 export function BetriebskostenSeite() {
   const {
@@ -70,7 +67,6 @@ export function BetriebskostenSeite() {
     uebernimm,
   } = useFormular<Betriebskostenantwort, Bearbeitung>()
   const { jahr } = useJahreskontext()
-  const [offenePeriode, setOffenePeriode] = useState<number | null>(null)
   const [externe, setExterne] = useState<ExterneBetragsuebersicht | null>(null)
   const [alteHeizkosten, setAlteHeizkosten] = useState<Heizkostenuebersicht | null>(null)
   const [externeBearbeitung, setExterneBearbeitung] = useState<ExterneBearbeitung | null>(null)
@@ -81,18 +77,6 @@ export function BetriebskostenSeite() {
   useEffect(() => {
     let aktuell = true
     async function laden(): Promise<void> {
-      setOffenePeriode(null)
-      if (jahr !== '') {
-        const { abrechnung } = await sendeAnfrage<Jahresabrechnungsantwort>(
-          `/api/jahresabrechnung${abfrage}`,
-        )
-        if (aktuell && abrechnung.jahr !== null && !abrechnung.abgeschlossen) {
-          setOffenePeriode(abrechnung.jahr)
-          melde('')
-          return
-        }
-      }
-
       const [antwort, externeAntwort, alteHeizkostenAntwort] = await Promise.all([
         sendeAnfrage<Betriebskostenantwort>(`/api/betriebskosten${abfrage}`),
         sendeAnfrage<ExterneBetragsantwort>(`/api/externe-betraege${abfrage}`),
@@ -206,13 +190,9 @@ export function BetriebskostenSeite() {
   const kopf = (
     <Seitenkopf
       titel="Betriebskosten"
-      erklaerung="Was ein Mieter für eine abgeschlossene Wirtschaftsperiode schuldet oder zurückbekommt. Allgemeine Kosten werden nach Tagen oder Verbrauch aufgeteilt; fertige externe Eurobeträge können je Nutzung übernommen werden."
+      erklaerung="Was ein Mieter für eine Wirtschaftsperiode schuldet oder zurückbekommt. Die Auswertung wird aus den aktuellen Daten gerechnet. Allgemeine Kosten werden nach Tagen oder Verbrauch aufgeteilt; fertige externe Eurobeträge können je Nutzung übernommen werden."
     />
   )
-
-  if (jahr !== '' && offenePeriode === Number(jahr)) {
-    return <>{kopf}<p role="status">Die Betriebskostenabrechnung für {jahr} steht erst nach Abschluss dieser Wirtschaftsperiode zur Verfügung.</p></>
-  }
 
   if (jahr !== '' && uebersicht?.jahr !== Number(jahr)) {
     return <>{kopf}<p role="status" className={hinweis === '' ? undefined : 'abweichung'}>{hinweis || 'Wird geladen …'}</p></>
@@ -235,14 +215,13 @@ export function BetriebskostenSeite() {
 
       {uebersicht.jahr === null ? (
         <p role="status">
-          Noch keine Wirtschaftsperiode abgeschlossen. Eine Betriebskostenabrechnung entsteht erst
-          danach — sonst beruhte sie auf vorläufigen Zahlen.
+          Noch keine Wirtschaftsperiode angelegt.
         </p>
       ) : (
         <>
           <div className="karte">
             <p className="nebenbei">
-              Gerechnet aus Fassung {uebersicht.fassung} der Jahresabrechnung {uebersicht.jahr}.
+              Live gerechnet aus den aktuellen Daten der Wirtschaftsperiode {uebersicht.jahr}.
               {uebersicht.offeneHeizkosten > 0 &&
                 ` ${uebersicht.offeneHeizkosten} alte Heizkostenübernahmen sind noch unvollständig.`}
               {uebersicht.offeneVerbrauchsabrechnungen > 0 &&
@@ -297,7 +276,7 @@ export function BetriebskostenSeite() {
                       PDF · Ausgabestand {stand.nummer}
                     </a>
                     <span className="nebenbei">
-                      Fassung {stand.fassung} · erstellt am {alsTag(stand.erstelltAm.slice(0, 10))}
+                      Erstellt am {alsTag(stand.erstelltAm.slice(0, 10))}
                     </span>
                   </li>
                 ))}
@@ -477,7 +456,7 @@ function ExterneBetragsbereich(eigenschaften: {
                   </p>
                 ) : betraege.length === 0 ? (
                   <p role="status" className="abweichung">
-                    Für diese Einheit gibt es in der abgeschlossenen Fassung keine umlagefähige
+                    Für diese Einheit gibt es in der aktuellen Abrechnung keine umlagefähige
                     allgemeine Kostenposition. Die alte Zuordnung bleibt offen; legen Sie erst die
                     passende Kostenposition fest.
                   </p>

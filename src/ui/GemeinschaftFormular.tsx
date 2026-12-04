@@ -177,8 +177,8 @@ export function GemeinschaftFormular() {
         <fieldset>
           <legend>Erzeugte Dokumente</legend>
           <p className="nebenbei">
-            Diese Angaben werden beim Druck aktuell gelesen und gehören nicht zur Fassung: ein
-            Nachdruck zeigt dieselben Zahlen, aber den heutigen Briefkopf.
+            Diese Angaben werden beim Druck aktuell gelesen und gehören nicht zur Berechnung: ein
+            Nachdruck zeigt die aktuellen Zahlen und den heutigen Briefkopf.
           </p>
           <Feld beschriftung="Kopfzeile" {...dokument('kopfzeile')} />
           <Textfeld beschriftung="Fußzeile" zeilen={2} {...dokument('fusszeile')} />

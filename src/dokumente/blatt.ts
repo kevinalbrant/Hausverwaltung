@@ -203,12 +203,8 @@ export function alsAbsender(stammdaten: GemeinschaftStammdaten): Absender {
  * Setzt ein Blatt zusammen.
  *
  * Der `vermerk` steht zweimal darauf: im Briefkopf und in der Fußleiste, die
- * der Browser auf jede gedruckte Seite wiederholt. Ein Empfänger, der nur ein
- * Blatt aus der Mitte in die Hand nimmt, muss trotzdem erkennen können, welchen
- * Stand er vor sich hat — bei der Jahresabrechnung ist das ihre Fassungsnummer
- * (ADR-0005). Er fehlt, wo es nichts zu unterscheiden gibt: der Wirtschaftsplan
- * kennt keine Fassungen, und ein erfundener Vermerk versprach eine
- * Zuordenbarkeit, die es nicht gibt (ADR-0008).
+ * der Browser auf jede gedruckte Seite wiederholt. Er kann zum Beispiel einen
+ * gespeicherten Mieterdokument-Ausgabestand benennen.
  */
 export function blatt(eigenschaften: {
   readonly titel: string
@@ -298,7 +294,7 @@ ${stil}${seitenzahl}
     <p>IBAN ${text(zahlungsverbindung.bankverbindung.iban)}</p>
     <p>BIC ${text(zahlungsverbindung.bankverbindung.bic)}</p>
   </div>`
-  }${vermerk === undefined ? '' : `\n  <p class="fassungsvermerk">${text(vermerk)}</p>`}
+  }${vermerk === undefined ? '' : `\n  <p class="dokumentvermerk">${text(vermerk)}</p>`}
 </header>
 <p class="drucktag">${text(
     absender.anschrift.ort.trim() === ''
@@ -355,7 +351,7 @@ export function dateiname(teile: readonly string[]): string {
  * ablegt, hat alles beisammen.
  *
  * Die Fußleiste steht `fixed` am unteren Rand: so wiederholt der Browser sie
- * beim Drucken auf jeder Seite und trägt die Fassungsnummer durch das ganze
+ * beim Drucken auf jeder Seite und trägt einen vorhandenen Dokumentvermerk durch das ganze
  * Dokument.
  */
 const stil = `
@@ -412,7 +408,7 @@ body {
   font-weight: 600;
 }
 
-.fassungsvermerk {
+.dokumentvermerk {
   flex: none;
   padding: 1mm 3mm;
   border: 0.6pt solid #14181d;
@@ -497,7 +493,13 @@ tr {
 
 /* Eine kurze Tabelle bleibt beisammen — siehe „ungeteilt". */
 .ungeteilt {
+  page-break-inside: avoid;
   break-inside: avoid;
+}
+
+.wirtschaftsplan-einnahmen {
+  page-break-before: always;
+  break-before: page;
 }
 
 th,
@@ -565,7 +567,7 @@ tr.zwischensumme td {
 }
 
 /* Fest am unteren Rand und nicht mitlaufend: so wiederholt der Browser die
-   Leiste beim Drucken auf jeder Seite und trägt die Fassungsnummer durch das
+   Leiste beim Drucken auf jeder Seite und trägt einen Dokumentvermerk durch das
    ganze Dokument. Der Preis ist, dass sie keinen Platz freihält — deshalb der
    weiße Grund, damit eine Zeile, die zufällig bis an den unteren Rand des
    Satzspiegels reicht, dahinter verschwindet, statt sich mit ihr zu

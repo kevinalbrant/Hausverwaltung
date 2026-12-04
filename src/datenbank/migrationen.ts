@@ -1277,4 +1277,42 @@ export const migrationen: readonly Migration[] = [
       ALTER TABLE geplante_kosten_neu RENAME TO geplante_kosten;
     `,
   },
+  {
+    version: 43,
+    name: 'betriebskosten-ausgabestand-ohne-gemeinschaftsfassung',
+    sql: `
+      CREATE TABLE betriebskosten_ausgabestand_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER NOT NULL,
+        nummer INTEGER NOT NULL CHECK (nummer >= 1),
+        fassung INTEGER CHECK (fassung IS NULL OR fassung >= 1),
+        erstellt_am TEXT NOT NULL,
+        zahlen TEXT NOT NULL,
+        PRIMARY KEY (jahr, mietverhaeltnis_id, nummer)
+      );
+      INSERT INTO betriebskosten_ausgabestand_neu SELECT * FROM betriebskosten_ausgabestand;
+      DROP TABLE betriebskosten_ausgabestand;
+      ALTER TABLE betriebskosten_ausgabestand_neu RENAME TO betriebskosten_ausgabestand;
+    `,
+  },
+  {
+    version: 44,
+    name: 'betriebskosten-ausgabestand-ohne-fassung',
+    sql: `
+      CREATE TABLE betriebskosten_ausgabestand_neu (
+        jahr INTEGER NOT NULL REFERENCES wirtschaftsperiode (jahr),
+        mietverhaeltnis_id INTEGER NOT NULL,
+        nummer INTEGER NOT NULL CHECK (nummer >= 1),
+        erstellt_am TEXT NOT NULL,
+        zahlen TEXT NOT NULL,
+        PRIMARY KEY (jahr, mietverhaeltnis_id, nummer)
+      );
+      INSERT INTO betriebskosten_ausgabestand_neu (
+        jahr, mietverhaeltnis_id, nummer, erstellt_am, zahlen
+      ) SELECT jahr, mietverhaeltnis_id, nummer, erstellt_am, zahlen
+        FROM betriebskosten_ausgabestand;
+      DROP TABLE betriebskosten_ausgabestand;
+      ALTER TABLE betriebskosten_ausgabestand_neu RENAME TO betriebskosten_ausgabestand;
+    `,
+  },
 ]

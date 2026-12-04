@@ -57,14 +57,7 @@ export function betriebskostenabrechnung(
     html: blatt({
       titel,
       untertitel: `${einheit.bezeichnung} — Nutzungszeitraum ${zeitraum}`,
-      // Wie bei der Jahresabrechnung die Fassung, aus der die Zahlen stammen
-      // (ADR-0005): wird die Periode noch einmal geöffnet und neu
-      // abgeschlossen, unterscheiden sich zwei Abrechnungen desselben Mieters
-      // nur durch diesen Vermerk.
-      vermerk:
-        ausgabestand === undefined
-          ? `Fassung ${abrechnung.fassung}`
-          : `Fassung ${abrechnung.fassung} · Ausgabestand ${ausgabestand}`,
+      vermerk: ausgabestand === undefined ? undefined : `Ausgabestand ${ausgabestand}`,
       drucktag,
       absender: {
         name: einheit.eigentuemer.name,
@@ -177,7 +170,7 @@ function meldungVerbrauchsstatus(status: Abrechnungsposition['verbrauchsstatus']
  *
  * Hausgrundlage, Einheitsbetrag, beide angewandten Maßstäbe und Mieteranteil
  * stehen zusammen. Der Schlüsselwert der Gemeinschaft kommt aus dem Nachweis
- * derselben Fassung; die Vermietung rechnet für den Druck nichts erneut.
+ * desselben Ausgabestands; die Vermietung rechnet für den Nachdruck nichts erneut.
  */
 function umlagefaehigeKosten(abrechnung: VollstaendigeAbrechnung): string {
   const zeitanteil = alsZeitanteil(

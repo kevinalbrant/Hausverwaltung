@@ -168,7 +168,7 @@ function GeplanteKosten(eigenschaften: {
   jahr: number
   erfassen: () => void
 }) {
-  const { posten, kostenCent, ausgabenCent, einnahmenCent, verteiltCent, abgeschlossen } = eigenschaften.plan
+  const { posten, kostenCent, ausgabenCent, einnahmenCent, verteiltCent } = eigenschaften.plan
 
   return (
     <div className="karte">
@@ -242,22 +242,16 @@ function GeplanteKosten(eigenschaften: {
         )}
       </table>
 
-      {abgeschlossen ? (
-        <p className="nebenbei">
-          Die Wirtschaftsperiode ist abgeschlossen — der Plan ist nur noch lesbar.
-        </p>
-      ) : (
-        <div className="knopfreihe">
-          <button
-            type="button"
-            className="haupt"
-            disabled={posten.length === 0}
-            onClick={eigenschaften.erfassen}
-          >
-              Planwerte erfassen
-          </button>
-        </div>
-      )}
+      <div className="knopfreihe">
+        <button
+          type="button"
+          className="haupt"
+          disabled={posten.length === 0}
+          onClick={eigenschaften.erfassen}
+        >
+          Planwerte erfassen
+        </button>
+      </div>
     </div>
   )
 }

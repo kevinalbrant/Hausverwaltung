@@ -4,8 +4,7 @@ import type { ReactNode } from 'react'
  * Die Auswahl der Wirtschaftsperiode, über der eine Seite steht.
  *
  * Einmal formuliert und nicht je Seite: Verteilung und Vorschüsse zeigen
- * dieselben Zahlen derselben Periode, und zwei Fassungen dieser Auswahl wären
- * zwei Gelegenheiten, dass sie verschieden aussieht oder verschieden vorbelegt.
+ * dieselben Zahlen derselben Periode und sollen gleich aussehen.
  *
  * `gewaehlt` ist leer, solange niemand gewählt hat — dann gilt die Periode, die
  * die Anwendung von sich aus gezeigt hat. `children` nimmt auf, was neben der

@@ -12,7 +12,6 @@ import {
   type Vorschusszeile,
 } from './begriffe.ts'
 import { eigentuemerliste } from './einheiten.ts'
-import { pruefeOffen } from './fassungen.ts'
 import {
   liste as periodenliste,
   pruefeGeldbewegungstag,
@@ -31,7 +30,6 @@ import {
  */
 export function erfassen(datenbank: DatabaseSync, eingabe: VorschussEingabe): number {
   pruefeVorschuss(datenbank, eingabe)
-  pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
 
   const ergebnis = datenbank
     .prepare(
@@ -100,7 +98,6 @@ export function stapelErfassen(
     }
 
     for (const zahlung of zahlungen) pruefeVorschuss(datenbank, zahlung)
-    pruefeOffen(datenbank, stapel.zuordnungsjahr, 'Vorschuss')
 
     const ohneMonatszuordnung = datenbank
       .prepare(
@@ -160,12 +157,10 @@ export function stapelErfassen(
  */
 export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussEingabe): void {
   pruefeKennung(id)
+  bisherigesZuordnungsjahr(datenbank, id)
   pruefeVorschuss(datenbank, eingabe)
 
-  // Beide Zuordnungsjahre: eine abgeschlossene Quell- oder Zielperiode darf
-  // sich nicht durch eine Verschiebung der Zahlung still verändern.
-  pruefeOffen(datenbank, bisherigesZuordnungsjahr(datenbank, id), 'Vorschuss')
-  pruefeOffen(datenbank, eingabe.zuordnungsjahr, 'Vorschuss')
+  // Die Änderung gilt unmittelbar für Quell- und Zieljahr der Zahlung.
 
   datenbank
     .prepare(
@@ -188,7 +183,7 @@ export function aendern(datenbank: DatabaseSync, id: number, eingabe: VorschussE
 /** Löscht einen Vorschuss. Ein Tippfehler soll kein Ereignis sein. */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
-  pruefeOffen(datenbank, bisherigesZuordnungsjahr(datenbank, id), 'Vorschuss')
+  bisherigesZuordnungsjahr(datenbank, id)
 
   datenbank.prepare('DELETE FROM vorschuss WHERE id = ?').run(id)
 }

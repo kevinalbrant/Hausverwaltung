@@ -72,7 +72,6 @@ test('die Vermietungs-API speichert Verbrauchsmengen je Nutzung und liest sie er
     beginn: '2026-07-01',
     ende: null,
   })
-  gemeinschaft.wirtschaftsperiodeAbschliessen(2026)
   vermietung.heizkostenbetragErfassen({
     jahr: 2026,
     ziel: { art: 'mietverhaeltnis', mietverhaeltnisId: erste },

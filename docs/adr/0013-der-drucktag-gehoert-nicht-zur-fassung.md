@@ -1,5 +1,7 @@
 # Der Drucktag gehört nicht zur Fassung
 
+**Historical context:** ADR-0023 removes community Fassungen. The print date is still supplied at document generation and is not an output-state field.
+
 Jedes Dokument trägt den Tag, an dem es gedruckt wurde, ausgeschrieben und mit dem Ort des Absenders („Berlin, 18. September 2026"). Beim Mieter hängt daran die Abrechnungsfrist des § 556 Abs. 3 BGB.
 
 Der Tag ist **kein Bestandteil der Fassung**. Er ist wie Kopfzeile, Fußzeile und Anschreiben „beim Druck aktuell gelesen": ein Nachdruck trägt den Tag des Nachdrucks. Wann abgerechnet wurde, sagt die Fassungshistorie, die den Abschluss ohnehin mit Zeitpunkt führt.

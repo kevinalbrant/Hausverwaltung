@@ -45,7 +45,20 @@ body {
   color: #5a636e;
 }
 
-.fassungsvermerk {
+.zahlungsverbindung {
+  margin-left: auto;
+  font-size: 8pt;
+}
+
+.zahlungsverbindung p {
+  margin: 0;
+}
+
+.zahlungsaufforderung {
+  font-weight: 600;
+}
+
+.dokumentvermerk {
   flex: none;
   padding: 1mm 3mm;
   border: 0.6pt solid #14181d;
@@ -102,6 +115,16 @@ table {
   break-inside: auto;
 }
 
+.kleinere-tabellen table {
+  font-size: 8pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.kleinere-tabellen caption {
+  font-size: 9.5pt;
+}
+
 caption {
   padding-bottom: 2mm;
   text-align: left;
@@ -120,7 +143,13 @@ tr {
 
 /* Eine kurze Tabelle bleibt beisammen — siehe „ungeteilt". */
 .ungeteilt {
+  page-break-inside: avoid;
   break-inside: avoid;
+}
+
+.wirtschaftsplan-einnahmen {
+  page-break-before: always;
+  break-before: page;
 }
 
 th,
@@ -165,6 +194,12 @@ tfoot tr:first-child td {
   border-top: 0.8pt solid #14181d;
 }
 
+tr.zwischensumme td {
+  border-top: 0.8pt solid #14181d;
+  border-bottom: none;
+  font-weight: 700;
+}
+
 .nebenbei {
   display: block;
   font-size: 8pt;
@@ -182,7 +217,7 @@ tfoot tr:first-child td {
 }
 
 /* Fest am unteren Rand und nicht mitlaufend: so wiederholt der Browser die
-   Leiste beim Drucken auf jeder Seite und trägt die Fassungsnummer durch das
+   Leiste beim Drucken auf jeder Seite und trägt einen Dokumentvermerk durch das
    ganze Dokument. Der Preis ist, dass sie keinen Platz freihält — deshalb der
    weiße Grund, damit eine Zeile, die zufällig bis an den unteren Rand des
    Satzspiegels reicht, dahinter verschwindet, statt sich mit ihr zu
@@ -203,6 +238,7 @@ tfoot tr:first-child td {
   color: #5a636e;
 }
 
+
 </style>
 </head>
 <body>
@@ -213,13 +249,12 @@ tfoot tr:first-child td {
     <p>30159 Hannover</p>
     <p class="kopfzeile">Verwaltet von Vera Brandt, Lindenstraße 7</p>
   </div>
-  <p class="fassungsvermerk">Fassung 1</p>
 </header>
 <p class="drucktag">Hannover, 18. September 2026</p>
 
 
 <h1>Jahresabrechnung 2026</h1>
-<p class="untertitel">Gesamtabrechnung der Wirtschaftsperiode 2026 — Fassung 1</p>
+<p class="untertitel">Gesamtabrechnung der Wirtschaftsperiode 2026</p>
 
 
 <table>
@@ -258,7 +293,7 @@ tfoot tr:first-child td {
 </table>
 
 <footer class="fussleiste">
-  <span>Jahresabrechnung 2026 · Fassung 1</span>
+  <span>Jahresabrechnung 2026</span>
   <span>Selbstverwaltung ohne Verwalter — Rückfragen an die verwaltende Person.</span>
 </footer>
 </body>

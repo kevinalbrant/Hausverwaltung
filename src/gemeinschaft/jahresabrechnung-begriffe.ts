@@ -1,6 +1,6 @@
 /**
- * Die Begriffe rund um die Jahresabrechnung: Nachweis, Einzelabrechnung und die
- * Fassungshistorie einer Periode. Teil der Aufteilung von `begriffe.ts` nach
+ * Die Begriffe rund um die Jahresabrechnung: Nachweis und Einzelabrechnung.
+ * Teil der Aufteilung von `begriffe.ts` nach
  * Themen; Erläuterung der Begriffe: `CONTEXT.md`.
  */
 
@@ -21,7 +21,7 @@ export type Einzelanteil = Posten & {
   readonly betragCent: number
   /** Nur bei einem Entwurf false, solange der feste Eurobetrag noch fehlt. */
   readonly betragErfasst?: boolean
-  /** Die im Abschluss verwendete Menge dieser Einheit, falls nach Verbrauch verteilt wurde. */
+  /** Die bei der aktuellen Berechnung verwendete Menge dieser Einheit. */
   readonly verbrauch?: Verbrauchsangabe | null
 }
 
@@ -32,7 +32,7 @@ export type Einzelanteil = Posten & {
  * eben nicht dasselbe sind: eine Umbuchung ist keine Buchung.
  *
  * Flach und nicht als `Buchung`: eine Buchung trägt ihr Bankkonto mitsamt
- * dessen heutigem Stand, und ein in eine Fassung eingefrorener Kontostand wäre
+ * dessen heutigem Stand, und ein eingefrorener Kontostand wäre
  * eine Zahl, die alt wird, ohne dass es ihr jemand ansieht. Aufgeschrieben wird
  * deshalb, was die Frage beantwortet, um derentwillen der Nachweis gelesen
  * wird: wann, wofür, von welchem Konto und wie viel.
@@ -60,15 +60,13 @@ export type Nachweisbewegung = {
  * Woraus ein Betrag der Gesamtaufstellung entstanden ist und wonach er verteilt
  * wurde.
  *
- * Er wird mit der Fassung eingefroren und nicht bei jeder Rückfrage neu
- * gesammelt (ADR-0009): eine wieder geöffnete und erneut abgeschlossene Periode
- * hat andere Buchungen, und eine ältere Fassung, die mit ihnen erklärt würde,
- * erklärte nicht ihre eigenen Zahlen.
+ * Er wird mit der aktuellen Abrechnung gesammelt, damit die angegebenen
+ * Bewegungen zu den gerade gezeigten Zahlen passen.
  */
 export type Postennachweis = {
   /** Beim Rücklagenposten: der Betrag stammt aus einer manuellen Jahreserfassung. */
   readonly herkunft?: 'jahresbetrag'
-  /** Eingefrorener Nettobetrag in Bankrichtung; nur bei manueller Jahreserfassung. */
+  /** Erfasster Nettobetrag in Bankrichtung; nur bei manueller Jahreserfassung. */
   readonly nettoZugefuehrtCent?: number
   /**
    * Die Bewegungen, die den Betrag ergeben, nach Datum geordnet. Bei einer
@@ -84,13 +82,13 @@ export type Postennachweis = {
   /**
    * Je Einheit ihr Gewicht im Umlageschlüssel dieses Postens, in der
    * Reihenfolge der Einheiten. Bei Personenzahl ist es die Summe der
-   * eingefrorenen Personentage; die zugrunde liegenden Zeiträume stehen
+   * Personentage; die zugrunde liegenden Zeiträume stehen
    * daneben. Feste Eurobeträge und Verbrauchsmengen stehen nicht hier: Erstere
    * sind kein Gewicht, letztere reisen mit Maßeinheit und Gesamtverbrauch am
    * Posten und an jedem Einzelanteil.
    */
   readonly gewichte: readonly Einheitsgewicht[]
-  /** Die Berechnung der Personentage, eingefroren mit einer Verteilung nach Personen. */
+  /** Die Berechnung der Personentage bei einer Verteilung nach Personen. */
   readonly personenzeiten?: readonly PersonenzahlGewicht[]
 }
 
@@ -98,14 +96,11 @@ export type Postennachweis = {
  * Ein Posten der Gesamtaufstellung samt dem Weg zu dem, woraus er entstanden
  * ist.
  *
- * `nachweis` ist `null` bei einer Fassung, die abgeschlossen wurde, bevor die
- * Nachweise mitgeschrieben wurden. Sie bleibt lesbar, und ihre Zahlen sind
- * unberührt — nur der Weg zu ihren Buchungen fehlt. Ihn aus dem heutigen
- * Bestand nachzureichen hieße, eine alte Fassung mit fremden Zahlen zu
- * erklären.
+ * Der Nachweis kann bei übernommenen Bestandsdaten fehlen; spätere Eingaben
+ * werden nicht rückwirkend als Herkunft früherer Zahlen ausgegeben.
  */
 export type Abrechnungsposten = Gesamtposten & {
-  readonly nachweis: Postennachweis | null
+  readonly nachweis: Postennachweis
 }
 
 /**
@@ -158,31 +153,6 @@ export type Vermoegensuebersicht = {
   readonly summeCent: number | null
 }
 
-/**
- * Was eine Fassung überholt hat: das begründete Öffnen der Periode.
- *
- * Der Kommentar ist Pflicht. Er ist der einzige Grund, aus dem diese Angabe
- * überhaupt geführt wird — dass eine Periode einmal offen war, sagt für sich
- * genommen niemandem, warum.
- */
-export type Oeffnung = {
-  /** Wann geöffnet wurde, als Zeitpunkt nach ISO 8601. */
-  readonly am: string
-  readonly kommentar: string
-}
-
-/** Eine Fassung in der Historie ihrer Periode. */
-export type Fassungseintrag = {
-  readonly nummer: number
-  /** Wann abgeschlossen wurde, als Zeitpunkt nach ISO 8601. */
-  readonly abgeschlossenAm: string
-  /**
-   * Wodurch diese Fassung überholt wurde, oder `null`, solange sie gilt. Höchstens
-   * eine Fassung je Periode steht auf `null` — es ist immer die jüngste.
-   */
-  readonly geoeffnet: Oeffnung | null
-}
-
 export type Jahresabrechnung = {
   /** Die abgerechnete Periode, oder `null`, solange keine angelegt ist. */
   readonly jahr: number | null
@@ -216,38 +186,8 @@ export type Jahresabrechnung = {
   readonly nichtZugeordneteVorschuesseCent: number
   /** `null`, solange keine Periode angelegt ist — dann gibt es keinen Stichtag. */
   readonly vermoegen: Vermoegensuebersicht | null
-  /**
-   * Die unabhängig erfassten Anfangs- und Endbestände samt Herkunft.
-   * `null` kennzeichnet eine historische Fassung, die vor ihrer Einführung
-   * abgeschlossen wurde; sie wird nicht aus heutigen Eingaben ergänzt.
-   */
+  /** Die unabhängig erfassten Anfangs- und Endbestände samt Herkunft. */
   readonly jahreskontostaende: readonly Jahreskontostand[] | null
-  /**
-   * Die Fassung, aus der diese Zahlen stammen, oder `null`, wenn sie soeben
-   * gerechnet wurden. Wer sie liest, weiß damit, ob er einen festgeschriebenen
-   * Stand vor sich hat oder einen vorläufigen — und welchen der Empfänger eines
-   * Dokuments in der Hand hält.
-   */
-  readonly fassung: number | null
-  /**
-   * Ob die Periode abgeschlossen ist. Nicht dasselbe wie ein gesetztes
-   * `fassung`: eine wieder geöffnete Periode hat Fassungen, ist aber offen, und
-   * eine ältere Fassung lässt sich auch dann abrufen.
-   */
-  readonly abgeschlossen: boolean
-  /** Die Fassungen der Periode, jüngste zuerst, samt Kommentar zu jedem Öffnen. */
-  readonly fassungen: readonly Fassungseintrag[]
 }
 
-/**
- * Was eine Fassung einfriert: die Zahlen der Jahresabrechnung.
- *
- * Nicht mit eingefroren wird, was keine Zahl der Abrechnung ist — die Liste der
- * angelegten Perioden wächst mit jedem neuen Jahr, und welche Fassung gerade
- * gelesen wird, ist eine Aussage über den Abruf und nicht über die Periode. Das
- * Layout bleibt ohnehin außen vor (ADR-0005).
- */
-export type Abrechnungszahlen = Omit<
-  Jahresabrechnung,
-  'jahre' | 'fassung' | 'abgeschlossen' | 'fassungen' | 'vollstaendigkeit'
->
+export type Abrechnungszahlen = Omit<Jahresabrechnung, 'jahre' | 'vollstaendigkeit'>

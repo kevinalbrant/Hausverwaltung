@@ -7,10 +7,7 @@ import {
   type Kostenanteile,
 } from './begriffe.ts'
 import { einheitenDerPeriode as einheitenAmPeriodenende } from './einheiten.ts'
-import {
-  abgeschlossenePerioden,
-  kostenanteile as anteileDerEinheiten,
-} from './kostenanteile.ts'
+import { kostenanteile as anteileDerEinheiten } from './kostenanteile.ts'
 import { lesen as stammdatenLesen } from './stammdaten.ts'
 import {
   grenzen,
@@ -35,9 +32,9 @@ import {
  *
  * Sie wächst mit den Aufgaben der Vermietung: die Einheiten und die
  * Wirtschaftsperioden, die deren Mietverhältnisse einordnen, und die
- * Kostenanteile je Einheit einer abgeschlossenen Periode, aus denen die
+ * Kostenanteile je Einheit einer Wirtschaftsperiode, aus denen die
  * Betriebskostenabrechnung entsteht. Je Kostenart reisen außerdem der
- * eingefrorene Haus-Ausgangsbetrag und die Schlüsselwerte aus dem Nachweis mit;
+ * aktuelle Haus-Ausgangsbetrag und die Schlüsselwerte aus dem Nachweis mit;
  * bei Verbrauchspositionen auch Einheits- und Gesamtmenge samt Maßeinheit.
  */
 
@@ -64,7 +61,7 @@ export type {
  *
  * Sie fließen über die Grenze, weil auch die Betriebskostenabrechnung auf dem
  * Briefbogen steht, den die verwaltende Person pflegt: sie erzeugt das
- * Dokument, und zwei Fassungen desselben Briefbogens wären zwei Gelegenheiten,
+ * Dokument, und zwei gespeicherte Textstände desselben Briefbogens wären zwei Gelegenheiten,
  * dass die Post derselben Verwaltung verschieden aussieht.
  *
  * Es sind die Angaben **über** die Dokumente und keine Zahlen der Gemeinschaft.
@@ -82,27 +79,18 @@ export function wirtschaftsperioden(datenbank: DatabaseSync): readonly number[] 
 }
 
 /**
- * Die abgeschlossenen Wirtschaftsperioden, jüngste zuerst — die, für die es
- * Kostenanteile gibt und damit eine Betriebskostenabrechnung geben kann.
- */
-export function abgeschlosseneWirtschaftsperioden(datenbank: DatabaseSync): readonly number[] {
-  return abgeschlossenePerioden(datenbank)
-}
-
-/**
- * Die Kostenanteile aller Einheiten einer abgeschlossenen Periode, je Kostenart
+ * Die Kostenanteile aller Einheiten einer Periode, je Kostenart
  * und mit deren Umlagefähigkeit — der Einheitsbetrag, den die Vermietung
  * weiterreicht (ADR-0002).
  *
  * Die Vermietung liest den Haus-Ausgangsbetrag und die tatsächlichen
- * Schlüsselwerte ausschließlich als eingefrorene Erläuterung zur
- * Gemeinschaftsverteilung. Sie berechnet den Mieteranteil nie daraus neu,
+ * Schlüsselwerte aus der aktuellen Gemeinschaftsverteilung. Sie berechnet den Mieteranteil nie daraus neu,
  * sondern verteilt den fertigen Einheitsbetrag nach der Nutzung weiter — so
  * lassen sich Jahresabrechnung und Betriebskostenabrechnung gegeneinander
  * prüfen. Buchungen und persönliche Angaben anderer Einheiten fließen nicht
  * über diese Grenze.
  *
- * Eine offene Periode ist ein `Eingabefehler` und kein leeres Ergebnis.
+ * Eine unbekannte Periode ist ein `Eingabefehler` und kein leeres Ergebnis.
  */
 export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenanteile {
   return anteileDerEinheiten(datenbank, jahr)

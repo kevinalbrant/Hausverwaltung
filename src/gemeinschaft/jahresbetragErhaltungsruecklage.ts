@@ -1,7 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { Eingabefehler, pruefeForm } from './begriffe.ts'
-import { pruefeOffen } from './fassungen.ts'
 import { fuehrtErhaltungsruecklage } from './bankkonten.ts'
 import { pruefeAngelegt } from './wirtschaftsperioden.ts'
 
@@ -15,7 +14,6 @@ import { pruefeAngelegt } from './wirtschaftsperioden.ts'
  */
 export function festlegen(datenbank: DatabaseSync, jahr: number, nettoZugefuehrtCent: number): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Jahreszuführung zur Erhaltungsrücklage')
   pruefeForm('Jahreszuführung zur Erhaltungsrücklage', [
     ['nettoZugefuehrtCent', nettoZugefuehrtCent, 'ganzzahl'],
   ])

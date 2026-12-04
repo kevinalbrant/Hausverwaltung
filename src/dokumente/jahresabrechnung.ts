@@ -1,7 +1,7 @@
 import {
   alsEuro,
   alsTag,
-  alsSchluesselwortFuerFassung,
+  alsSchluesselwortMitPersonentagen,
   jahreskontostandAbweichung,
   jahreskontostandHerkunftwort,
   summe,
@@ -35,10 +35,7 @@ import {
  * Gesamtabrechnung für die eigenen Unterlagen und je Eigentümer eine
  * Einzelabrechnung.
  *
- * Beide entstehen aus einer abgeschlossenen Fassung und tragen deren Nummer.
- * Aus einer offenen Periode entsteht keines: ein Dokument im Umlauf, dessen
- * Zahlen sich morgen ändern können, wäre genau das, wogegen die
- * Fassungsverwaltung gebaut ist (ADR-0005).
+ * Beide entstehen aus den aktuell erfassten Zahlen.
  *
  * Gerechnet wird hier nichts. Was auf dem Blatt steht, ist die Jahresabrechnung,
  * die auch am Bildschirm steht — sonst gäbe es zwei Rechnungen, die
@@ -57,11 +54,10 @@ export function gesamtabrechnung(
 
   return {
     titel,
-    dateiname: dateiname([titel, `Fassung ${grund.fassung}`, 'Gesamtabrechnung']),
+    dateiname: dateiname([titel, 'Gesamtabrechnung']),
     html: blatt({
       titel,
-      untertitel: `Gesamtabrechnung der Wirtschaftsperiode ${grund.jahr} — Fassung ${grund.fassung}`,
-      vermerk: `Fassung ${grund.fassung}`,
+      untertitel: `Gesamtabrechnung der Wirtschaftsperiode ${grund.jahr}`,
       drucktag,
       absender: grund.absender,
       fusszeile: grund.stammdaten.dokument.fusszeile,
@@ -100,7 +96,7 @@ export function einzelabrechnung(
   const erste = eigene[0]
   if (erste === undefined) {
     throw new Eingabefehler(
-      `In der Jahresabrechnung ${grund.jahr}, Fassung ${grund.fassung}, gehört keine Einheit dem ` +
+      `In der Jahresabrechnung ${grund.jahr} gehört keine Einheit dem ` +
         'Eigentümer mit der Kennung ' +
         `${eigentuemerId}. Ohne eigene Einheit gibt es nichts abzurechnen.`,
     )
@@ -110,11 +106,10 @@ export function einzelabrechnung(
 
   return {
     titel,
-    dateiname: dateiname([titel, `Fassung ${grund.fassung}`, eigentuemer.name]),
+    dateiname: dateiname([titel, eigentuemer.name]),
     html: blatt({
       titel,
-      untertitel: `Einzelabrechnung für ${eigentuemer.name} — Fassung ${grund.fassung}`,
-      vermerk: `Fassung ${grund.fassung}`,
+      untertitel: `Einzelabrechnung für ${eigentuemer.name}`,
       drucktag,
       absender: grund.absender,
       empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
@@ -132,8 +127,7 @@ export function einzelabrechnung(
 }
 
 /**
- * Was jedes Dokument voraussetzt: erfasste Stammdaten und eine Fassung, deren
- * Nummer es tragen kann.
+ * Was jedes Dokument voraussetzt: erfasste Stammdaten und vollständige Zahlen.
  *
  * Beides wird hier geprüft und nicht in der Oberfläche — sie ist nicht die
  * einzige, die drucken lassen kann, und eine zweite Prüfung wäre eine zweite
@@ -144,7 +138,6 @@ function grundlage(
   stammdaten: GemeinschaftStammdaten | null,
 ): {
   readonly jahr: number
-  readonly fassung: number
   readonly stammdaten: GemeinschaftStammdaten
   readonly absender: Absender
 } {
@@ -152,13 +145,6 @@ function grundlage(
   if (abrechnung.jahr === null) {
     throw new Eingabefehler(
       'Noch keine Wirtschaftsperiode angelegt — es gibt nichts, worüber ein Dokument berichten könnte.',
-    )
-  }
-  if (abrechnung.fassung === null) {
-    throw new Eingabefehler(
-      `Die Wirtschaftsperiode ${abrechnung.jahr} ist nicht abgeschlossen. Ein Dokument entsteht ` +
-        'erst aus einer Fassung: was verschickt wird, muss die Nummer des Standes tragen, den ' +
-        'der Empfänger in der Hand hält.',
     )
   }
   if (!abrechnung.vollstaendigkeit.vollstaendig) {
@@ -169,7 +155,6 @@ function grundlage(
 
   return {
     jahr: abrechnung.jahr,
-    fassung: abrechnung.fassung,
     stammdaten: erfasst,
     absender: alsAbsender(erfasst),
   }
@@ -189,7 +174,7 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
     zeilen: abrechnung.gesamtaufstellung.map((posten) => [
       { wert: posten.bezeichnung, nebenbei: postenhinweis(posten) },
       {
-        wert: alsSchluesselwortFuerFassung(
+        wert: alsSchluesselwortMitPersonentagen(
           posten.schluessel,
           posten.nachweis?.personenzeiten !== undefined,
         ),
@@ -233,7 +218,7 @@ function gesamtaufstellung(abrechnung: Jahresabrechnung, jahr: number): string {
   })
 }
 
-/** Je Kostenart der eingefrorene Schlüsselwert und der Anteil jeder Einheit. */
+/** Je Kostenart der verwendete Schlüsselwert und der Anteil jeder Einheit. */
 function rechenwege(
   abrechnung: Jahresabrechnung,
   eintraege: readonly Einzelabrechnung[],
@@ -243,7 +228,7 @@ function rechenwege(
     const gewichte = nachweis?.gewichte ?? []
     const gesamtgewicht =
       nachweis === null ? null : gewichtssumme(gewichte)
-    const schluessel = alsSchluesselwortFuerFassung(
+    const schluessel = alsSchluesselwortMitPersonentagen(
       posten.schluessel,
       nachweis?.personenzeiten !== undefined,
     )
@@ -284,7 +269,7 @@ function rechenwege(
   })
 }
 
-/** Alte Fassungen ohne Zeitnachweis dürfen keine neue Rechenweise behaupten. */
+/** Ohne Zeitnachweis wird keine neue Rechenweise für Personenzahlen behauptet. */
 function unverteilbarkeit(posten: Abrechnungsposten): string {
   if (posten.schluessel === 'personenzahl' && posten.nachweis?.personenzeiten === undefined) {
     return 'Personenzahl im Jahreswert fehlt — dieser Betrag bleibt unverteilt.'
@@ -295,8 +280,8 @@ function unverteilbarkeit(posten: Abrechnungsposten): string {
 /**
  * Die unabhängig erfassten Anfangs- und Endbestände gehören neben die
  * Kostenaufstellung, nicht in die aus Bewegungen berechnete Vermögensübersicht.
- * Eine historische Fassung ohne diese Angaben lässt die Tabelle aus: heutige
- * Eingaben dürfen ihr keine fremde Herkunft nachreichen.
+ * Ohne diese Angaben lässt die Tabelle aus: spätere Eingaben dürfen einem
+ * früheren Stand keine fremde Herkunft nachreichen.
  */
 function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string | null {
   const staende = abrechnung.jahreskontostaende
@@ -459,7 +444,7 @@ function eigenerAnteil(
           nebenbei:
             posten === undefined
               ? undefined
-              : alsSchluesselwortFuerFassung(
+              : alsSchluesselwortMitPersonentagen(
                   posten.schluessel,
                   nachweis?.personenzeiten !== undefined,
                 ),
@@ -468,7 +453,7 @@ function eigenerAnteil(
         {
           wert:
             posten === undefined
-              ? 'Schlüsselwerte dieser Fassung nicht überliefert.'
+              ? 'Schlüsselwerte nicht überliefert.'
               : alsSchluesselwert(posten.schluessel, {
                   gewicht: gewicht?.gewicht,
                   gesamtgewicht:

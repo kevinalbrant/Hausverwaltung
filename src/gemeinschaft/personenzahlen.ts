@@ -6,7 +6,6 @@ import {
   personenzahlZuGrossMeldung,
   pruefeForm,
 } from './begriffe.ts'
-import { pruefeOffen, pruefeOffenAb } from './fassungen.ts'
 import type { Einheit } from './einheiten-begriffe.ts'
 import type {
   PersonenzahlAenderung,
@@ -20,8 +19,8 @@ import { grenzen, istKalenderjahr, pruefeAngelegt, schreibeInEinemZug } from './
  *
  * Derselbe Tag ist derselbe Sachverhalt: eine erneute Angabe berichtigt den
  * vorhandenen Wert und erzeugt keinen zweiten, gleichzeitigen Zeitraum. Weil
- * der Wert in jedes spätere Jahr hineinwirkt, darf keine betroffene
- * abgeschlossene Periode dadurch nachträglich anders aussehen.
+ * der Wert in jedes spätere Jahr hineinwirkt, werden auch diese Auswertungen
+ * rückwirkend neu berechnet.
  */
 export function aenderungFestlegen(datenbank: DatabaseSync, eingabe: PersonenzahlAenderung): void {
   pruefeForm('Personenzahl', [
@@ -40,7 +39,6 @@ export function aenderungFestlegen(datenbank: DatabaseSync, eingabe: Personenzah
     throw new Eingabefehler(`Personenzahl: ${personenzahlZuGrossMeldung}`)
   }
 
-  pruefeOffenAb(datenbank, eingabe.gueltigAb, 'Personenzahl')
   schreibeInEinemZug(datenbank, 'Personenzahl: die genannte Einheit gibt es nicht.', () => {
     datenbank
       .prepare(
@@ -61,14 +59,12 @@ export function loeschen(
 ): void {
   pruefeAngelegt(datenbank, jahr)
   pruefeForm('Personenzahl', [['einheitId', einheitId, 'ganzzahlAbNull']])
-  pruefeOffen(datenbank, jahr, 'Personenzahl')
 
   if (gueltigAb !== undefined) {
     pruefeForm('Personenzahl', [['gueltigAb', gueltigAb, 'datum']])
     if (!istKalenderjahr(Number(gueltigAb.slice(0, 4)))) {
       throw new Eingabefehler(`Personenzahl: ${gueltigAb} ist kein gültiger Gültigkeitsbeginn.`)
     }
-    pruefeOffenAb(datenbank, gueltigAb, 'Personenzahl')
   }
 
   let geloescht = 0

@@ -1,5 +1,7 @@
 # Der Nachweis eines Betrags wird mit der Fassung eingefroren
 
+**Superseded by [ADR-0023](./0023-wirtschaftsperioden-bleiben-live.md).** Retained below as historical context.
+
 Die häufigste Rückfrage im Betrieb ist „warum ist diese Position höher als letztes Jahr?". Beantwortet wird sie aus dem **Nachweis** eines Postens: den Buchungen, aus denen sein Betrag entstand, und den Gewichten, nach denen er verteilt wurde.
 
 Naheliegend wäre, diesen Nachweis bei jeder Rückfrage frisch aus dem Bestand zu sammeln — für eine abgeschlossene Periode sind Buchungen und Umlageschlüssel ohnehin gesperrt, also käme dasselbe heraus. Das stimmt aber nur, solange nie geöffnet wurde. Eine wieder geöffnete und erneut abgeschlossene Periode hat andere Buchungen, und Fassung 1 wäre danach mit den Zahlen von Fassung 2 erklärt: eine Aufstellung, deren Summe nicht zu ihren Belegzeilen passt, und zwar ausgerechnet in dem Gespräch, in dem jemand wissen will, warum es zwei Blätter gibt.

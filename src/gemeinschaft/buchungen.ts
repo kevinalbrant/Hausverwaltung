@@ -16,7 +16,6 @@ import {
   type Bankkontozweck,
   type Kostenart,
 } from './begriffe.ts'
-import { pruefeOffen } from './fassungen.ts'
 import { liste as kostenartenliste } from './kostenarten.ts'
 import { liste as umbuchungsliste } from './umbuchungen.ts'
 
@@ -24,7 +23,6 @@ export function erfassen(datenbank: DatabaseSync, eingabe: BuchungEingabe): numb
   // Der Zweck des Kontos belegt vor, was die verwaltende Person nicht selbst
   // sagt. Gespeichert wird das Ergebnis, nicht die Ableitung.
   const vorbelegt = vorbelegungUmlagerelevanz(pruefeBuchung(datenbank, eingabe))
-  pruefeOffen(datenbank, eingabe.jahr, 'Buchung')
 
   const ergebnis = datenbank
     .prepare(
@@ -47,14 +45,13 @@ export function erfassen(datenbank: DatabaseSync, eingabe: BuchungEingabe): numb
 
 export function aendern(datenbank: DatabaseSync, id: number, eingabe: BuchungEingabe): void {
   pruefeKennung(id)
+  bisherigesJahr(datenbank, id)
   pruefeBuchung(datenbank, eingabe)
 
   // Beide Zuordnungsjahre: das bisherige und das neue. Ein Zahlungstag in
   // einem anderen Kalenderjahr darf die fachliche Jahreszuordnung nicht
   // verschieben, und eine Rechnung darf eine geschlossene Zielperiode nicht
   // verändern.
-  pruefeOffen(datenbank, bisherigesJahr(datenbank, id), 'Buchung')
-  pruefeOffen(datenbank, eingabe.jahr, 'Buchung')
 
   // Bleibt die Angabe aus, bleibt der gespeicherte Wert stehen. Der Kontozweck
   // belegt nur beim Erfassen vor — eine Korrektur am Text dürfte eine
@@ -108,7 +105,7 @@ function gesetzt(eingabe: BuchungEingabe): number | null {
  */
 export function loeschen(datenbank: DatabaseSync, id: number): void {
   pruefeKennung(id)
-  pruefeOffen(datenbank, bisherigesJahr(datenbank, id), 'Buchung')
+  bisherigesJahr(datenbank, id)
 
   datenbank.prepare('DELETE FROM buchung WHERE id = ?').run(id)
 }

@@ -17,15 +17,14 @@ export type Gemeinschaftsverteilungsgrundlage = {
 }
 
 /**
- * Was einer Einheit in einer abgeschlossenen Periode an einer Kostenart
+ * Was einer Einheit in einer Wirtschaftsperiode an einer Kostenart
  * zugefallen ist.
  *
  * Die Kostenart steht vollständig dabei, weil ihre **Umlagefähigkeit** die
  * Auskunft ist, um derentwillen der Anteil gelesen wird: die Vermietung
  * entscheidet daran, was sie an einen Mieter weiterreicht. Sie kommt aus der
- * Fassung und damit aus dem Stand, der beim Abschluss galt — eine später
- * umgestellte Umlagefähigkeit ändert eine bereits herausgegebene
- * Betriebskostenabrechnung nicht.
+ * aktuelle Umlagefähigkeit; eine spätere Änderung wirkt sich auch auf
+ * rückwirkend berechnete Betriebskostenabrechnungen aus.
  */
 export type Einheitskostenanteil = {
   readonly kostenart: Kostenart
@@ -34,8 +33,8 @@ export type Einheitskostenanteil = {
    *
    * Er reist mit, weil die Betriebskostenabrechnung ihn ausweisen muss: er ist
    * der Maßstab, nach dem der Einheitsbetrag zustande kam, und ohne ihn stünde
-   * dort eine Zahl ohne Herkunft. Aus der Fassung und damit in dem Stand, der
-   * beim Abschluss galt — wie die Umlagefähigkeit daneben.
+   * dort eine Zahl ohne Herkunft. Aus der aktuellen Berechnung — wie die
+   * Umlagefähigkeit daneben.
    */
   readonly schluessel: Schluesseltyp
   /**
@@ -46,11 +45,11 @@ export type Einheitskostenanteil = {
   readonly betragCent: number
   /**
    * Die Hausgrundlage und der tatsächlich verwendete Schlüsselwert aus
-   * derselben Fassung. Alte Fassungen ohne Nachweis bleiben ausdrücklich ohne
-   * Schlüsselwerte; dafür wird nichts aus dem heutigen Bestand ergänzt.
+   * derselben aktuellen Berechnung. Archivstände ohne Nachweis bleiben
+   * ausdrücklich ohne Schlüsselwerte.
    */
   readonly verteilungsgrundlage: Gemeinschaftsverteilungsgrundlage
-  /** Die eingefrorene Menge dieser Einheit samt Gesamtverbrauch und Maßeinheit. */
+/** Die aktuelle Menge dieser Einheit samt Gesamtverbrauch und Maßeinheit. */
   readonly verbrauch?: Verbrauchsangabe
 }
 
@@ -67,20 +66,13 @@ export type Einheitskostenanteile = {
 }
 
 /**
- * Die Kostenanteile aller Einheiten einer abgeschlossenen Periode samt der je
- * Posten eingefrorenen Hausgrundlage und Schlüsselwerte — das, was für die
+ * Die Kostenanteile aller Einheiten einer Periode samt der je Posten
+ * verwendeten Hausgrundlage und Schlüsselwerte — das, was für die
  * nachvollziehbare Weiterverteilung über die Grenze zur Vermietung fließt
  * (ADR-0002).
  */
 export type Kostenanteile = {
   readonly jahr: number
-  /**
-   * Die Fassung, aus der die Zahlen stammen. Sie reist mit, weil jedes daraus
-   * erzeugte Dokument sie sichtbar trägt: wer eine Betriebskostenabrechnung in
-   * der Hand hält, soll erkennen, auf welchem Stand der Jahresabrechnung sie
-   * beruht.
-   */
-  readonly fassung: number
-  /** Je Einheit eine Zeile, in der Reihenfolge der Fassung. */
+  /** Je Einheit eine Zeile, in der Reihenfolge der aktuellen Verteilung. */
   readonly jeEinheit: readonly Einheitskostenanteile[]
 }

@@ -197,20 +197,19 @@ export type VermietungAnwendung = {
 
   /**
    * Die direkt verbrauchten Mengen je Nutzung für die Verbrauchskosten einer
-   * abgeschlossenen Gemeinschaftsfassung. Bei einem noch offenen Jahr ist die
-   * Fassung nicht verteilbar; die Übersicht nennt das als `abgeschlossen: false`.
+   * Wirtschaftsperiode. Die Jahresmengen werden aus der aktuellen Verteilung gelesen.
    */
   verbrauchsaufteilungen(jahr?: number): Verbrauchsaufteilungsuebersicht
 
   /**
    * Ersetzt alle erfassten Nutzungsmengen einer Verbrauchskostenart auf einer
    * Einheit. Die gespeicherten Werte bleiben getrennt von der Gemeinschaft und
-   * verteilen deren eingefrorenen Einheitsbetrag.
+   * verteilen deren aktuell berechneten Einheitsbetrag.
    */
   verbrauchsmengenFestlegen(eingabe: VerbrauchsmengenEingabe): Verbrauchsaufteilungsuebersicht
 
   /**
-   * Die Betriebskostenabrechnungen einer abgeschlossenen Wirtschaftsperiode, je
+   * Die Betriebskostenabrechnungen einer Wirtschaftsperiode, je
    * Mietverhältnis.
    *
    * Der Mieteranteil folgt aus dem Betrag, den die Gemeinschaft auf die Einheit
@@ -220,9 +219,7 @@ export type VermietungAnwendung = {
    * dem Einheitsbetrag entsprechen. Unvollständige Angaben sperren nur das
    * betroffene Dokument. Nur umlagefähige Kostenarten gehen ein.
    *
-   * Ohne Jahr die jüngste abgeschlossene Periode; ohne jede abgeschlossene eine
-   * leere Auskunft. Ein offenes oder unbekanntes Jahr ist ein `Eingabefehler`:
-   * eine Abrechnung auf vorläufigen Zahlen wäre keine.
+   * Ohne Jahr die jüngste Periode; ohne jede angelegte eine leere Auskunft.
    */
   betriebskostenabrechnungen(jahr?: number): Betriebskostenuebersicht
   /**

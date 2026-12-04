@@ -109,7 +109,6 @@ export function RuecklagenSeite() {
           <button
             type="button"
             className="haupt"
-            disabled={plan.abgeschlossen}
             onClick={() => setBearbeitet(true)}
           >
             Werte bearbeiten

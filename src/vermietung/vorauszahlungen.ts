@@ -23,8 +23,8 @@ import { uebersicht as mietverhaeltnisuebersicht } from './mietverhaeltnisse.ts'
  * wird eine Jahressumme und keine einzelne Zahlung, und aus einem Fehlbetrag
  * folgt hier keine Forderung.
  *
- * Wie bei den Heizkostenbeträgen hält der Abschluss einer Periode dieses Modul
- * nicht auf: die Betriebskostenabrechnung entsteht erst danach.
+ * Die Betriebskostenabrechnung wird aus den aktuell erfassten Vorauszahlungen
+ * neu berechnet.
  */
 
 const arten: readonly Vorauszahlungsart[] = ['betriebskosten', 'heizkosten']

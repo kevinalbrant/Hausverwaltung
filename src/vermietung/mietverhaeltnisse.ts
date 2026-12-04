@@ -32,9 +32,8 @@ import { tage } from './kalender.ts'
  * Einheit und Wirtschaftsperiode gehören der Gemeinschaft und werden über deren
  * Leseschnittstelle gelesen — den einen Weg über die Grenze (ADR-0002).
  *
- * Der Abschluss einer Periode hält dieses Modul nicht auf: die
- * Betriebskostenabrechnung entsteht erst danach, und ein Mietverhältnis, das
- * sich nach dem Abschluss nicht mehr erfassen ließe, käme für sie immer zu spät.
+ * Abrechnungen werden aus den aktuellen Mietverhältnissen bei jedem Abruf
+ * neu berechnet.
  */
 
 export function anlegen(datenbank: DatabaseSync, eingabe: MietverhaeltnisEingabe): number {

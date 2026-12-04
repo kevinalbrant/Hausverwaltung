@@ -16,7 +16,6 @@ import {
   type UmlageschluesselEingabe,
   type Verbrauchsverteilung,
 } from './begriffe.ts'
-import { pruefeOffen } from './fassungen.ts'
 import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
 
 /**
@@ -26,14 +25,13 @@ import { pruefeAngelegt, schreibeInEinemZug } from './wirtschaftsperioden.ts'
  * Die Personenzahlen stehen deshalb hier und nicht bei der Wirtschaftsperiode:
  * sie sind kein Merkmal des Jahres, sondern das Gewicht eines Schlüssels — des
  * einen, der sich nicht aus den Stammdaten der Einheit rechnen lässt. Sie
- * werden mit dem Abschluss aus demselben Grund unveränderlich wie der Schlüssel
- * selbst.
+ * werden je Periode geführt und bei jeder Abrechnung neu angewendet.
  */
 
 /**
  * Legt fest, wonach die Kosten einer Kostenart in einer Periode verteilt
- * werden. Die Auswahl gilt nur für diese Periode; eine abgeschlossene Fassung
- * wird nicht rückwirkend verändert (ADR-0005).
+ * werden. Die Auswahl gilt nur für diese Periode und wirkt sich auf alle
+ * daraus gerechneten Abrechnungen aus.
  */
 export function festlegen(
   datenbank: DatabaseSync,
@@ -42,7 +40,6 @@ export function festlegen(
   eingabe: UmlageschluesselEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Umlageschlüssel')
   pruefeForm('Umlageschlüssel', [['kostenartId', kostenartId, 'ganzzahlAbNull']])
 
   const kostenart = datenbank.prepare('SELECT id FROM kostenart WHERE id = ?').get(kostenartId)
@@ -63,7 +60,6 @@ export function erhaltungsruecklageSchluesselFestlegen(
   eingabe: UmlageschluesselEingabe,
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Schlüssel der Erhaltungsrücklage')
 
   const werte = pruefeSchluesselEingabe(eingabe)
   speichereSchluessel(datenbank, jahr, { art: 'erhaltungsruecklage' }, werte)
@@ -269,7 +265,6 @@ export function personenzahlenFestlegen(
   personenzahlen: readonly Personenzahl[],
 ): void {
   pruefeAngelegt(datenbank, jahr)
-  pruefeOffen(datenbank, jahr, 'Personenzahlen')
 
   if (!Array.isArray(personenzahlen)) {
     throw new Eingabefehler('Personenzahlen: erwartet wird eine Liste je Einheit.')

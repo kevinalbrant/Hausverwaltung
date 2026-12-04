@@ -508,29 +508,10 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
-  // Die Jahresabrechnung gibt jeder Aufruf vollständig zurück — sie trägt die
-  // Fassung, aus der ihre Zahlen stammen, und die Historie der Periode; nach
-  // einem Abschluss ist das genau der Stand, den die Anzeige braucht.
+  // Die Jahresabrechnung wird aus den aktuellen Erfassungen gerechnet.
   'jahresabrechnung GET': {
     bedingung: 'ohneKennung',
     handler: async ({ anwendung, antwort, adresse }) => {
-      sendeJson(antwort, 200, abrechnungsstand(anwendung, adresse))
-    },
-  },
-
-  'abschluss POST': {
-    bedingung: 'ohneKennung',
-    handler: async ({ anwendung, antwort, adresse }) => {
-      const fassung = anwendung.wirtschaftsperiodeAbschliessen(jahrangabe(adresse))
-      sendeJson(antwort, 200, { fassung, ...abrechnungsstand(anwendung, adresse) })
-    },
-  },
-
-  'oeffnung POST': {
-    bedingung: 'ohneKennung',
-    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
-      const { kommentar } = (await liesJson(anfrage)) as { kommentar: string }
-      anwendung.wirtschaftsperiodeOeffnen(jahrangabe(adresse), kommentar)
       sendeJson(antwort, 200, abrechnungsstand(anwendung, adresse))
     },
   },
@@ -716,9 +697,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
-  // Die Betriebskostenabrechnung kennt nur abgeschlossene Perioden; welche das
-  // sind, sagt sie selbst. Ein offenes Jahr endet als Fehlermeldung der
-  // Anwendung — der Adapter entscheidet das nicht.
+  // Betriebskosten werden live aus der aktuellen Verteilung berechnet.
   'betriebskosten GET': {
     bedingung: 'ohneKennung',
     handler: async ({ vermietung, antwort, adresse }) => {
@@ -772,7 +751,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     handler: async ({ anwendung, vermietung, antwort, adresse, kennung, rest, sendeDokument }) => {
       if (kennung === 'gesamtabrechnung' && rest === undefined) {
         await sendeDokument(
-          anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), zahl(adresse, 'fassung'), heute()),
+          anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), heute()),
         )
         return
       }
@@ -784,7 +763,6 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
           anwendung.einzelabrechnungDokument(
             Number(rest),
             zahl(adresse, 'jahr'),
-            zahl(adresse, 'fassung'),
             heute(),
           ),
         )
@@ -792,8 +770,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
       }
 
       // Auch der Wirtschaftsplan geht an den Eigentümer und nicht an die
-      // Einheit. Ohne Fassungsangabe: ein Plan entsteht aus der Periode, nicht
-      // aus einem abgeschlossenen Stand.
+      // Einheit; der Plan entsteht aus den aktuellen Daten der Periode.
       if (kennung === 'wirtschaftsplan' && rest !== undefined) {
         await sendeDokument(anwendung.wirtschaftsplanDokument(Number(rest), zahl(adresse, 'jahr'), heute()))
         return
@@ -916,7 +893,7 @@ function vorschussstand(anwendung: GemeinschaftAnwendung, adresse: URL) {
 
 function abrechnungsstand(anwendung: GemeinschaftAnwendung, adresse: URL) {
   return {
-    abrechnung: anwendung.jahresabrechnung(zahl(adresse, 'jahr'), zahl(adresse, 'fassung')),
+    abrechnung: anwendung.jahresabrechnung(zahl(adresse, 'jahr')),
   }
 }
 

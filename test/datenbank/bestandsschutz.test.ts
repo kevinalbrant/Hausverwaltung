@@ -150,11 +150,7 @@ function pruefeAlteDatenLesbar(
   assert.equal(vorschuss?.bankkontoId, 1)
 
   const abrechnung = gemeinschaft.jahresabrechnung(2024)
-  assert.equal(abrechnung.fassung, 2)
-  assert.deepEqual(abrechnung.fassungen.map((fassung) => fassung.nummer), [2, 1])
-  assert.equal(abrechnung.fassungen[1]?.geoeffnet?.kommentar, 'Beleg ergänzt')
-  assert.equal(abrechnung.kostenCent, -47000)
-  assert.equal(gemeinschaft.jahresabrechnung(2024, 1).kostenCent, -45000)
+  assert.equal(abrechnung.kostenCent, -22500)
 
   const heizkosten = vermietung.heizkosten(2024).jeEinheit[0]?.zeitraeume[0]?.betragCent
   assert.equal(heizkosten, 1234)

@@ -55,7 +55,7 @@ export function MietverhaeltnisFormular(eigenschaften: {
    * Die Eingabe, oder `null`, solange ein Zahlenfeld unlesbar ist. Einmal
    * gebildet und nicht zweimal geprüft: die Bedingung, unter der der Knopf
    * freigegeben wird, ist dieselbe, unter der abgeschickt werden darf — zwei
-   * Fassungen davon liefen irgendwann auseinander.
+   * Wiederholungen derselben Prüfung liefen irgendwann auseinander.
    */
   const eingabe: MietverhaeltnisEingabe | null =
     !istGueltigerPflichtname(name) ||

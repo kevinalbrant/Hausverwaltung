@@ -64,12 +64,12 @@ export type Verbrauchsverteilung = {
   readonly mengen: readonly Verbrauchsmenge[]
 }
 
-/** Eine unveränderliche Verbrauchsangabe, wie sie in Fassung und Leseschnittstelle reist. */
+/** Eine Verbrauchsangabe, wie sie im Rechenweg und zur Vermietung weitergegeben wird. */
 export type Verbrauchsangabe = {
   readonly masseinheit: string
   readonly dezimalstellen: number
   readonly menge: string | null
-  /** Gesamtmenge aller Einheiten, als eingefrorener Nenner der Verteilung. */
+  /** Gesamtmenge aller Einheiten, als Nenner der Verteilung. */
   readonly gesamtmenge: string | null
 }
 
@@ -281,11 +281,6 @@ export type Verteilungsuebersicht = {
   readonly summeCent: number
   /** Was davon auf die Einheiten verteilt wurde; weicht es von `summeCent` ab, bleibt ein Posten unverteilt. */
   readonly verteiltCent: number
-  /** Gründe, die Abschluss oder Plan-PDF verhindern. */
+  /** Gründe, die eine vollständige Jahresabrechnung oder ein Plan-PDF verhindern. */
   readonly vollstaendigkeit: Vollstaendigkeit
-  /**
-   * Ob die Periode abgeschlossen ist. Ihre Gewichte — Umlageschlüssel,
-   * Personenzahlen, feste Anteile — sind dann mit der Fassung eingefroren.
-   */
-  readonly abgeschlossen: boolean
 }

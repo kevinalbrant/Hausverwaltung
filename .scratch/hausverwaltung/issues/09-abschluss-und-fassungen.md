@@ -10,6 +10,8 @@ Siehe ADR-0005. Die Fassung friert die **Zahlen** ein, nicht das Layout.
 
 **Status:** resolved
 
+**Superseded:** The finalization workflow was later removed; see [ADR-0023](../../../docs/adr/0023-wirtschaftsperioden-bleiben-live.md). This issue records the former behavior, not a current requirement.
+
 - [x] Eine Wirtschaftsperiode ist abschließbar; der Abschluss speichert das berechnete Ergebnis vollständig
 - [x] Der Abschluss vergibt eine fortlaufende Fassungsnummer, beginnend bei 1
 - [x] Buchungen, Vorschüsse und Umlageschlüssel einer abgeschlossenen Periode sind nicht mehr veränderbar

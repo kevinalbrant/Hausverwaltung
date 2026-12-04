@@ -115,8 +115,6 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
   // Leer heißt „die jüngste Periode" — welche das ist, weiß die Anwendung.
   const { jahr } = useJahreskontext()
   const [verbrauch, setVerbrauch] = useState<readonly Einheitsverbrauchsaufteilung[] | null>(null)
-  const [verbrauchFassung, setVerbrauchFassung] = useState<number | null>(null)
-  const [verbrauchAbgeschlossen, setVerbrauchAbgeschlossen] = useState(false)
   const [verbrauchsHinweis, setVerbrauchsHinweis] = useState('')
   const [verbrauchSpeichert, setVerbrauchSpeichert] = useState(false)
   const [verbrauchLadeStand, setVerbrauchLadeStand] = useState(0)
@@ -137,15 +135,11 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
     if (uebersicht === null) return
     let aktuell = true
     setVerbrauch(null)
-    setVerbrauchFassung(null)
-    setVerbrauchAbgeschlossen(false)
     setVerbrauchsHinweis('')
     void sendeAnfrage<Verbrauchsaufteilungsantwort>('/api/verbrauchsmengen' + verbrauchAbfrage)
       .then((antwort) => {
         if (!aktuell) return
         setVerbrauch(antwort.uebersicht.jeEinheit)
-        setVerbrauchFassung(antwort.uebersicht.fassung)
-        setVerbrauchAbgeschlossen(antwort.uebersicht.abgeschlossen)
         setVerbrauchsHinweis('')
       })
       .catch((fehler: unknown) => {
@@ -186,8 +180,6 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
         { kostenartId: position.kostenartId, einheitId, mengen },
       )
       setVerbrauch(antwort.uebersicht.jeEinheit)
-      setVerbrauchFassung(antwort.uebersicht.fassung)
-      setVerbrauchAbgeschlossen(antwort.uebersicht.abgeschlossen)
     } catch (fehler) {
       setVerbrauchsHinweis(
         fehler instanceof Error ? fehler.message : 'Die Verbrauchsmengen konnten nicht gespeichert werden.',
@@ -263,26 +255,19 @@ function MietverhaeltnisseBestand(eigenschaften: { ausblenden: () => void; speic
         <p role="status">Verbrauchsmengen werden geladen …</p>
       )}
 
-      {uebersicht.jahr !== null && !verbrauchAbgeschlossen && verbrauch !== null && (
-        <p role="status" className="nebenbei">
-          Verbrauchsmengen werden nach dem Abschluss der Gemeinschaftsabrechnung für {uebersicht.jahr}{' '}
-          aus dem eingefrorenen Jahresverbrauch erfasst.
-        </p>
-      )}
-
-      {verbrauchAbgeschlossen && verbrauchFassung !== null && (
+      {uebersicht.jahr !== null && verbrauch !== null && (
         <p className="nebenbei">
-          Direktverbrauch je Nutzung zur Gemeinschaftsfassung {verbrauchFassung}. Die Mengen werden
-          gegen den eingefrorenen Jahresverbrauch der jeweiligen Einheit geprüft.
+          Direktverbrauch je Nutzung. Die Mengen werden gegen den aktuell berechneten Jahresverbrauch
+          der jeweiligen Einheit geprüft.
         </p>
       )}
 
-      {verbrauchAbgeschlossen &&
+      {uebersicht.jahr !== null &&
         verbrauch !== null &&
         verbrauch.length > 0 &&
         verbrauch.every((zeile) => zeile.positionen.length === 0) && (
           <p role="status">
-            In dieser Gemeinschaftsfassung gibt es keine Verbrauchskostenarten. Nicht verbrauchsabhängige
+            In dieser Wirtschaftsperiode gibt es keine Verbrauchskostenarten. Nicht verbrauchsabhängige
             Positionen werden weiterhin nach Tagen aufgeteilt.
           </p>
         )}
@@ -561,7 +546,7 @@ function Nutzungsverbrauchsformular(eigenschaften: {
           <fieldset className="blank">
             <p className="nebenbei">
               Die Menge jeder Nutzung wird direkt erfasst. Bei mehreren Nutzungen werden keine
-              Tagesanteile geschätzt. Die Summe muss dem eingefrorenen Jahresverbrauch entsprechen.
+              Tagesanteile geschätzt. Die Summe muss dem aktuellen Jahresverbrauch entsprechen.
             </p>
             {leseergebnisse.map(({ nutzung, text, ergebnis }) => {
               const label = nutzung.mieter?.name ?? 'Eigentümer — Tage ohne Mietverhältnis'
@@ -628,7 +613,7 @@ function zielkennung(ziel: VerbrauchsmengeJeNutzungEingabe['ziel']): string {
 }
 
 function verbrauchsstatusText(status: VerbrauchspositionAufteilung['status']): string {
-  if (status === 'summe-weicht-ab') return 'Die Nutzungssumme weicht vom eingefrorenen Jahresverbrauch ab.'
+  if (status === 'summe-weicht-ab') return 'Die Nutzungssumme weicht vom aktuellen Jahresverbrauch ab.'
   if (status === 'nutzung-widerspruechlich') return 'Eine Menge fehlt, ist verwaist oder einer anderen Nutzung zugeordnet.'
   if (status === 'summe-zu-gross') return 'Die Nutzungssumme ist zu groß, um sie zuverlässig zu verteilen.'
   if (status === 'ohne-verteilbare-menge') return 'Es gibt keine positive Nutzungssumme für den Einheitsbetrag.'

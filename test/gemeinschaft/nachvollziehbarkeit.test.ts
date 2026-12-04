@@ -313,14 +313,12 @@ test('der Nachweis nennt den Umlageschlüssel und das Gewicht je Einheit', () =>
   ])
 })
 
-test('eine abgeschlossene Periode weist den Schlüssel aus, der damals galt', () => {
+test('jede Periode weist ihren eigenen aktuellen Schlüssel aus', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   anwendung.umlageschluesselFestlegen(2026, teile.hausreinigung, { typ: 'wohnflaeche' })
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
-  // Das Folgejahr rechnet anders ab — die abgeschlossene Periode merkt davon
-  // nichts, und ihr Nachweis auch nicht.
+  // Das Folgejahr hat einen eigenen Schlüssel und ändert den Vorjahreswert nicht.
   anwendung.wirtschaftsperiodeAnlegen(2027)
   anwendung.umlageschluesselFestlegen(2027, teile.hausreinigung, { typ: 'einheitenzahl' })
 
@@ -332,12 +330,13 @@ test('eine abgeschlossene Periode weist den Schlüssel aus, der damals galt', ()
   ])
 })
 
-test('eine ältere Fassung zeigt die Buchungen und Gewichte von damals', () => {
+test('Nachweis und Verteilung folgen rückwirkenden Korrekturen gemeinsam', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
+  const vorher = posten(anwendung.jahresabrechnung(2026), 'Hausreinigung')
+  assert.equal(vorher.betragCent, -160000)
+  assert.equal(vorher.schluessel, 'miteigentumsanteil')
 
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
-  anwendung.wirtschaftsperiodeOeffnen(2026, 'Eine Rechnung war doppelt erfasst.')
   anwendung.buchungErfassen({
     jahr: 2026,
     datum: '2026-12-01',
@@ -347,7 +346,6 @@ test('eine ältere Fassung zeigt die Buchungen und Gewichte von damals', () => {
     text: 'Grundreinigung nachgetragen',
   })
   anwendung.umlageschluesselFestlegen(2026, teile.hausreinigung, { typ: 'wohnflaeche' })
-  anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   const jetzt = posten(anwendung.jahresabrechnung(2026), 'Hausreinigung')
   assert.equal(jetzt.betragCent, -200000)
@@ -358,20 +356,8 @@ test('eine ältere Fassung zeigt die Buchungen und Gewichte von damals', () => {
     { einheitId: teile.einheiten[1], gewicht: 3000 },
   ])
 
-  // Die erste Fassung erklärt ihre eigenen Zahlen und nicht die heutigen: ohne
-  // die nachgetragene Buchung und nach dem Schlüssel, der damals galt.
-  const damals = posten(anwendung.jahresabrechnung(2026, 1), 'Hausreinigung')
-  assert.equal(damals.betragCent, -160000)
-  assert.equal(damals.schluessel, 'miteigentumsanteil')
-  assert.deepEqual(
-    damals.nachweis?.bewegungen.map((zeile) => zeile.text),
-    ['Hausreinigung 1. Halbjahr', 'Hausreinigung 2. Halbjahr'],
-  )
-  assert.deepEqual(damals.nachweis?.gewichte, [
-    { einheitId: teile.einheiten[0], gewicht: 400 },
-    { einheitId: teile.einheiten[1], gewicht: 600 },
-  ])
-  assert.equal(nachgewiesenCent(damals), damals.betragCent)
+  assert.notDeepEqual(jetzt, vorher)
+  assert.equal(nachgewiesenCent(jetzt), jetzt.betragCent)
 })
 
 test('Nachweise überdauern einen Neustart', () => {
@@ -379,7 +365,6 @@ test('Nachweise überdauern einen Neustart', () => {
 
   const vorher = gemeinschaftAnwendung(datei)
   aufbau(vorher)
-  vorher.wirtschaftsperiodeAbschliessen(2026)
   vorher.schliessen()
 
   const nachher = gemeinschaftAnwendung(datei)
@@ -392,35 +377,26 @@ test('Nachweise überdauern einen Neustart', () => {
   }
 })
 
-test('eine Fassung aus der Zeit vor den Nachweisen behauptet keine', () => {
+test('alte gespeicherte Fassungen ersetzen keine aktuelle Berechnung', () => {
   const datei = frischeDatenbankdatei()
 
   const vorher = gemeinschaftAnwendung(datei)
   aufbau(vorher)
-  vorher.wirtschaftsperiodeAbschliessen(2026)
   vorher.schliessen()
 
-  // Der eine Test, der an der Anwendungsschnittstelle vorbeigreift: ein
-  // Bestand, der vor diesem Ticket abgeschlossen wurde, lässt sich über sie
-  // nicht mehr herstellen. Genau der soll lesbar bleiben, ohne dass ihm ein
-  // Nachweis angedichtet wird, den er nie hatte.
+  // Die alte Tabelle bleibt als nicht genutzter Bestand erhalten.
   const roh = new DatabaseSync(datei)
-  const zeile = roh.prepare('SELECT zahlen FROM fassung WHERE jahr = 2026 AND nummer = 1').get()
-  const zahlen = JSON.parse(String(zeile?.['zahlen'])) as {
-    gesamtaufstellung: Array<Record<string, unknown>>
-  }
-  for (const eintrag of zahlen.gesamtaufstellung) delete eintrag['nachweis']
   roh
-    .prepare('UPDATE fassung SET zahlen = ? WHERE jahr = 2026 AND nummer = 1')
-    .run(JSON.stringify(zahlen))
+    .prepare('INSERT INTO fassung (jahr, nummer, abgeschlossen_am, zahlen) VALUES (?, ?, ?, ?)')
+    .run(2026, 1, '2026-12-31T12:00:00.000Z', JSON.stringify({ kostenCent: -999999 }))
   roh.close()
 
   const nachher = gemeinschaftAnwendung(datei)
   try {
     const abrechnung = nachher.jahresabrechnung(2026)
-    // Die Zahlen sind unberührt lesbar — nur der Weg zu ihren Buchungen fehlt.
+    // Die Anwendung rechnet aus den vorhandenen Erfassungen, nicht aus dem Archiv.
     assert.equal(abrechnung.kostenCent, -160000)
-    assert.equal(posten(abrechnung, 'Hausreinigung').nachweis, null)
+    assert.equal(nachgewiesenCent(posten(abrechnung, 'Hausreinigung')), -160000)
   } finally {
     nachher.schliessen()
   }

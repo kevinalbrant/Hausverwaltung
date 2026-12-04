@@ -83,7 +83,7 @@ test('der Wirtschaftsplan nennt seinen Adressaten und dessen Vorschüsse', () =>
   assert.match(dokument.html, /1\.500,00/)
   // Ihr Anteil: 400 von 1000, also 600 € im Jahr und 50 € im Monat.
   assert.match(dokument.html, /600,00/)
-  assert.match(dokument.html, /Hausgeld-Vorschüsse geplant/)
+  assert.match(dokument.html, /Neufestsetzung der Beträge/)
   assert.doesNotMatch(dokument.html, /Bisher monatlich|Neu monatlich|Differenz/)
   assert.doesNotMatch(dokument.html, /<p class="fassungsvermerk">|Fälligkeit:/)
 })
@@ -109,12 +109,12 @@ test('der Wirtschaftsplan zeigt die Verbrauchsmenge der Einheit neben ihrem Betr
 
   const dokument = anwendung.wirtschaftsplanDokument(teile.vera, 2027)
 
-  assert.match(dokument.html, /Gesamtverbrauch: 200 m³/)
-  assert.match(dokument.html, /Direktverbrauch der Einheit: 50 m³; Gesamtverbrauch: 200 m³/)
+  assert.match(dokument.html, /200 m³/)
+  assert.match(dokument.html, /50 m³/)
   assert.match(dokument.html, /2\.000,00/)
 })
 
-test('der Wirtschaftsplan-PDF enthält keinen Vergleich bisheriger Monatsraten', () => {
+test('der Wirtschaftsplan-PDF setzt den aktuellen Monatsvorschuss fest', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
   anwendung.wirtschaftsplanFestlegen(2027, [
@@ -125,7 +125,8 @@ test('der Wirtschaftsplan-PDF enthält keinen Vergleich bisheriger Monatsraten',
   const dokument = anwendung.wirtschaftsplanDokument(teile.marlene, 2027)
 
   assert.match(dokument.html, /600,04/)
-  assert.doesNotMatch(dokument.html, /Neufestsetzung der Beträge|Bisher monatlich/)
+  assert.match(dokument.html, /Neufestsetzung der Beträge/)
+  assert.match(dokument.html, /Ihr neuer monatlicher Hausgeldvorschuss/)
 })
 
 test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () => {
@@ -139,14 +140,13 @@ test('der Wirtschaftsplan enthält keine Zahl eines anderen Eigentümers', () =>
   assert.doesNotMatch(dokument.html, /Obergeschoss/)
 })
 
-test('wem mehrere Einheiten gehören, bekommt ein Blatt mit einem Abschnitt je Einheit', () => {
+test('wem mehrere Einheiten gehören, bekommt ein gemeinsames Blatt mit Summen', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
 
   const dokument = anwendung.wirtschaftsplanDokument(teile.marlene, 2027)
 
-  assert.match(dokument.html, /Erdgeschoss rechts/)
-  assert.match(dokument.html, /Obergeschoss links/)
+  assert.match(dokument.html, /400 MEA · 200 MEA/)
   // 600 € und 300 € — und die 900 €, die er zusammen aufzubringen hat.
   assert.match(dokument.html, /600,00/)
   assert.match(dokument.html, /300,00/)

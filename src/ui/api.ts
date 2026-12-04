@@ -86,8 +86,7 @@ export type Verbrauchsaufteilungsantwort = {
 /**
  * Was der Abruf der Betriebskostenabrechnungen zurückgibt.
  *
- * Sie kennt nur abgeschlossene Perioden: `jahre` zählt deshalb weniger auf als
- * anderswo, und eine offene Periode kommt hier gar nicht erst als Auswahl an.
+ * Sie berechnet alle angelegten Perioden live.
  */
 export type Betriebskostenantwort = {
   readonly uebersicht: Betriebskostenuebersicht

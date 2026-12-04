@@ -33,14 +33,13 @@ export function sichern(
   datenbank
     .prepare(
       `INSERT INTO betriebskosten_ausgabestand (
-         jahr, mietverhaeltnis_id, nummer, fassung, erstellt_am, zahlen
-       ) VALUES (?, ?, ?, ?, ?, ?)`,
+         jahr, mietverhaeltnis_id, nummer, erstellt_am, zahlen
+       ) VALUES (?, ?, ?, ?, ?)`,
     )
     .run(
       abrechnung.jahr,
       abrechnung.mietverhaeltnis.id,
       nummer,
-      abrechnung.fassung,
       new Date().toISOString(),
       json,
     )
@@ -55,7 +54,7 @@ export function liste(
 ): readonly BetriebskostenAusgabestand[] {
   return datenbank
     .prepare(
-      `SELECT mietverhaeltnis_id, nummer, fassung, erstellt_am, zahlen
+      `SELECT mietverhaeltnis_id, nummer, erstellt_am, zahlen
        FROM betriebskosten_ausgabestand
        WHERE jahr = ?
        ORDER BY mietverhaeltnis_id, nummer DESC`,
@@ -67,7 +66,6 @@ export function liste(
         jahr,
         mietverhaeltnisId: Number(zeile['mietverhaeltnis_id']),
         nummer: Number(zeile['nummer']),
-        fassung: Number(zeile['fassung']),
         erstelltAm: String(zeile['erstellt_am']),
         mieterName: abrechnung.mietverhaeltnis.mieter.name,
         einheitBezeichnung: abrechnung.einheit.bezeichnung,

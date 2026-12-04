@@ -284,7 +284,7 @@ test('die Vorschussmigration übernimmt bisherige Jahreszuordnung und Zahlungsta
   }
 })
 
-test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', () => {
+test('alte gespeicherte Fassungen beeinflussen die Live-Abrechnung nicht', () => {
   const datei = frischeDatenbankdatei()
   const alterStand = oeffneDatenbank(datei, migrationen.slice(0, 19))
   const historischesVermoegen = {
@@ -323,9 +323,10 @@ test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', (
 
   const anwendung = gemeinschaftAnwendung(datei)
   try {
-    const abschluss = anwendung.jahresabrechnung(2024, 1)
-    assert.deepEqual(abschluss.vermoegen, historischesVermoegen)
-    assert.equal(abschluss.jahreskontostaende, null)
+    const abrechnung = anwendung.jahresabrechnung(2024)
+    assert.equal(abrechnung.kostenCent, 0)
+    assert.equal(abrechnung.jahreskontostaende?.length, 1)
+    assert.equal(abrechnung.jahreskontostaende?.[0]?.endbestandCent, null)
   } finally {
     anwendung.schliessen()
   }

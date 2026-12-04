@@ -58,7 +58,7 @@ body {
   font-weight: 600;
 }
 
-.fassungsvermerk {
+.dokumentvermerk {
   flex: none;
   padding: 1mm 3mm;
   border: 0.6pt solid #14181d;
@@ -115,6 +115,16 @@ table {
   break-inside: auto;
 }
 
+.kleinere-tabellen table {
+  font-size: 8pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.kleinere-tabellen caption {
+  font-size: 9.5pt;
+}
+
 caption {
   padding-bottom: 2mm;
   text-align: left;
@@ -133,7 +143,13 @@ tr {
 
 /* Eine kurze Tabelle bleibt beisammen — siehe „ungeteilt". */
 .ungeteilt {
+  page-break-inside: avoid;
   break-inside: avoid;
+}
+
+.wirtschaftsplan-einnahmen {
+  page-break-before: always;
+  break-before: page;
 }
 
 th,
@@ -178,6 +194,12 @@ tfoot tr:first-child td {
   border-top: 0.8pt solid #14181d;
 }
 
+tr.zwischensumme td {
+  border-top: 0.8pt solid #14181d;
+  border-bottom: none;
+  font-weight: 700;
+}
+
 .nebenbei {
   display: block;
   font-size: 8pt;
@@ -195,7 +217,7 @@ tfoot tr:first-child td {
 }
 
 /* Fest am unteren Rand und nicht mitlaufend: so wiederholt der Browser die
-   Leiste beim Drucken auf jeder Seite und trägt die Fassungsnummer durch das
+   Leiste beim Drucken auf jeder Seite und trägt einen Dokumentvermerk durch das
    ganze Dokument. Der Preis ist, dass sie keinen Platz freihält — deshalb der
    weiße Grund, damit eine Zeile, die zufällig bis an den unteren Rand des
    Satzspiegels reicht, dahinter verschwindet, statt sich mit ihr zu
@@ -227,7 +249,7 @@ tfoot tr:first-child td {
 }
 </style>
 </head>
-<body>
+<body class="kleinere-tabellen">
 <header class="briefkopf">
   <div class="absender">
     <p class="name">Wohnungseigentümergemeinschaft Lindenstraße 7</p>
@@ -261,9 +283,9 @@ tfoot tr:first-child td {
 <table>
 <caption>1. Ausgaben - nicht auf Mieter umlagefähig</caption>
 <thead><tr><th scope="col">Kostenart</th><th scope="col">Umlageschlüssel</th><th scope="col">Schlüsselwert gesamt</th><th scope="col">Ihr Schlüsselwert</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
-<tbody><tr><td>Versicherung</td><td>Miteigentumsanteil</td><td>Gesamtschlüsselwert: 1.000 MEA</td><td>Wohnung 2, Erdgeschoss rechts: 400 von 1.000 MEA · Wohnung 3, 1. Obergeschoss links: 200 von 1.000 MEA</td><td class="zahl">1.000,00 €</td><td class="zahl">600,00 €</td></tr>
-<tr><td>Hausreinigung</td><td>Miteigentumsanteil</td><td>Gesamtschlüsselwert: 1.000 MEA</td><td>Wohnung 2, Erdgeschoss rechts: 400 von 1.000 MEA · Wohnung 3, 1. Obergeschoss links: 200 von 1.000 MEA</td><td class="zahl">500,00 €</td><td class="zahl">300,00 €</td></tr></tbody>
-<tfoot><tr><td colspan="4">Zwischensumme</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tfoot>
+<tbody><tr><td>Versicherung</td><td>Miteigentumsanteil</td><td>1.000 MEA</td><td>400 MEA · 200 MEA</td><td class="zahl">1.000,00 €</td><td class="zahl">600,00 €</td></tr>
+<tr><td>Hausreinigung</td><td>Miteigentumsanteil</td><td>1.000 MEA</td><td>400 MEA · 200 MEA</td><td class="zahl">500,00 €</td><td class="zahl">300,00 €</td></tr>
+<tr class="zwischensumme"><td colspan="4">Zwischensumme</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
 </table>
 
 <table class="ungeteilt">
@@ -272,25 +294,41 @@ tfoot tr:first-child td {
 <tbody><tr><td>Geplante Ausgaben insgesamt</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
 </table>
 
-<table class="ungeteilt">
-<caption>2. Rücklagen</caption>
-<thead><tr><th scope="col">Posten</th><th scope="col">Umlageschlüssel</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
-<tbody><tr><td>Rücklagen im Jahr</td><td>—</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
-</table>
+<div class="wirtschaftsplan-einnahmen ungeteilt"><table>
+<caption>2. Einnahmen</caption>
+<thead><tr><th scope="col">Einnahme</th><th scope="col">Umlageschlüssel</th><th scope="col">Schlüsselwert gesamt</th><th scope="col">Ihr Schlüsselwert</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td colspan="6" class="leer">Keine geplanten Einnahmen.</td></tr>
+<tr class="zwischensumme"><td colspan="4">Zwischensumme</td><td class="zahl">-0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
+</table></div>
 
 <table class="ungeteilt">
-<caption>3. Vorschüsse</caption>
-<thead><tr><th scope="col">Posten</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
-<tbody><tr><td>Jahresvorschuss</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
+<caption>3. Rücklagen</caption>
+<thead><tr><th scope="col">Posten</th><th scope="col">Umlageschlüssel</th><th scope="col">Schlüsselwert gesamt</th><th scope="col">Ihr Schlüsselwert</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Rücklagen im Jahr</td><td>—</td><td>—</td><td>Kein Umlageschlüssel gewählt. · Kein Umlageschlüssel gewählt.</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr>
+<tr class="zwischensumme"><td colspan="4">Zwischensumme</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
 </table>
 
 <table class="ungeteilt">
 <caption>4. Gesamtsummen</caption>
 <thead><tr><th scope="col">Posten</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
 <tbody><tr><td>Ausgaben</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr>
-<tr><td>Rücklagen</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr>
-<tr><td>Hausgeld-Vorschüsse geplant</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tbody>
+<tr><td>Einnahmen</td><td class="zahl">-0,00 €</td><td class="zahl">0,00 €</td></tr>
+<tr><td>Zuführung zur Instandhaltungsrücklage</td><td class="zahl">0,00 €</td><td class="zahl">0,00 €</td></tr></tbody>
+<tfoot><tr><td>Gesamt</td><td class="zahl">1.500,00 €</td><td class="zahl">900,00 €</td></tr></tfoot>
 </table>
+
+<table class="ungeteilt">
+<caption>5. Neufestsetzung der Beträge</caption>
+<thead><tr><th scope="col">Posten</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
+<tbody><tr><td>Gesamtausgaben Haus - sonstige Einnahmen + Rücklagen (Jahr)</td><td class="zahl">1.500,00 €</td><td class="zahl"></td></tr>
+<tr><td>Summe Ausgaben - sonstige Einnahmen + Rücklagen (Ihr Anteil, Jahr)</td><td class="zahl"></td><td class="zahl">900,00 €</td></tr>
+<tr><td>Summe Hausgeldvorauszahlungen (Ihr Anteil, Jahr)</td><td class="zahl"></td><td class="zahl">900,00 €</td></tr>
+<tr><td>Ihr alter monatlicher Hausgeldvorschuss (gerundet)</td><td class="zahl"></td><td class="zahl">—</td></tr>
+<tr><td>Ihr neuer monatlicher Hausgeldvorschuss (gerundet)</td><td class="zahl"></td><td class="zahl">75,00 €</td></tr>
+<tr><td>davon Rücklagen-Vorauszahlung (monatlich)</td><td class="zahl"></td><td class="zahl">0,00 €</td></tr></tbody>
+</table>
+
+<p>Bitte denken Sie daran, Ihren Dauerauftrag entsprechend anzupassen. Vielen Dank.</p>
 
 <footer class="fussleiste">
   <span>Wirtschaftsplan 2027</span>

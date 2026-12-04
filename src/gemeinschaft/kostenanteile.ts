@@ -1,36 +1,27 @@
 import type { DatabaseSync } from 'node:sqlite'
 
 import { gewichtssumme } from '../rechnen/verteilung.ts'
-import { Eingabefehler, schluesselVorbelegung, type Kostenanteile } from './begriffe.ts'
-import { geltendeFassung, zahlen } from './fassungen.ts'
+import { schluesselVorbelegung, type Kostenanteile } from './begriffe.ts'
+import { abrechnung } from './jahresabrechnung.ts'
 import { liste, pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
  * Die Kostenanteile je Einheit samt der Hausgrundlage und Schlüsselwerte aus
- * derselben Fassung — die eingefrorenen Angaben, die die Vermietung für ihren
+ * derselben aktuellen Berechnung — die Angaben, die die Vermietung für ihren
  * nachvollziehbaren Weiterverteilungsweg braucht (ADR-0002).
  *
- * Es wird hier nichts gerechnet. Die Anteile stehen in der geltenden Fassung,
- * fertig verteilt, und werden nur noch je Einheit herausgereicht: die
+ * Es wird hier nichts neu verteilt. Die Anteile stehen in der Jahresabrechnung,
+ * fertig gerechnet, und werden nur noch je Einheit herausgereicht: die
  * Betriebskostenabrechnung soll sich gegen die Jahresabrechnung prüfen lassen,
  * und zwei Wege zu derselben Zahl wären zwei Gelegenheiten, dass sie
  * auseinanderlaufen.
  *
- * Deshalb auch nur aus einer **abgeschlossenen** Periode: eine offene hat noch
- * keine Zahlen, sondern nur, was bisher erfasst ist.
+ * Sie werden aus jeder angelegten Periode live berechnet.
  */
 
 /**
- * Die abgeschlossenen Perioden, jüngste zuerst — die, für die es überhaupt
- * Kostenanteile gibt.
- *
- * Die Vermietung wählt daraus, statt aus allen angelegten: eine offene Periode
- * anzubieten hieße, eine Auswahl anzubieten, die als Fehler endet.
+ * Alle angelegten Perioden, jüngste zuerst.
  */
-export function abgeschlossenePerioden(datenbank: DatabaseSync): readonly number[] {
-  return liste(datenbank).filter((jahr) => geltendeFassung(datenbank, jahr) !== null)
-}
-
 /**
  * Die Kostenanteile aller Einheiten der Periode, je Kostenart und mit deren
  * Umlagefähigkeit.
@@ -42,20 +33,9 @@ export function abgeschlossenePerioden(datenbank: DatabaseSync): readonly number
 export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenanteile {
   pruefeAngelegt(datenbank, jahr)
 
-  const fassung = geltendeFassung(datenbank, jahr)
-  if (fassung === null) {
-    throw new Eingabefehler(
-      `Die Wirtschaftsperiode ${jahr} ist nicht abgeschlossen. Ihre Kostenanteile stehen erst ` +
-        'mit dem Abschluss fest — bis dahin gibt es nur, was bisher erfasst ist.',
-    )
-  }
+  const stand = abrechnung(datenbank, jahr)
 
-  const stand = zahlen(datenbank, jahr, fassung)
-  if (stand === null) {
-    throw new Error(`Die Fassung ${fassung} der Wirtschaftsperiode ${jahr} fehlt, obwohl sie gilt`)
-  }
-
-  // Der Posten und sein Nachweis gehören zur selben Fassung wie die
+  // Der Posten und sein Nachweis gehören zur selben aktuellen Rechnung wie die
   // Einheitsbeträge. Über die Kostenart zusammengeführt und nicht über die
   // Stelle in der Liste: dass beide in derselben Reihenfolge stehen, ist eine
   // Zusicherung der Aufstellung und keine, an der eine Zuordnung hängen sollte.
@@ -67,7 +47,6 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
 
   return {
     jahr,
-    fassung,
     jeEinheit: stand.einzelabrechnungen.map((einzelabrechnung) => ({
       einheitId: einzelabrechnung.einheit.id,
       // Ohne Kostenart ist es die Zuführung zur Erhaltungsrücklage: sie trägt
@@ -79,12 +58,12 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
         const gesamtposten = posten.get(anteil.kostenart.id)
         if (gesamtposten === undefined) {
           throw new Error(
-            `Der Posten „${anteil.bezeichnung}“ fehlt in der Fassung ${fassung} der Wirtschaftsperiode ${jahr}`,
+            `Der Posten „${anteil.bezeichnung}“ fehlt in der aktuellen Abrechnung der Wirtschaftsperiode ${jahr}`,
           )
         }
 
         const nachweis = gesamtposten.nachweis
-        const gewichte = nachweis?.gewichte ?? []
+        const gewichte = nachweis.gewichte
         const gewicht = gewichte.find((wert) => wert.einheitId === einzelabrechnung.einheit.id)
 
         return [
@@ -95,12 +74,9 @@ export function kostenanteile(datenbank: DatabaseSync, jahr: number): Kostenante
             verteilungsgrundlage: {
               ausgangsbetragCent: gesamtposten.betragCent,
               gewicht: gewicht?.gewicht ?? null,
-              gesamtgewicht:
-                nachweis === null || gewichte.length === 0
-                  ? null
-                  : gewichtssumme(gewichte),
-              personentage: nachweis?.personenzeiten !== undefined,
-              nachweisUeberliefert: nachweis !== null,
+              gesamtgewicht: gewichte.length === 0 ? null : gewichtssumme(gewichte),
+              personentage: nachweis.personenzeiten !== undefined,
+              nachweisUeberliefert: true,
             },
             ...(anteil.verbrauch === undefined || anteil.verbrauch === null
               ? {}

@@ -209,12 +209,6 @@ export function VerteilungSeite() {
         </p>
       )}
 
-      {uebersicht.abgeschlossen && (
-        <p className="nebenbei">
-          Die Wirtschaftsperiode {uebersicht.jahr} ist abgeschlossen — Umlageschlüssel, Anteile und
-          Personenzahlen sind eingefroren. Wer sie ändern will, öffnet die Periode zuerst.
-        </p>
-      )}
 
       {uebersicht.jahr === null ? (
         <p role="status">
@@ -353,7 +347,6 @@ function Umlageschluessel(eigenschaften: {
                 <select
                   aria-label={'Umlageschlüssel für ' + posten.bezeichnung}
                   value={posten.schluessel ?? ''}
-                  disabled={uebersicht.abgeschlossen}
                   onChange={(ereignis) => {
                     if (ereignis.target.value !== '') {
                       eigenschaften.waehlen(posten, ereignis.target.value as Schluesseltyp)
@@ -412,7 +405,6 @@ function Umlageschluessel(eigenschaften: {
                   <button
                     type="button"
                     className="leise"
-                    disabled={uebersicht.abgeschlossen}
                     onClick={() => eigenschaften.jahresbetragErhaltungsruecklageAendern(posten)}
                   >
                     {posten.herkunft === 'jahresbetrag' ? 'Jahresbetrag ändern' : 'Jahresbetrag erfassen'}
@@ -422,7 +414,6 @@ function Umlageschluessel(eigenschaften: {
                   <button
                     type="button"
                     className="leise"
-                    disabled={uebersicht.abgeschlossen}
                     onClick={() => eigenschaften.anteileAendern(posten)}
                   >
                     Anteile
@@ -432,7 +423,6 @@ function Umlageschluessel(eigenschaften: {
                   <button
                     type="button"
                     className="leise"
-                    disabled={uebersicht.abgeschlossen}
                     onClick={() => eigenschaften.eurobetraegeAendern(posten)}
                   >
                     Eurobeträge
@@ -442,7 +432,6 @@ function Umlageschluessel(eigenschaften: {
                   <button
                     type="button"
                     className="leise"
-                    disabled={uebersicht.abgeschlossen}
                     onClick={() => eigenschaften.verbrauchAendern(posten)}
                   >
                     Verbrauchsmengen
@@ -663,7 +652,6 @@ function Personenzahlen(eigenschaften: {
                     <button
                       type="button"
                       className="leise"
-                      disabled={eigenschaften.uebersicht.abgeschlossen}
                       onClick={() => eigenschaften.uebernehmen(einheit.id, vorschlag?.anzahl ?? 0)}
                     >
                       Ab 1. Januar übernehmen

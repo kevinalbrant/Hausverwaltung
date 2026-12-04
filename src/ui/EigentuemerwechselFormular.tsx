@@ -105,8 +105,8 @@ export function EigentuemerwechselFormular(eigenschaften: {
             <EigentuemerFelder eigentuemer={entwurf} aendern={setEntwurf} neu />
           )}
           <p className="nebenbei">
-            Ab diesem Tag geht die Abrechnung an den neuen Eigentümer. Bereits abgeschlossene
-            Fassungen bleiben an den gerichtet, dem die Einheit damals gehörte.
+            Ab diesem Tag wird die Einheit dem neuen Eigentümer zugeordnet. Abrechnungen werden
+            anhand des Eigentümers am Periodenende berechnet.
           </p>
         </fieldset>
 

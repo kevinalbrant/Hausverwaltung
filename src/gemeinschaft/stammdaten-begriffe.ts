@@ -20,7 +20,7 @@ export type Bankverbindung = {
  * Was auf einem erzeugten Dokument steht, ohne aus der Abrechnung zu folgen:
  * die Zeile über dem Blatt, die Zeile darunter und der Text des Anschreibens.
  *
- * Stammdaten und nicht Teil einer Fassung (ADR-0005). Sie werden beim Druck
+ * Stammdaten und nicht Teil des Abrechnungsergebnisses. Sie werden beim Druck
  * aktuell gelesen — ein Nachdruck kann deshalb anders aussehen als das
  * Original in den Händen der Eigentümer, während die Zahlen dieselben bleiben.
  *
