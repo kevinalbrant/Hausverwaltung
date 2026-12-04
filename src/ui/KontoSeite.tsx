@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type {
   Bankkonto,
+  BankkontoAnlageEingabe,
   BankkontoEingabe,
   Buchungsuebersicht,
   Jahresabrechnung,
   Jahreskontostand,
-  JahreskontostandSpeicherung,
   Umbuchung,
   UmbuchungEingabe,
 } from '../gemeinschaft/anwendung.ts'
@@ -14,7 +14,6 @@ import { alsEuro, alsTag } from './anzeige.ts'
 import { sendeAnfrage, type Buchungsantwort, type Jahresabrechnungsantwort } from './api.ts'
 import { BankkontoFormular } from './BankkontoFormular.tsx'
 import { Dialog } from './Dialog.tsx'
-import { JahreskontostaendeFormular } from './JahreskontostaendeFormular.tsx'
 import { Seitenkopf } from './Seitenkopf.tsx'
 import { TabellenAktionsknopf } from './TabellenAktionsknopf.tsx'
 import { UmbuchungFormular } from './UmbuchungFormular.tsx'
@@ -76,18 +75,24 @@ export function KontoSeite() {
   }
 
   async function bankkontoSpeichern(id: number | null, eingabe: BankkontoEingabe): Promise<void> {
-    if (await aendere(() => sendeAnfrage(id === null ? '/api/bankkonten' : `/api/bankkonten/${id}`, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
+    if (id === null) {
+      if (eingabe.anfangsbestandCent === undefined || eingabe.anfangsjahr === undefined) return
+      const anlage: BankkontoAnlageEingabe = {
+        ...eingabe,
+        anfangsbestandCent: eingabe.anfangsbestandCent,
+        anfangsjahr: eingabe.anfangsjahr,
+      }
+      if (await aendere(() => sendeAnfrage('/api/bankkonten', 'POST', anlage))) schliessen()
+      return
+    }
+    if (await aendere(() => sendeAnfrage(`/api/bankkonten/${id}`, 'PUT', eingabe))) schliessen()
   }
 
   async function umbuchungSpeichern(id: number | null, eingabe: UmbuchungEingabe): Promise<void> {
     if (await aendere(() => sendeAnfrage(id === null ? '/api/umbuchungen' : `/api/umbuchungen/${id}`, id === null ? 'POST' : 'PUT', eingabe))) schliessen()
   }
 
-  async function bestaendeSpeichern(eingaben: readonly JahreskontostandSpeicherung[]): Promise<void> {
-    await aendere(() => sendeAnfrage(`/api/jahreskontostaende${abfrage}`, 'PUT', eingaben))
-  }
-
-  const kopf = <Seitenkopf titel="Konto" erklaerung="Bankkonten, Jahresbewegungen und Abgleich mit den Kontoauszügen." />
+  const kopf = <Seitenkopf titel="Konto" erklaerung="Bankkonten, Jahresbewegungen und automatisch berechnete Bestände." />
   if (abrechnung === null || uebersicht === null) {
     return <>{kopf}<p role="status" className={hinweis ? 'abweichung' : undefined}>{hinweis || 'Wird geladen …'}</p></>
   }
@@ -103,33 +108,29 @@ export function KontoSeite() {
         <h2 id="konto-jahresbewegungen-titel">{abrechnung.jahr}: Anfang, Bewegung, Ende</h2>
         <div className="konto-tabelle">
           <table>
-            <thead><tr><th>Bankkonto</th><th className="zahl">Anfang</th><th className="zahl">Jahresbewegung</th><th className="zahl">Berechnetes Ende</th><th className="zahl">Laut Kontoauszug</th></tr></thead>
+            <thead><tr><th>Bankkonto</th><th className="zahl">Anfang</th><th className="zahl">Jahresbewegung</th><th className="zahl">Berechnetes Ende</th></tr></thead>
             <tbody>
               {staende.map((stand) => <tr key={stand.bankkonto.id}>
                 <th scope="row">{stand.bankkonto.bezeichnung}</th>
                 <td className="zahl">{stand.anfangsbestandCent === null ? <span className="betrag-achtung">Anfangsbestand fehlt</span> : alsEuro(stand.anfangsbestandCent)}</td>
                 <td className="zahl">{alsEuro(stand.bewegungenCent)}</td>
                 <td className="zahl">{stand.berechneterEndbestandCent === null ? '—' : alsEuro(stand.berechneterEndbestandCent)}</td>
-                <td className="zahl">{stand.endbestandCent === null ? 'Noch nicht erfasst' : alsEuro(stand.endbestandCent)}</td>
               </tr>)}
-              {staende.length === 0 && <tr><td className="leer" colSpan={5}>Noch kein Bankkonto angelegt.</td></tr>}
+              {staende.length === 0 && <tr><td className="leer" colSpan={4}>Noch kein Bankkonto angelegt.</td></tr>}
             </tbody>
           </table>
         </div>
         <p>Jahresbewegung: undatierte Buchungen zählen zum Zuordnungsjahr, datierte zum Zahlungsjahr. Umbuchungen werden je Konto gegenläufig gezählt.</p>
       </section>
 
-      <JahreskontostaendeFormular
-        key={`${abrechnung.jahr}:${JSON.stringify(staende)}`}
-        jahr={abrechnung.jahr}
-        staende={staende}
-        bearbeitbar={!abrechnung.abgeschlossen && abrechnung.fassung === null}
-        gesperrt={gesperrt}
-        speichern={bestaendeSpeichern}
-      />
-
       <section className="karte konto-bankkonten">
-        <h2>Bankkonten</h2>
+        <div className="knopfreihe tabellenaktion">
+          <h2>Bankkonten</h2>
+          <div className="konto-aktionen">
+            <button type="button" className="haupt" onClick={() => setBearbeitung({ art: 'bankkonto', bankkonto: null })}>Bankkonto anlegen</button>
+            <button type="button" disabled={uebersicht.bankkonten.length < 2} onClick={() => setBearbeitung({ art: 'umbuchung', umbuchung: null })}>Umbuchung erfassen</button>
+          </div>
+        </div>
         <table><thead><tr><th>Bezeichnung</th><th>Zweck</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
           <tbody>{uebersicht.bankkonten.map((bankkonto) => <tr key={bankkonto.id}>
             <td>{bankkonto.bezeichnung}</td><td>{bankkonto.zweck === 'erhaltungsruecklage' ? 'Erhaltungsrücklage' : 'Bewirtschaftung'}</td>
@@ -156,13 +157,9 @@ export function KontoSeite() {
         </table>
       </section>}
 
-      <div className="knopfreihe">
-        <button type="button" className="haupt" onClick={() => setBearbeitung({ art: 'bankkonto', bankkonto: null })}>Bankkonto anlegen</button>
-        <button type="button" disabled={uebersicht.bankkonten.length < 2} onClick={() => setBearbeitung({ art: 'umbuchung', umbuchung: null })}>Umbuchung erfassen</button>
-      </div>
       {hinweis && <p role="status" className="abweichung">{hinweis}</p>}
       {bearbeitung && <Dialog titel={bearbeitung.art === 'bankkonto' ? bearbeitung.bankkonto ? 'Bankkonto ändern' : 'Bankkonto anlegen' : bearbeitung.umbuchung ? 'Umbuchung ändern' : 'Umbuchung erfassen'} hinweis={hinweis} schliessen={schliessen}>
-        {bearbeitung.art === 'bankkonto' ? <BankkontoFormular bankkonto={bearbeitung.bankkonto} speichern={(eingabe) => bankkontoSpeichern(bearbeitung.bankkonto?.id ?? null, eingabe)} abbrechen={schliessen} gesperrt={gesperrt} /> : <UmbuchungFormular umbuchung={bearbeitung.umbuchung} bankkonten={uebersicht.bankkonten} speichern={(eingabe) => umbuchungSpeichern(bearbeitung.umbuchung?.id ?? null, eingabe)} abbrechen={schliessen} gesperrt={gesperrt} />}
+        {bearbeitung.art === 'bankkonto' ? <BankkontoFormular bankkonto={bearbeitung.bankkonto} jahr={abrechnung.jahr} speichern={(eingabe) => bankkontoSpeichern(bearbeitung.bankkonto?.id ?? null, eingabe)} abbrechen={schliessen} gesperrt={gesperrt} /> : <UmbuchungFormular umbuchung={bearbeitung.umbuchung} bankkonten={uebersicht.bankkonten} speichern={(eingabe) => umbuchungSpeichern(bearbeitung.umbuchung?.id ?? null, eingabe)} abbrechen={schliessen} gesperrt={gesperrt} />}
       </Dialog>}
     </>
   )

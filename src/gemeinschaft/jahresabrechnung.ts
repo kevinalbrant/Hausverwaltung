@@ -318,7 +318,10 @@ function vermoegen(datenbank: DatabaseSync, jahr: number): Vermoegensuebersicht 
     stichtag,
     bankkonten,
     erhaltungsruecklageCent: erhaltungsruecklageCent(bankkonten),
-    summeCent: summe(bankkonten.map((konto) => konto.standCent)),
+    summeCent:
+      bankkonten.some((konto) => konto.anfangsbestandCent === null || konto.anfangsjahr === null)
+        ? null
+        : summe(bankkonten.map((konto) => konto.standCent!)),
   }
 }
 

@@ -331,6 +331,29 @@ test('Jahreskontoauszüge ergänzen historische Fassungen nicht rückwirkend', (
   }
 })
 
+test('die Kontobasis stammt vom neuesten Anfangs- oder Endbestand', () => {
+  const datei = frischeDatenbankdatei()
+  const alteVersion = oeffneDatenbank(datei, migrationen.filter((migration) => migration.version < 34))
+  alteVersion.exec(`
+    INSERT INTO bankkonto (id, bezeichnung, zweck) VALUES (1, 'Girokonto', 'bewirtschaftung');
+    INSERT INTO wirtschaftsperiode (jahr) VALUES (2024), (2025);
+    INSERT INTO jahreskontostand (jahr, bankkonto_id, anfangsbestand_cent, anfangsbestand_herkunft, endbestand_cent)
+      VALUES (2024, 1, 10000, 'kontoauszug', NULL), (2025, 1, NULL, NULL, 50000);
+  `)
+  alteVersion.close()
+
+  const aktuell = oeffneDatenbank(datei)
+  try {
+    const konto = aktuell
+      .prepare('SELECT anfangsbestand_cent, anfangsjahr FROM bankkonto WHERE id = 1')
+      .get()
+    assert.equal(Number(konto?.['anfangsbestand_cent']), 50000)
+    assert.equal(Number(konto?.['anfangsjahr']), 2026)
+  } finally {
+    aktuell.close()
+  }
+})
+
 test('die optionale Vermietung startet für Bestände mit Mietern aktiv und sonst ausgeschaltet', () => {
   const mitMietverhaeltnis = frischeDatenbankdatei()
   const leer = frischeDatenbankdatei()

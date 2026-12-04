@@ -250,79 +250,6 @@ form + .karte {
   margin-bottom: 1rem;
 }
 
-/* Jahresbestände bleiben neben den Bewegungsberechnungen und tragen ihre Quelle. */
-.jahreskontostaende {
-  padding: 1rem 1.25rem;
-}
-
-.jahreskontostaende > h2 {
-  margin: 0;
-  font-size: inherit;
-  font-weight: 600;
-}
-
-.jahreskontostaende > p {
-  margin: 0.35rem 0 0.9rem;
-  color: var(--schrift-leise);
-}
-
-.jahreskontostaende .jahreskontostand {
-  padding-top: 0.9rem;
-}
-
-.jahreskontostaende .jahreskontostand + .jahreskontostand {
-  margin-top: 0.9rem;
-  border-top: 1px solid var(--rand);
-}
-
-.jahreskontostand-kopf {
-  margin: 0 0 0.7rem;
-  font-weight: 600;
-}
-
-.jahreskontostand-kopf span {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--schrift-leise);
-}
-
-.jahreskontostand-felder,
-.jahreskontostand-werte {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1rem;
-}
-
-.jahreskontostand-werte {
-  margin: 0;
-}
-
-.jahreskontostand-werte dt {
-  margin-bottom: 0.2rem;
-  font-size: 0.8rem;
-  color: var(--schrift-leise);
-}
-
-.jahreskontostand-werte dd {
-  margin: 0.15rem 0 0;
-  font-weight: 600;
-}
-
-.jahreskontostand-hinweis {
-  margin: 0.45rem 0 0;
-  font-size: 0.8rem;
-  color: var(--schrift-leise);
-}
-
-.jahreskontostand-hinweis button {
-  margin-left: 0.4rem;
-}
-
-.jahreskontostaende-form > .knopfreihe {
-  margin-top: 1rem;
-}
-
 /* ---------- Tabellen ---------- */
 
 table {
@@ -1021,6 +948,12 @@ a.knopf:hover {
   margin: 0;
   font-size: inherit;
   font-weight: 600;
+}
+
+.konto-aktionen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* Die abschließende Reihe eines Formulars im Fenster, abgesetzt von den Feldern. */

@@ -5,7 +5,7 @@ import { after } from 'node:test'
 
 import {
   gemeinschaftAnwendung,
-  type BankkontoEingabe,
+  type BankkontoAnlageEingabe,
   type EigentuemerEingabe,
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
@@ -45,9 +45,11 @@ export const beispielStammdaten: GemeinschaftStammdaten = {
  * Das laufende Konto der Gemeinschaft — das Bankkonto für Tests, die eines
  * brauchen, aber keinen bestimmten Zweck prüfen.
  */
-export const beispielBankkonto: BankkontoEingabe = {
+export const beispielBankkonto: BankkontoAnlageEingabe = {
   bezeichnung: 'Girokonto Bewirtschaftung',
   zweck: 'bewirtschaftung',
+  anfangsbestandCent: 0,
+  anfangsjahr: 1000,
 }
 
 /** Ein Eigentümer für Tests, die einen brauchen, aber keinen bestimmten prüfen. */

@@ -994,7 +994,7 @@ function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
                   {konto.zweck === 'erhaltungsruecklage' ? 'Erhaltungsrücklage' : 'Bewirtschaftung'}
                 </span>
               </td>
-              <td className="zahl">{alsEuro(konto.standCent)}</td>
+              <td className="zahl">{konto.anfangsbestandCent === null ? 'Anfangsbestand fehlt' : alsEuro(konto.standCent)}</td>
             </tr>
           ))}
           {bankkonten.length === 0 && (
@@ -1009,7 +1009,7 @@ function Vermoegen(eigenschaften: { vermoegen: Vermoegensuebersicht }) {
           <tfoot>
             <tr>
               <td>Vermögen der Gemeinschaft</td>
-              <td className="zahl">{alsEuro(summeCent)}</td>
+              <td className="zahl">{summeCent === null ? 'Nicht berechenbar' : alsEuro(summeCent)}</td>
             </tr>
             {erhaltungsruecklageCent !== null && (
               <tr>

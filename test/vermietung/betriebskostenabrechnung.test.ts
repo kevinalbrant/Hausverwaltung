@@ -500,6 +500,8 @@ test('die Zuführung zur Erhaltungsrücklage bleibt außen vor', () => {
   const ruecklage = gemeinschaft.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   gemeinschaft.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   gemeinschaft.umbuchungErfassen({

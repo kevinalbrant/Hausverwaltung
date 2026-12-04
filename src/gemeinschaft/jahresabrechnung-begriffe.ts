@@ -155,7 +155,7 @@ export type Vermoegensuebersicht = {
    */
   readonly erhaltungsruecklageCent: number | null
   /** Das Vermögen der Gemeinschaft insgesamt — die Erhaltungsrücklage eingeschlossen. */
-  readonly summeCent: number
+  readonly summeCent: number | null
 }
 
 /**

@@ -817,6 +817,8 @@ test('ein Vorschuss auf ein zweites Bankkonto zählt nur dort', () => {
   const ruecklage = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
 
   anwendung.vorschussErfassen({
@@ -868,6 +870,8 @@ test('das Bankkonto eines Vorschusses ist änderbar, und der Stand folgt ihm', (
   const zweites = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeldkonto',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
 
   const id = anwendung.vorschussErfassen({
@@ -994,6 +998,8 @@ test('das Bankkonto eines Vorschusses ist nach dem Abschluss nicht mehr änderba
   const zweites = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeldkonto',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
 
   const id = anwendung.vorschussErfassen({

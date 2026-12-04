@@ -41,10 +41,14 @@ function aufbau(anwendung: GemeinschaftAnwendung, ruecklagenSchluesselFestlegen 
   const giro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
   const ruecklage = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
 
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
@@ -168,6 +172,8 @@ test('eine Umbuchung zwischen Bewirtschaftungskonten ist keine Zuführung', () =
   const tagesgeld = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeld Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
 
   anwendung.umbuchungErfassen({
@@ -241,7 +247,7 @@ test('ohne Rücklagenkonto steht kein Zuführungsposten in der Aufstellung', () 
   const anwendung = frischeAnwendung()
   anwendung.eigentuemerAnlegen(beispielEigentuemer)
   anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
-  anwendung.bankkontoAnlegen({ bezeichnung: 'Girokonto', zweck: 'bewirtschaftung' })
+  anwendung.bankkontoAnlegen({ bezeichnung: 'Girokonto', zweck: 'bewirtschaftung', anfangsbestandCent: 0, anfangsjahr: 2026 })
   anwendung.wirtschaftsperiodeAnlegen(2026)
 
   const abrechnung = anwendung.jahresabrechnung(2026)
@@ -466,6 +472,8 @@ test('der Buchungsfilter grenzt auch die Umbuchungen ein', () => {
   const tagesgeld = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeld',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
 
   anwendung.umbuchungErfassen({

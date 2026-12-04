@@ -1085,4 +1085,67 @@ export const migrationen: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 34,
+    name: 'anfangsbestand-beim-bankkonto',
+    sql: `
+      ALTER TABLE bankkonto ADD COLUMN anfangsbestand_cent INTEGER
+        CHECK (anfangsbestand_cent IS NULL OR typeof(anfangsbestand_cent) = 'integer');
+      ALTER TABLE bankkonto ADD COLUMN anfangsjahr INTEGER
+        CHECK (anfangsjahr IS NULL OR typeof(anfangsjahr) = 'integer');
+
+      -- Den neuesten bekannten Anfangsbestand als Kontobasis übernehmen. Wenn
+      -- nur ein Kontoauszugs-Endbestand vorliegt, beginnt die Basis im Folgejahr.
+      UPDATE bankkonto SET
+        anfangsbestand_cent = COALESCE(
+          (SELECT anfangsbestand_cent FROM jahreskontostand
+           WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL
+           ORDER BY jahr DESC LIMIT 1),
+          (SELECT endbestand_cent FROM jahreskontostand
+           WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL
+           ORDER BY jahr DESC LIMIT 1)
+        ),
+        anfangsjahr = COALESCE(
+          (SELECT jahr FROM jahreskontostand
+           WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL
+           ORDER BY jahr DESC LIMIT 1),
+          (SELECT jahr + 1 FROM jahreskontostand
+           WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL
+           ORDER BY jahr DESC LIMIT 1)
+        );
+    `,
+  },
+  {
+    version: 35,
+    name: 'neuester-bekannter-kontostand-als-basis',
+    sql: `
+      -- Ein Endbestand gilt als Basis des Folgejahrs. Wähle die Basis mit dem
+      -- spätesten Jahr; bei gleichem Basisjahr hat der Anfangsbestand Vorrang.
+      UPDATE bankkonto SET
+        anfangsbestand_cent = CASE
+          WHEN COALESCE((SELECT MAX(jahr) FROM jahreskontostand
+                         WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL), -1) + 1
+             > COALESCE((SELECT MAX(jahr) FROM jahreskontostand
+                         WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL), -1)
+          THEN (SELECT endbestand_cent FROM jahreskontostand
+                WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL
+                ORDER BY jahr DESC LIMIT 1)
+          ELSE (SELECT anfangsbestand_cent FROM jahreskontostand
+                WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL
+                ORDER BY jahr DESC LIMIT 1)
+        END,
+        anfangsjahr = CASE
+          WHEN COALESCE((SELECT MAX(jahr) FROM jahreskontostand
+                         WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL), -1) + 1
+             > COALESCE((SELECT MAX(jahr) FROM jahreskontostand
+                         WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL), -1)
+          THEN (SELECT jahr + 1 FROM jahreskontostand
+                WHERE bankkonto_id = bankkonto.id AND endbestand_cent IS NOT NULL
+                ORDER BY jahr DESC LIMIT 1)
+          ELSE (SELECT jahr FROM jahreskontostand
+                WHERE bankkonto_id = bankkonto.id AND anfangsbestand_cent IS NOT NULL
+                ORDER BY jahr DESC LIMIT 1)
+        END;
+    `,
+  },
 ]

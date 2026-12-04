@@ -29,6 +29,8 @@ test('die API erfasst den Jahresbetrag und den ausdrücklich gewählten Rücklag
   gemeinschaft.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   const server = erzeugeServer(gemeinschaft, vermietung, 'src/ui', {
     pdfDrucken: async () => Buffer.alloc(0),

@@ -41,10 +41,14 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const giro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   const ruecklage = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   const hausreinigung = anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' })
   const dach = anwendung.kostenartAnlegen({ bezeichnung: 'Dacherhaltung' })
@@ -270,6 +274,8 @@ test('eine Umbuchung ohne Rücklagenkonto steht in keinem Nachweis', () => {
   const zweitesGiro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeld Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
 
   anwendung.umbuchungErfassen({

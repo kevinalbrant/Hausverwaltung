@@ -12,14 +12,23 @@ export type Bankkontozweck = 'bewirtschaftung' | 'erhaltungsruecklage'
 export type BankkontoEingabe = {
   readonly bezeichnung: string
   readonly zweck: Bankkontozweck
+  readonly anfangsbestandCent?: number
+  readonly anfangsjahr?: number
 }
 
-export type Bankkonto = BankkontoEingabe & {
+export type BankkontoAnlageEingabe = BankkontoEingabe & {
+  readonly anfangsbestandCent: number
+  readonly anfangsjahr: number
+}
+
+export type Bankkonto = Omit<BankkontoEingabe, 'anfangsbestandCent' | 'anfangsjahr'> & {
   readonly id: number
+  readonly anfangsbestandCent: number | null
+  readonly anfangsjahr: number | null
   /**
-   * Der Stand in Cent — die Summe aller Buchungen dieses Kontos. Er wird
-   * gerechnet und nicht geführt: ein fortgeschriebener Stand könnte von den
-   * Buchungen abweichen, aus denen er entsteht.
+   * Der berechnete Stand in Cent: Anfangsbestand plus alle Bewegungen seit
+   * dem Eröffnungsjahr. Eine fehlende Basis wird in Jahresübersichten als
+   * nicht berechenbar ausgewiesen.
    */
   readonly standCent: number
 }

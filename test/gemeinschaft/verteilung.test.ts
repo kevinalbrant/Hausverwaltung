@@ -952,6 +952,8 @@ test('Buchungen ohne Umlage-Merkmal gehen nicht in die Verteilung ein', () => {
   const ruecklage = anwendung.bankkontoAnlegen({
     bezeichnung: 'Tagesgeld Erhaltungsrücklage',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
 
   anwendung.buchungErfassen({

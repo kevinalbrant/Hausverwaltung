@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { Bankkonto, BankkontoEingabe, Bankkontozweck } from '../gemeinschaft/anwendung.ts'
 import { istGueltigerPflichtname } from '../eingaben/pruefung.ts'
-import { Feld } from './Feld.tsx'
+import { Feld, Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
 
 /** Die Zwecke mit dem Satz, der sagt, was ihre Wahl für die Buchungen bedeutet. */
@@ -43,6 +43,7 @@ export function zweckwort(zweck: Bankkontozweck): string {
  */
 export function BankkontoFormular(eigenschaften: {
   bankkonto: Bankkonto | null
+  jahr: number
   speichern: (eingabe: BankkontoEingabe) => Promise<void>
   abbrechen: () => void
   gesperrt: boolean
@@ -52,6 +53,11 @@ export function BankkontoFormular(eigenschaften: {
 
   const [bezeichnung, setBezeichnung] = useState(bankkonto?.bezeichnung ?? '')
   const [zweck, setZweck] = useState<Bankkontozweck>(bankkonto?.zweck ?? 'bewirtschaftung')
+  const [anfangsbestandCent, setAnfangsbestandCent] = useState<number | null>(bankkonto?.anfangsbestandCent ?? null)
+  const [bestandGueltig, setBestandGueltig] = useState(anfangsbestandCent !== null)
+  const [bestandBeruehrt, setBestandBeruehrt] = useState(false)
+  const bestandPflicht = neu || bankkonto?.anfangsbestandCent !== null || bestandBeruehrt
+  const anfangsjahr = bankkonto?.anfangsjahr ?? eigenschaften.jahr
 
   const gewaehlt = zwecke.find((eintrag) => eintrag.wert === zweck)
 
@@ -60,7 +66,14 @@ export function BankkontoFormular(eigenschaften: {
       <form
         onSubmit={(ereignis) => {
           ereignis.preventDefault()
-          void eigenschaften.speichern({ bezeichnung, zweck })
+          if (bestandPflicht && (anfangsbestandCent === null || !bestandGueltig)) return
+          void eigenschaften.speichern({
+            bezeichnung,
+            zweck,
+            ...(anfangsbestandCent !== null && bestandGueltig
+              ? { anfangsbestandCent, anfangsjahr }
+              : {}),
+          })
         }}
       >
         <fieldset className="blank">
@@ -72,6 +85,22 @@ export function BankkontoFormular(eigenschaften: {
             platzhalter="z. B. Girokonto WEG"
             neu={neu}
           />
+
+          <div>
+            <Zahlenfeld
+              beschriftung={`Anfangsbestand zu Beginn von ${anfangsjahr} (€)`}
+              wert={anfangsbestandCent}
+              aendern={(wert) => {
+                setBestandBeruehrt(true)
+                setAnfangsbestandCent(wert)
+              }}
+              nachkommastellen={2}
+              darfNegativ
+              gueltigkeitAendern={setBestandGueltig}
+              neu={neu}
+            />
+            <p className="nebenbei">Folgejahre übernehmen den berechneten Endbestand automatisch als Anfang.</p>
+          </div>
 
           <label>
             Zweck
@@ -100,7 +129,11 @@ export function BankkontoFormular(eigenschaften: {
           <button
             type="submit"
             className="haupt"
-            disabled={!istGueltigerPflichtname(bezeichnung) || eigenschaften.gesperrt}
+            disabled={
+              !istGueltigerPflichtname(bezeichnung) ||
+              (bestandPflicht && (anfangsbestandCent === null || !bestandGueltig)) ||
+              eigenschaften.gesperrt
+            }
           >
             {eigenschaften.gesperrt ? 'Speichert …' : 'Speichern'}
           </button>

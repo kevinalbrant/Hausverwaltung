@@ -54,12 +54,12 @@ _Vermeiden_: Verwalter (das ist das bestellte Organ nach § 26 WEG und existiert
 Ein tatsächliches Konto der Gemeinschaft, auf dem Geld zu- und abfließt. Trägt einen Zweck, etwa Bewirtschaftung oder Erhaltungsrücklage.
 _Vermeiden_: Konto (mehrdeutig — meint sonst die Kostenart), Kasse, Topf
 
-**Jahresbestand laut Kontoauszug**:
-Der Anfangs- und Endbestand eines Bankkontos in einer Wirtschaftsperiode, direkt vom Kontoauszug übernommen. Beide Werte bleiben von den erfassten Bewegungen getrennt; der Endbestand laut Auszug dient dem Abgleich und wird nicht aus der Differenz überschrieben. Ein fehlender Bestand ist etwas anderes als null Euro. Der Vorjahresendstand kann bewusst übernommen werden; eine abweichende Anfangszahl bleibt sichtbar.
+**Anfangsbestand**:
+Der beim Anlegen eines Bankkontos zum Beginn des ausgewählten Wirtschaftsjahrs erfasste Bestand. In Folgejahren wird der Anfangsbestand aus dem berechneten Vorjahresendbestand übernommen. Ein fehlender Bestand ist etwas anderes als null Euro.
 _Vermeiden_: Kontostand (mehrdeutig — kann auch die berechnete Summe der Geldbewegungen meinen)
 
 **Berechneter Endbestand**:
-Der Anfangsbestand laut Kontoauszug zuzüglich der Jahresbewegungen des Bankkontos. Ohne erfassten Anfangsbestand gibt es keinen berechneten Endbestand; ein bestätigter Nullbestand ist gültig. Bei **Buchungen** bestimmt der Zahlungstag das Bewegungsjahr, sofern er bekannt ist; fehlt er, zählt ersatzweise das Zuordnungsjahr. **Umbuchungen** zählen nach ihrem Bewegungsdatum gegenläufig auf Herkunfts- und Zielkonto, **Vorschüsse** nach ihrer eigenen Jahreszuordnung. Er ist ein eigener Abgleichswert und nicht der Endbestand laut Kontoauszug.
+Anfangsbestand zuzüglich der Jahresbewegungen des Bankkontos. Ohne erfassten Anfangsbestand gibt es keinen berechneten Endbestand; ein bestätigter Nullbestand ist gültig. Bei **Buchungen** bestimmt der Zahlungstag das Bewegungsjahr, sofern er bekannt ist; fehlt er, zählt ersatzweise das Zuordnungsjahr. **Umbuchungen** zählen nach ihrem Bewegungsdatum gegenläufig auf Herkunfts- und Zielkonto, **Vorschüsse** nach ihrer eigenen Jahreszuordnung.
 _Vermeiden_: Kontostand (mehrdeutig), Endbestand (ohne Quelle oder Berechnungsart)
 
 **Buchung**:
@@ -155,7 +155,7 @@ Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt au
 _Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:
-Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein tatsächlicher Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Die tatsächlichen Kontoauszugswerte werden unabhängig erfasst. Der Vergleich der Kosten mit den tatsächlich erfassten Zahlungen heißt **Zahlungssaldo**; er ist keine beschlossene Abrechnungsspitze.
+Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein tatsächlicher Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Der Kontostand wird aus Anfangsbestand und Bewegungen berechnet. Der Vergleich der Kosten mit den tatsächlich erfassten Zahlungen heißt **Zahlungssaldo**; er ist keine beschlossene Abrechnungsspitze.
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:

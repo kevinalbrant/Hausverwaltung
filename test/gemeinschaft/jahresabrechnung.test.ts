@@ -46,10 +46,14 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const giro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
   const ruecklage = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 1000,
   })
 
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })

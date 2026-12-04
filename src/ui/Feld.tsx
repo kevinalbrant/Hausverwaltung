@@ -146,6 +146,7 @@ export function Zahlenfeld(eigenschaften: {
     zahl !== null || (eigenschaften.optional === true && text.trim() === '')
   const zusatzmeldung = zahl !== null ? (eigenschaften.meldungFalls?.(zahl) ?? null) : null
   const zeigeZusatzmeldung = zusatzmeldung !== null && (!eigenschaften.neu || beruehrt)
+  const zeigeEingabefehler = !lesbar && (!eigenschaften.neu || beruehrt || text.trim() !== '')
 
   return (
     <label className={eigenschaften.breite ?? 'kurz'}>
@@ -156,7 +157,7 @@ export function Zahlenfeld(eigenschaften: {
         inputMode="decimal"
         value={text}
         disabled={eigenschaften.deaktiviert ?? false}
-        aria-invalid={lesbar && !zeigeZusatzmeldung ? undefined : true}
+        aria-invalid={zeigeEingabefehler || zeigeZusatzmeldung ? true : undefined}
         onChange={(ereignis) => {
           const neuerText = ereignis.target.value
           const neuerWert = alsGanzzahl(
@@ -172,7 +173,7 @@ export function Zahlenfeld(eigenschaften: {
         }}
         onBlur={() => setBeruehrt(true)}
       />
-      {!lesbar && (
+      {zeigeEingabefehler && (
         <span className="feldmeldung" role="status">
           {nachkommastellen === 0
             ? eigenschaften.darfNegativ === true

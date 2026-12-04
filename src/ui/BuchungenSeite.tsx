@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { Buchung, BuchungEingabe, Buchungsuebersicht } from '../gemeinschaft/anwendung.ts'
-import { alsEuro, alsTag } from './anzeige.ts'
+import { alsEuro } from './anzeige.ts'
 import { sendeAnfrage, type Buchungsantwort } from './api.ts'
 import { BuchungFormular } from './BuchungFormular.tsx'
 import { Dialog } from './Dialog.tsx'
@@ -101,11 +101,10 @@ export function BuchungenSeite() {
 
       <div className="konto-tabelle">
       <table>
-        <thead><tr><th>Zuordnungsjahr</th><th>Zahlungstag</th><th>Beschreibung</th><th>Kostenart</th><th>Bankkonto</th><th>Verteilung</th><th className="zahl">Betrag</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
+        <thead><tr><th>Zuordnungsjahr</th><th>Kostenart</th><th>Bankkonto</th><th>Verteilung</th><th className="zahl">Betrag</th><th><span className="nur-fuer-vorleser">Aktionen</span></th></tr></thead>
         <tbody>
           {uebersicht.buchungen.map((buchung) => <tr key={buchung.id}>
-            <td>{buchung.jahr}</td><td>{buchung.datum === null ? '—' : alsTag(buchung.datum)}</td>
-            <td>{buchung.text.trim() || `${buchung.kostenart.bezeichnung} ${buchung.jahr}`}</td><td>{buchung.kostenart.bezeichnung}</td><td>{buchung.bankkonto.bezeichnung}</td>
+            <td>{buchung.jahr}</td><td>{buchung.kostenart.bezeichnung}</td><td>{buchung.bankkonto.bezeichnung}</td>
             <td><span className={buchung.umlagerelevant ? 'zustand ja' : 'zustand'}>{buchung.umlagerelevant ? 'ja' : 'nein'}</span></td><td className="zahl">{alsEuro(buchung.betragCent)}</td>
             <td>
               <div className="tabellenaktionen">
@@ -114,9 +113,9 @@ export function BuchungenSeite() {
               </div>
             </td>
           </tr>)}
-          {uebersicht.buchungen.length === 0 && <tr><td colSpan={8} className="leer">{jahr ? `Keine Buchungen für ${jahr} mit diesen Filtern.` : 'Noch keine Buchungen erfasst.'}</td></tr>}
+          {uebersicht.buchungen.length === 0 && <tr><td colSpan={6} className="leer">{jahr ? `Keine Buchungen für ${jahr} mit diesen Filtern.` : 'Noch keine Buchungen erfasst.'}</td></tr>}
         </tbody>
-        {uebersicht.buchungen.length > 0 && <tfoot><tr><td colSpan={6}>Summe der angezeigten Buchungen</td><td className="zahl">{alsEuro(uebersicht.summeCent)}</td><td /></tr></tfoot>}
+        {uebersicht.buchungen.length > 0 && <tfoot><tr><td colSpan={4}>Summe der angezeigten Buchungen</td><td className="zahl">{alsEuro(uebersicht.summeCent)}</td><td /></tr></tfoot>}
       </table>
       </div>
     </section>

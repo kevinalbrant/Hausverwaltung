@@ -24,6 +24,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
     ruecklage: anwendung.bankkontoAnlegen({
       bezeichnung: 'Tagesgeld Erhaltungsrücklage',
       zweck: 'erhaltungsruecklage',
+      anfangsbestandCent: 0,
+      anfangsjahr: 1000,
     }),
     hausreinigung: anwendung.kostenartAnlegen({ bezeichnung: 'Hausreinigung' }),
     erhaltung: anwendung.kostenartAnlegen({ bezeichnung: 'Erhaltungsaufwand' }),
@@ -67,7 +69,7 @@ test('eine Rechnung zählt zum Zuordnungsjahr, auch ohne Zahlungstag und Beschre
 
   const rechnungen2025 = anwendung.buchungsuebersicht({ jahr: 2025 })
   assert.equal(rechnungen2025.summeCent, -15000)
-  assert.equal(rechnungen2025.bankkonten[0]?.standCent, -12500)
+  assert.equal(rechnungen2025.bankkonten[0]?.standCent, -15000)
   assert.deepEqual(rechnungen2025.buchungen.map(({ jahr, datum, text }) => [jahr, datum, text]), [
     [2025, '2026-02-14', 'Im Text steht 2026'],
     [2025, null, ''],
@@ -78,8 +80,8 @@ test('eine Rechnung zählt zum Zuordnungsjahr, auch ohne Zahlungstag und Beschre
 test('Bankkonten sind mit Bezeichnung und Zweck anlegbar; mehrere sind möglich', () => {
   const anwendung = frischeAnwendung()
 
-  anwendung.bankkontoAnlegen({ bezeichnung: 'Girokonto', zweck: 'bewirtschaftung' })
-  anwendung.bankkontoAnlegen({ bezeichnung: 'Tagesgeld', zweck: 'erhaltungsruecklage' })
+  anwendung.bankkontoAnlegen({ bezeichnung: 'Girokonto', zweck: 'bewirtschaftung', anfangsbestandCent: 0, anfangsjahr: 2026 })
+  anwendung.bankkontoAnlegen({ bezeichnung: 'Tagesgeld', zweck: 'erhaltungsruecklage', anfangsbestandCent: 0, anfangsjahr: 2026 })
 
   assert.deepEqual(
     anwendung.buchungsuebersicht().bankkonten.map(({ bezeichnung, zweck, standCent }) => ({
@@ -98,7 +100,7 @@ test('ein unbekannter Zweck wird abgewiesen', () => {
   const anwendung = frischeAnwendung()
 
   assert.throws(
-    () => anwendung.bankkontoAnlegen({ bezeichnung: 'Sparbuch', zweck: 'sparen' as never }),
+    () => anwendung.bankkontoAnlegen({ bezeichnung: 'Sparbuch', zweck: 'sparen' as never, anfangsbestandCent: 0, anfangsjahr: 2026 }),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
   assert.deepEqual(anwendung.buchungsuebersicht().bankkonten, [])

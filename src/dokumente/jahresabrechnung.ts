@@ -307,7 +307,7 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
     spalten: [
       { kopf: 'Bankkonto' },
       { kopf: 'Anfangsbestand', zahl: true },
-      { kopf: 'Endbestand laut Kontoauszug', zahl: true },
+      { kopf: 'Berechneter Endbestand', zahl: true },
     ],
     zeilen: staende.map((stand) => {
       const herkunft =
@@ -332,7 +332,7 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
           nebenbei: [herkunft, abweichung].filter((text): text is string => text !== undefined).join(' · ') || undefined,
         },
         {
-          wert: stand.endbestandCent === null ? 'Nicht erfasst' : alsEuro(stand.endbestandCent),
+          wert: stand.endbestandCent === null ? 'Nicht berechenbar' : alsEuro(stand.endbestandCent),
         },
       ]
     }),
@@ -537,13 +537,18 @@ function vermoegen(uebersicht: Vermoegensuebersicht): string {
         wert: konto.bezeichnung,
         nebenbei: konto.zweck === 'erhaltungsruecklage' ? 'Erhaltungsrücklage' : 'Bewirtschaftung',
       },
-      { wert: alsEuro(konto.standCent) },
+      {
+        wert:
+          konto.anfangsbestandCent === null || konto.anfangsjahr === null
+            ? 'Anfangsbestand fehlt'
+            : alsEuro(konto.standCent),
+      },
     ]),
     fuss:
       uebersicht.bankkonten.length === 0
         ? []
         : [
-            [{ wert: 'Vermögen der Gemeinschaft' }, { wert: alsEuro(uebersicht.summeCent) }],
+            [{ wert: 'Vermögen der Gemeinschaft' }, { wert: uebersicht.summeCent === null ? 'Nicht berechenbar' : alsEuro(uebersicht.summeCent) }],
             ...(uebersicht.erhaltungsruecklageCent === null
               ? []
               : [

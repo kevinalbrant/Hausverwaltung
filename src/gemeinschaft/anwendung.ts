@@ -7,6 +7,7 @@ import * as plandokumente from '../dokumente/wirtschaftsplan.ts'
 import type { Dokument } from '../dokumente/blatt.ts'
 import * as bankkonten from './bankkonten.ts'
 import type {
+  BankkontoAnlageEingabe,
   BankkontoEingabe,
   BuchungEingabe,
   Buchungsfilter,
@@ -19,7 +20,6 @@ import type {
   GeplanteKosten,
   Jahresabrechnung,
   Jahreskontostand,
-  JahreskontostandSpeicherung,
   KostenartEingabe,
   Kostenartenuebersicht,
   Personenzahl,
@@ -54,6 +54,7 @@ export {
   type Abrechnungszahlen,
   type Anschrift,
   type Bankkonto,
+  type BankkontoAnlageEingabe,
   type BankkontoEingabe,
   type Bankkontozweck,
   type Bankverbindung,
@@ -77,9 +78,7 @@ export {
   type Gesamtposten,
   type Jahresabrechnung,
   type Jahreskontostand,
-  type JahreskontostandEingabe,
   type JahreskontostandHerkunft,
-  type JahreskontostandSpeicherung,
   type Katalogeintrag,
   type Kostenart,
   type KostenartEingabe,
@@ -201,7 +200,7 @@ export type GemeinschaftAnwendung = {
   kostenartenuebersicht(): Kostenartenuebersicht
 
   /** Legt ein Bankkonto der Gemeinschaft an und gibt dessen Kennung zurück. */
-  bankkontoAnlegen(eingabe: BankkontoEingabe): number
+  bankkontoAnlegen(eingabe: BankkontoAnlageEingabe): number
   /**
    * Ändert Bezeichnung und Zweck eines Bankkontos. Der neue Zweck belegt
    * künftige Buchungen vor; bereits erfasste bleiben unverändert.
@@ -325,17 +324,7 @@ export type GemeinschaftAnwendung = {
    */
   jahresabrechnung(jahr?: number, fassung?: number): Jahresabrechnung
 
-  /**
-   * Erfasst oder berichtigt die Jahresbestände aller gezeigten Bankkonten
-   * gemeinsam. Ein fehlender Betrag ist null, eine bestätigte Null ist 0. Eine
-   * abgeschlossene Periode muss vorher begründet geöffnet werden; bestehende
-   * Fassungen bleiben dabei unverändert.
-   */
-  jahreskontostaendeSpeichern(
-    jahr: number,
-    eingaben: readonly JahreskontostandSpeicherung[],
-  ): void
-  /** Die aktuellen Kontoauszugswerte und Bewegungsberechnung eines Jahres, unabhängig von Fassungen. */
+  /** Anfangsbestand, Jahresbewegung und automatisch berechneter Endbestand eines Jahres. */
   jahreskontostaende(jahr: number): readonly Jahreskontostand[]
 
   /**
@@ -465,8 +454,6 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     vorschuesse: (jahr) => vorschuesse.uebersicht(datenbank, jahr),
 
     jahresabrechnung: (jahr, fassung) => jahresabrechnung.abrechnung(datenbank, jahr, fassung),
-    jahreskontostaendeSpeichern: (jahr, eingaben) =>
-      jahreskontostaende.speichern(datenbank, jahr, eingaben),
     jahreskontostaende: (jahr) => jahreskontostaende.liste(datenbank, jahr),
     wirtschaftsperiodeAbschliessen: (jahr) => jahresabrechnung.abschliessen(datenbank, jahr),
     wirtschaftsperiodeOeffnen: (jahr, kommentar) => fassungen.oeffnen(datenbank, jahr, kommentar),

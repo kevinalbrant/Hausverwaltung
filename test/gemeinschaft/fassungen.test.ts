@@ -43,6 +43,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const giro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
@@ -142,6 +144,8 @@ test('eine abgeschlossene Periode nimmt keine Buchung, keinen Vorschuss und kein
   const zweitesKonto = anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   const umbuchung = anwendung.umbuchungErfassen({

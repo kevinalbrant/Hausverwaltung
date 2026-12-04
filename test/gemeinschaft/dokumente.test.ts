@@ -53,6 +53,8 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   const giro = anwendung.bankkontoAnlegen({
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
+    anfangsbestandCent: 0,
+    anfangsjahr: 2026,
   })
   const versicherung = anwendung.kostenartAnlegen({ bezeichnung: 'Versicherung' })
 
@@ -264,47 +266,26 @@ test('die Gesamtabrechnung sieht aus wie festgelegt', (t) => {
 test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegungen', () => {
   const anwendung = frischeAnwendung()
   const { giro } = aufbau(anwendung)
-  const ruecklage = anwendung.bankkontoAnlegen({
+  anwendung.bankkontoAendern(giro, {
+    bezeichnung: 'Girokonto Bewirtschaftung',
+    zweck: 'bewirtschaftung',
+    anfangsbestandCent: 90000,
+    anfangsjahr: 2025,
+  })
+  anwendung.bankkontoAnlegen({
     bezeichnung: 'Rücklagenkonto',
     zweck: 'erhaltungsruecklage',
+    anfangsbestandCent: 50000,
+    anfangsjahr: 2026,
   })
   anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   anwendung.wirtschaftsperiodeAnlegen(2025)
-  anwendung.jahreskontostaendeSpeichern(2025, [
-    {
-      bankkontoId: giro,
-      anfangsbestandCent: 90000,
-      anfangsbestandHerkunft: 'kontoauszug',
-      endbestandCent: 100000,
-    },
-    {
-      bankkontoId: ruecklage,
-      anfangsbestandCent: null,
-      anfangsbestandHerkunft: null,
-      endbestandCent: 50000,
-    },
-  ])
-  anwendung.jahreskontostaendeSpeichern(2026, [
-    {
-      bankkontoId: giro,
-      anfangsbestandCent: 99900,
-      anfangsbestandHerkunft: 'kontoauszug',
-      endbestandCent: 123000,
-    },
-    {
-      bankkontoId: ruecklage,
-      anfangsbestandCent: 50000,
-      anfangsbestandHerkunft: 'vorjahresendstand',
-      endbestandCent: 55000,
-    },
-  ])
   anwendung.wirtschaftsperiodeAbschliessen(2026)
 
   const html = anwendung.gesamtabrechnungDokument(2026).html
   assert.match(html, /Jahresbestände je Bankkonto 2026/)
-  assert.match(html, /Endbestand laut Kontoauszug/)
   assert.match(html, /Übernommen aus dem Vorjahresendstand 2025/)
-  assert.match(html, /Abweichung zum Vorjahresendstand: -1,00/)
+  assert.match(html, /Berechneter Endbestand/)
   assert.match(html, /Aus Bewegungen berechnetes Vermögen/)
 })
 

@@ -7,6 +7,7 @@ import type { Anwendungseinstellungen } from '../einstellungen/anwendung.ts'
 import { alsPdf } from '../dokumente/druck.ts'
 import {
   Eingabefehler,
+  type BankkontoAnlageEingabe,
   type BankkontoEingabe,
   type BuchungEingabe,
   type Buchungsfilter,
@@ -17,7 +18,6 @@ import {
   type GemeinschaftAnwendung,
   type GemeinschaftStammdaten,
   type GeplanteKosten,
-  type JahreskontostandSpeicherung,
   type KostenartEingabe,
   type Personenzahl,
   type PersonenzahlAenderung,
@@ -318,7 +318,7 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
   'bankkonten POST': {
     bedingung: 'ohneKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse }) => {
-      const id = anwendung.bankkontoAnlegen((await liesJson(anfrage)) as BankkontoEingabe)
+      const id = anwendung.bankkontoAnlegen((await liesJson(anfrage)) as BankkontoAnlageEingabe)
       sendeJson(antwort, 200, { id, ...buchungsstand(anwendung, adresse) })
     },
   },
@@ -336,20 +336,6 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     handler: async ({ anwendung, antwort, adresse, kennung }) => {
       anwendung.bankkontoLoeschen(Number(kennung))
       sendeJson(antwort, 200, buchungsstand(anwendung, adresse))
-    },
-  },
-
-  // Ein Jahresbestand gehört zu einer Wirtschaftsperiode und einem Konto.
-  // Die Kontokennung steht im Pfad, das Jahr in der Abfrage.
-  'jahreskontostaende PUT': {
-    bedingung: 'ohneKennung',
-    handler: async ({ anwendung, antwort, anfrage, adresse }) => {
-      const jahr = jahrangabe(adresse)
-      anwendung.jahreskontostaendeSpeichern(
-        jahr,
-        (await liesJson(anfrage)) as readonly JahreskontostandSpeicherung[],
-      )
-      sendeJson(antwort, 200, { abrechnung: anwendung.jahresabrechnung(jahr) })
     },
   },
 
