@@ -106,8 +106,8 @@ export function WirtschaftsplanSeite() {
       )}
       {plan.jahr !== null && !plan.vorschussplanungVollstaendig && (
         <p role="status" className="abweichung">
-          Rücklagen-Jahressumme, Rücklagen im Vorjahr oder deren Verteilung fehlen noch. Erfassen
-          Sie die Planwerte auf der Seite „Rücklagen“, damit die Jahres- und Monatsbeträge vollständig
+          Rücklagen-Soll oder dessen Verteilung fehlen noch. Erfassen Sie das Soll auf der Seite
+          „Rücklagen“, damit die Jahres- und Monatsbeträge vollständig
           berechnet werden können.
         </p>
       )}

@@ -82,6 +82,43 @@ export function alsGesamtschluesselwert(
   )}${einheitDesGewichts(schluessel, angaben.personentage === true)}`
 }
 
+/** Der Gesamtwert ohne beschreibendes Etikett für eine eigene Tabellenspalte. */
+export function alsSchluesselwertGesamt(
+  schluessel: Schluesseltyp | null,
+  angaben: Parameters<typeof alsGesamtschluesselwert>[1],
+): string {
+  const wert = alsGesamtschluesselwert(schluessel, angaben)
+  if (
+    wert === 'Kein Umlageschlüssel gewählt.' ||
+    wert === 'Feste Zuordnung je Einheit; kein relatives Gewicht.' ||
+    wert.endsWith('nicht überliefert.')
+  ) {
+    return '—'
+  }
+  return wert.replace(/^(?:Gesamtverbrauch|Gesamtschlüsselwert):\s*/, '')
+}
+
+/** Der eigene Wert ohne den Gesamtwert, wenn beide eine Spalte bekommen. */
+export function alsEigenerSchluesselwert(
+  schluessel: Schluesseltyp | null,
+  angaben: Parameters<typeof alsSchluesselwert>[1],
+): string {
+  const wert = alsSchluesselwert(schluessel, angaben)
+  if (schluessel === 'verbrauch') {
+    if (!wert.startsWith('Direktverbrauch der Einheit: ')) return '—'
+    return wert.slice('Direktverbrauch der Einheit: '.length).split(';')[0]?.trim() ?? '—'
+  }
+
+  const trenner = wert.indexOf(' von ')
+  if (trenner === -1) return wert
+
+  const eigenerWert = wert.slice(0, trenner)
+  const einheit = wert.slice(trenner + ' von '.length).match(/(m²|MEA|Einheiten|Personen|Personentage|Gewichtspunkte)$/)?.[0]
+  return einheit !== undefined && !eigenerWert.endsWith(einheit)
+    ? `${eigenerWert} ${einheit}`
+    : eigenerWert
+}
+
 const ganzzahl = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
 
 /** Wohnfläche braucht m² auf beiden Seiten; andere Gewichte teilen eine Einheit am Ende. */

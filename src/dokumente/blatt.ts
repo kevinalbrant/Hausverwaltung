@@ -550,6 +550,23 @@ tr.zwischensumme td {
   font-weight: 700;
 }
 
+.jahresabrechnung-ergebnis {
+  table-layout: fixed;
+}
+
+.jahresabrechnung-ergebnis td:first-child {
+  width: 58%;
+}
+
+.jahresabrechnung-ergebnis td:nth-child(2),
+.jahresabrechnung-ergebnis td:nth-child(3) {
+  width: 21%;
+}
+
+.jahresabrechnung-ergebnis tr.ergebnis-gesamt td {
+  font-weight: 700;
+}
+
 .nebenbei {
   display: block;
   font-size: 8pt;

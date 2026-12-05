@@ -257,6 +257,8 @@ export type GemeinschaftAnwendung = {
    * die aus historischen Umbuchungen abgeleitete Summe.
    */
   jahresbetragErhaltungsruecklageFestlegen(jahr: number, nettoZugefuehrtCent: number): void
+  /** Entfernt den manuellen Ist-Betrag, damit die Umbuchungen wieder maßgeblich sind. */
+  jahresbetragErhaltungsruecklageEntfernen(jahr: number): void
   /** Legt für die Zuführung zur Erhaltungsrücklage ausdrücklich einen Umlageschlüssel fest. */
   erhaltungsruecklageSchluesselFestlegen(
     jahr: number,
@@ -408,6 +410,8 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
       umlageschluessel.festlegen(datenbank, jahr, kostenartId, eingabe),
     jahresbetragErhaltungsruecklageFestlegen: (jahr, nettoCent) =>
       jahresbetragErhaltungsruecklage.festlegen(datenbank, jahr, nettoCent),
+    jahresbetragErhaltungsruecklageEntfernen: (jahr) =>
+      jahresbetragErhaltungsruecklage.entfernen(datenbank, jahr),
     erhaltungsruecklageSchluesselFestlegen: (jahr, eingabe) =>
       umlageschluessel.erhaltungsruecklageSchluesselFestlegen(datenbank, jahr, eingabe),
     personenzahlenFestlegen: (jahr, eingabe) =>

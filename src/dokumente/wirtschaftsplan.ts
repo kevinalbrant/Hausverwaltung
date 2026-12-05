@@ -12,7 +12,11 @@ import {
 } from '../gemeinschaft/begriffe.ts'
 import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { gewichtssumme } from '../rechnen/verteilung.ts'
-import { alsGesamtschluesselwert, alsSchluesselwert } from './rechenweg.ts'
+import {
+  alsEigenerSchluesselwert,
+  alsSchluesselwert,
+  alsSchluesselwertGesamt,
+} from './rechenweg.ts'
 import {
   alsAbsender,
   absaetze,
@@ -139,10 +143,11 @@ function ausgaben(
           { wert: eintrag.bezeichnung },
           { wert: schluesselwortImWirtschaftsplan(eintrag.schluessel, eintrag.personenzeiten !== undefined) },
           {
-            wert: alsPlangeschluesselwertGesamt(eintrag, {
+            wert: alsSchluesselwertGesamt(eintrag.schluessel, {
               gesamtgewicht: gewichtssumme(eintrag.anteile),
               personentage: eintrag.personenzeiten !== undefined,
               verbrauch: eintrag.verbrauch,
+              ueberliefert: true,
             }),
           },
           { wert: eigenerSchluesselwert(plan, eigene, eintrag) },
@@ -198,10 +203,11 @@ function einnahmen(
       { wert: eintrag.bezeichnung },
       { wert: schluesselwortImWirtschaftsplan(eintrag.schluessel, eintrag.personenzeiten !== undefined) },
       {
-          wert: alsPlangeschluesselwertGesamt(eintrag, {
+          wert: alsSchluesselwertGesamt(eintrag.schluessel, {
           gesamtgewicht: gewichtssumme(eintrag.anteile),
           personentage: eintrag.personenzeiten !== undefined,
           verbrauch: eintrag.verbrauch,
+          ueberliefert: true,
         }),
       },
       { wert: eigenerSchluesselwert(plan, eigene, eintrag) },
@@ -241,10 +247,11 @@ function ruecklagen(
       { wert: plan.ruecklagenSchluessel === null
         ? '—'
         : schluesselwortImWirtschaftsplan(plan.ruecklagenSchluessel, posten?.personenzeiten !== undefined) },
-      { wert: posten === null ? 'Schlüsselwerte nicht überliefert.' : alsPlangeschluesselwertGesamt(posten, {
+      { wert: posten === null ? 'Schlüsselwerte nicht überliefert.' : alsSchluesselwertGesamt(posten.schluessel, {
         gesamtgewicht: gewichtssumme(posten.anteile),
         personentage: posten.personenzeiten !== undefined,
         verbrauch: posten.verbrauch,
+        ueberliefert: true,
       }) },
       { wert: posten === null ? 'Schlüsselwerte nicht überliefert.' : eigenerSchluesselwert(plan, eigene, posten) },
       { wert: alsEuro(gesamt) },
@@ -374,14 +381,14 @@ function schluesselwortImWirtschaftsplan(
     : alsSchluesselwort(schluessel)
 }
 
-/** Die Rücklagenverteilung des Vorjahres als Vergleich zum neuen Planjahr. */
+/** Das automatisch übernommene Rücklagen-Soll des Vorjahres als Planvergleich. */
 function ruecklagenVorjahr(
   plan: Wirtschaftsplan,
   eigene: readonly Planvorschuss[],
 ): string {
   const eigenerAnteilCent = summe(eigene.map((eintrag) => eintrag.ruecklagenVorjahrCent ?? 0))
   return tabelle({
-    titel: '6. Rücklagen aus dem Vorjahr',
+    titel: '6. Vorjahres-Soll der Rücklage',
     spalten: [
       { kopf: 'Einheit' },
       { kopf: 'Umlageschlüssel' },
@@ -394,7 +401,7 @@ function ruecklagenVorjahr(
     ]),
     fuss: [
       [
-        { wert: `Rücklagen gesamt: ${alsEuro(plan.ruecklagenVorjahrGesamtCent ?? 0)}` },
+        { wert: `Vorjahres-Soll gesamt: ${alsEuro(plan.ruecklagenVorjahrGesamtCent ?? 0)}` },
         { wert: schluesselwortImWirtschaftsplan(plan.ruecklagenVorjahrSchluessel, true) },
         { wert: alsEuro(eigenerAnteilCent) },
       ],
@@ -440,44 +447,3 @@ function eigenerSchluesselwert(
     .join(' · ')
 }
 
-function alsEigenerSchluesselwert(
-  schluessel: Verteilungsposten['schluessel'],
-  angaben: Parameters<typeof alsSchluesselwert>[1],
-): string {
-  const wert = alsSchluesselwert(schluessel, angaben)
-  if (schluessel === 'verbrauch') {
-    if (!wert.startsWith('Direktverbrauch der Einheit: ')) return '—'
-    return wert.slice('Direktverbrauch der Einheit: '.length).split(';')[0]?.trim() ?? '—'
-  }
-
-  const trenner = wert.indexOf(' von ')
-  if (trenner === -1) return wert
-
-  const eigenerWert = wert.slice(0, trenner)
-  const einheit = wert.slice(trenner + ' von '.length).match(/(m²|MEA|Einheiten|Personen|Personentage|Gewichtspunkte)$/)?.[0]
-  return einheit !== undefined && !eigenerWert.endsWith(einheit)
-    ? `${eigenerWert} ${einheit}`
-    : eigenerWert
-}
-
-function alsPlangeschluesselwertGesamt(
-  posten: Verteilungsposten,
-  angaben: {
-    readonly gesamtgewicht: number
-    readonly personentage: boolean
-    readonly verbrauch: Verteilungsposten['verbrauch']
-  },
-): string {
-  const wert = alsGesamtschluesselwert(posten.schluessel, {
-    ...angaben,
-    ueberliefert: true,
-  })
-  if (
-    wert === 'Kein Umlageschlüssel gewählt.' ||
-    wert === 'Feste Zuordnung je Einheit; kein relatives Gewicht.' ||
-    wert.endsWith('nicht überliefert.')
-  ) {
-    return '—'
-  }
-  return wert.replace(/^(?:Gesamtverbrauch|Gesamtschlüsselwert):\s*/, '')
-}

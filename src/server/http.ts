@@ -390,6 +390,15 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
     },
   },
 
+  'jahresbetrag-erhaltungsruecklage DELETE': {
+    bedingung: 'ohneKennung',
+    handler: ({ anwendung, antwort, adresse }) => {
+      const jahr = jahrangabe(adresse)
+      anwendung.jahresbetragErhaltungsruecklageEntfernen(jahr)
+      sendeJson(antwort, 200, verteilungsstand(anwendung, jahr))
+    },
+  },
+
   'verteilung PUT': {
     bedingung: 'mitKennung',
     handler: async ({ anwendung, antwort, anfrage, adresse, kennung }) => {

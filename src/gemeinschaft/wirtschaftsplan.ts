@@ -333,8 +333,7 @@ export function plan(datenbank: DatabaseSync, jahr?: number): Wirtschaftsplan {
     jeEinheit,
     vorschussplanungVollstaendig:
       ruecklagenGesamtCent !== null &&
-      ruecklagenVerteilungVollstaendig &&
-      vorjahrRuecklage.vollstaendig,
+      ruecklagenVerteilungVollstaendig,
     jeEigentuemer: rueckstaende(
       jeEinheit,
       vorschussuebersicht(datenbank, gezeigt).jeEigentuemer,

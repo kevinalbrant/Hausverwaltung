@@ -32,6 +32,14 @@ export function festlegen(datenbank: DatabaseSync, jahr: number, nettoZugefuehrt
     .run(jahr, nettoZugefuehrtCent)
 }
 
+/** Entfernt den manuellen Ist-Betrag und kehrt zur Ableitung aus Umbuchungen zurück. */
+export function entfernen(datenbank: DatabaseSync, jahr: number): void {
+  pruefeAngelegt(datenbank, jahr)
+  datenbank
+    .prepare('DELETE FROM jahresbetrag_erhaltungsruecklage WHERE jahr = ?')
+    .run(jahr)
+}
+
 /** Der manuelle Nettobetrag, oder null, solange die Periode den Altpfad nutzt. */
 export function manuellErfassterNettobetrag(datenbank: DatabaseSync, jahr: number): number | null {
   const zeile = datenbank

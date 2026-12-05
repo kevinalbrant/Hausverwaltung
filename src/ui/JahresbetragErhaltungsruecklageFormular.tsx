@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Zahlenfeld } from './Feld.tsx'
 import { Ladezeichen } from './Ladezeichen.tsx'
 
-/** Erfasst den Nettozufluss des Jahres unabhängig von den Kontoständen. */
+/** Erfasst den Ist-Nettozufluss des Jahres unabhängig von den Kontoständen. */
 export function JahresbetragErhaltungsruecklageFormular(eigenschaften: {
   wert: number | null
   speichern: (nettoZugefuehrtCent: number) => Promise<void>
@@ -23,11 +23,11 @@ export function JahresbetragErhaltungsruecklageFormular(eigenschaften: {
         <p className="nebenbei">
           Einzahlungen sind positiv. Rückübertragungen mindern den Nettobetrag und können ihn
           negativ machen. In der Abrechnung erscheint die Zuführung mit umgekehrtem Vorzeichen.
-          Ein hier erfasster Jahresbetrag ersetzt die aus Umbuchungen abgeleitete Summe.
+          Ein hier erfasster Ist-Betrag ersetzt die aus Umbuchungen abgeleitete Summe.
         </p>
         <fieldset className="blank">
           <Zahlenfeld
-            beschriftung="Nettozuführung zur Erhaltungsrücklage in €"
+            beschriftung="Ist-Nettozuführung zur Erhaltungsrücklage (€)"
             wert={nettoZugefuehrtCent}
             nachkommastellen={2}
             breite="mittel"

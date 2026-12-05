@@ -230,7 +230,7 @@ function Gesamtaufstellung(eigenschaften: {
                 {istZufuehrungZurErhaltungsruecklage(posten) && (
                   <span className="nebenbei">
                     {posten.nachweis?.herkunft === 'jahresbetrag'
-                      ? 'Separater Jahresbetrag: ' +
+                      ? 'Manueller Ist-Betrag: ' +
                         alsEuro(posten.nachweis.nettoZugefuehrtCent ?? 0) +
                         ' netto; historische Umbuchungen sind nicht zusätzlich angesetzt.'
                       : posten.nachweis === null
@@ -491,7 +491,7 @@ function Nachweis(eigenschaften: {
           <table>
             <caption>
               {nachweis.herkunft === 'jahresbetrag'
-                ? 'Manuell erfasster Jahresbetrag'
+                ? 'Manuell erfasster Ist-Betrag'
                 : istZufuehrungZurErhaltungsruecklage(posten)
                   ? 'Umbuchungen'
                   : 'Rechnungen'}

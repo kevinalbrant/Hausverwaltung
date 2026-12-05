@@ -286,11 +286,13 @@ test('gemischte Schlüssel bleiben positionsbezogen nachvollziehbar und die Einz
   })
 
   const einzel = anwendung.einzelabrechnungDokument(teile.vera, 2026).html
-  assert.match(einzel, /400 von 1\.000 MEA/)
-  assert.match(einzel, /Direktverbrauch der Einheit: 12 m³; Gesamtverbrauch: 30 m³/)
+  assert.match(einzel, /1\.000 MEA/)
+  assert.match(einzel, /400 MEA/)
+  assert.match(einzel, /30 m³/)
+  assert.match(einzel, /12 m³/)
   assert.match(einzel, /Feste Zuordnung: -200,00/)
   assert.doesNotMatch(einzel, /Wohnung 2, Erdgeschoss rechts/)
-  assert.doesNotMatch(einzel, /Direktverbrauch der Einheit: 18 m³/)
+  assert.doesNotMatch(einzel, /18 m³/)
   assert.doesNotMatch(einzel, /Feste Zuordnung: -300,00/)
 })
 

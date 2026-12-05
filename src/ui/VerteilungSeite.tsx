@@ -407,7 +407,7 @@ function Umlageschluessel(eigenschaften: {
                     className="leise"
                     onClick={() => eigenschaften.jahresbetragErhaltungsruecklageAendern(posten)}
                   >
-                    {posten.herkunft === 'jahresbetrag' ? 'Jahresbetrag ändern' : 'Jahresbetrag erfassen'}
+                    {posten.herkunft === 'jahresbetrag' ? 'Ist-Betrag ändern' : 'Ist-Betrag erfassen'}
                   </button>
                 )}
                 {posten.schluessel === 'festeAnteile' && (
@@ -740,7 +740,7 @@ function verteilungspfad(posten: Verteilungsposten): string {
 function fenstertitel(bearbeitung: Bearbeitung): string {
   if (bearbeitung.art === 'festeAnteile') return `Relative Anteile: ${bearbeitung.posten.bezeichnung}`
   if (bearbeitung.art === 'festeEurobetraege') return `Feste Eurobeträge: ${bearbeitung.posten.bezeichnung}`
-  if (bearbeitung.art === 'jahresbetragErhaltungsruecklage') return 'Jahresbetrag zur Erhaltungsrücklage'
+  if (bearbeitung.art === 'jahresbetragErhaltungsruecklage') return 'Ist-Betrag zur Erhaltungsrücklage'
   return `Direktverbrauch: ${bearbeitung.posten.bezeichnung}`
 }
 

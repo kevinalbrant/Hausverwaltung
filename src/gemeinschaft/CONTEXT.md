@@ -92,6 +92,14 @@ _Vermeiden_: Instandhaltungsrücklage (Begriff vor der Reform 2020), Rückstellu
 Der tatsächliche Nettobetrag, der in einer Wirtschaftsperiode in die Rücklage geflossen ist: neue Einzahlungen abzüglich Rückübertragungen. Er wird separat als Jahresbetrag erfasst. Solange noch kein Jahresbetrag erfasst ist, bleibt die Ableitung aus Umbuchungen lesbar; nach manueller Erfassung werden diese nicht zusätzlich angesetzt. Der eine Posten der Abrechnung ohne Kostenart — kein Aufwand der Gemeinschaft, aber von den Eigentümern aufzubringen. Sein Umlageschlüssel wird je Periode ausdrücklich gewählt und kann wie bei Kosten nach den verfügbaren Schlüsselarten verteilt werden. Sichtbar, sobald ein Rücklagenkonto geführt wird.
 _Vermeiden_: Rücklagenzuführung, Ansparung, Einzahlung
 
+**Rücklagen-Soll**:
+Die zu Beginn oder während einer Wirtschaftsperiode geplante Zuführung zur Erhaltungsrücklage. Sie gehört zum Wirtschaftsplan derselben Periode und geht in die geplanten Vorschüsse ein. Eine spätere Abweichung ändert das Soll nicht.
+_Vermeiden_: Rücklagen-Ist, tatsächliche Zuführung
+
+**Rücklagen-Ist**:
+Die tatsächliche Nettozuführung zur Erhaltungsrücklage derselben Periode. Sie wird aus den Umbuchungen berechnet oder manuell als Jahresbetrag festgelegt und erscheint in der Jahresabrechnung. Ein manueller Jahresbetrag ersetzt die Ableitung aus Umbuchungen (ADR-0021); er ändert das Rücklagen-Soll nicht.
+_Vermeiden_: Vorjahreswert, Rücklagen-Soll
+
 **Entnahme aus der Erhaltungsrücklage**:
 Eine gewöhnliche **Buchung** auf einem Rücklagenkonto, mit Kostenart und ohne Umlagerelevanz. Sie erscheint in der Gesamtaufstellung mit dem Betrag null, weil die Eigentümer sie über die Zuführungen früherer Jahre bereits bezahlt haben; sichtbar wird sie in der Vermögensübersicht, wo die Rücklage entsprechend sinkt. Kein eigener Begriff im Modell, sondern der Regelfall dessen, was der Kontozweck vorbelegt.
 _Vermeiden_: Auflösung, Verbrauch, Abbuchung
@@ -141,7 +149,7 @@ Das Jahr, zu dem eine Rechnung fachlich gehört. Es wird ausdrücklich erfasst u
 _Vermeiden_: Rechnungsdatum (das ist ein Tag, der nicht immer bekannt ist), Zahlungsjahr
 
 **Wirtschaftsplan**:
-Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst werden je Kostenart vorzeichenbehaftete Planbeträge: positive Ausgaben und negative Einnahmen, die den Finanzierungsbedarf mindern. Dazu kommen die gemeinsame **Rücklagen-Jahressumme** sowie — sofern ein Vorjahr vorhanden ist — dessen Rücklagensumme mit eigenem Umlageschlüssel. Planbeträge und beide Rücklagenwerte werden nach ihren Schlüsseln auf die Einheiten verteilt. Beim Anlegen eines Folgejahres werden die Jahressumme und der Schlüssel der Rücklage aus dem letzten vorhandenen Jahr übernommen. Tatsächliche **Vorschüsse** bleiben getrennte Geldbewegungen und erscheinen nicht im Plan-PDF. Der Plan bleibt für die Periode änderbar; Rückstände und Abrechnungen werden aus den aktuellen Erfassungen neu berechnet.
+Die Vorausschau auf die Kosten einer Wirtschaftsperiode und die daraus abgeleiteten Vorschüsse je Einheit. Erfasst werden je Kostenart vorzeichenbehaftete Planbeträge: positive Ausgaben und negative Einnahmen, die den Finanzierungsbedarf mindern. Dazu kommt das Rücklagen-Soll derselben Periode. Für den Planvergleich wird das Soll des Vorjahres übernommen; es ist nicht das Rücklagen-Ist. Planbeträge und Rücklagen-Soll werden nach ihren Schlüsseln auf die Einheiten verteilt. Tatsächliche **Vorschüsse** bleiben getrennte Geldbewegungen und erscheinen nicht im Plan-PDF. Der Plan bleibt für die Periode änderbar; Rückstände und Abrechnungen werden aus den aktuellen Erfassungen neu berechnet.
 _Vermeiden_: Budget, Plan, Forecast
 
 **Geplante Kosten**:
@@ -155,7 +163,7 @@ Gezählt wird nur, was **zur** Gemeinschaft floss: eine **Erstattung** bleibt au
 _Vermeiden_: Sollstellung, Forderung, Außenstand, offener Posten
 
 **Jahresabrechnung**:
-Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Ein tatsächlicher Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Der Kontostand wird aus Anfangsbestand und Bewegungen berechnet. Der Vergleich der Kosten mit den tatsächlich erfassten Zahlungen heißt **Zahlungssaldo**; er ist keine beschlossene Abrechnungsspitze.
+Die Gegenüberstellung der Kosten, die der Wirtschaftsperiode über ihr **Zuordnungsjahr** angehören, mit den ihr zugeordneten Vorschüssen und deren Verteilung auf die Einheiten. Sie zeigt außerdem das Rücklagen-Ist derselben Periode, unabhängig vom Rücklagen-Soll des Wirtschaftsplans. Ein tatsächlicher Zahlungstag kann in einem anderen Jahr liegen; die Jahresabrechnung behauptet deshalb keinen dazu passenden Bankbestand. Der Kontostand wird aus Anfangsbestand und Bewegungen berechnet. Der Vergleich der Kosten mit den tatsächlich erfassten Zahlungen heißt **Zahlungssaldo**; er ist keine beschlossene Abrechnungsspitze.
 _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:

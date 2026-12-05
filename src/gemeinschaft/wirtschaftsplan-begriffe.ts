@@ -25,12 +25,14 @@ export type WirtschaftsplanEinheitswerteEingabe = {
   readonly bisherigerVorschussMonatlichCent: number
 }
 
-/** Die Jahresrücklage für das Planjahr und den Vergleich zum Vorjahr. */
+/** Das Soll der Rücklage für die Planperiode. */
 export type WirtschaftsplanPlanwerteEingabe = {
   /** Alte gespeicherte Monatsraten bleiben lesbar, werden nicht mehr neu erfasst. */
   readonly einheitswerte?: readonly WirtschaftsplanEinheitswerteEingabe[]
   readonly ruecklagenGesamtCent: number | null
+  /** Automatisch übernommenes Soll des Vorjahres für den Planvergleich. */
   readonly ruecklagenVorjahrGesamtCent?: number | null
+  /** Der Schlüssel, mit dem das Vorjahres-Soll auf die Einheiten verteilt wird. */
   readonly ruecklagenVorjahrSchluessel?: RuecklagenVorjahrSchluessel | null
 }
 
@@ -51,7 +53,7 @@ export type Planvorschuss = {
   readonly kostenCent: number
   /** Ihr geplanter Anteil an der Jahresrücklage, oder `null`, solange er offen ist. */
   readonly ruecklagenJahrCent: number | null
-  /** Der eigene Anteil an der Rücklage des Vorjahres, sofern er erfasst ist. */
+  /** Der eigene Anteil am Vorjahres-Soll der Rücklage, sofern es erfasst ist. */
   readonly ruecklagenVorjahrCent: number | null
   /** Ihr bisheriges Hausgeld je Monat, oder `null`, solange es noch fehlt. */
   readonly bisherigerVorschussMonatlichCent: number | null
@@ -129,8 +131,9 @@ export type Wirtschaftsplan = {
   readonly ausgabenCent: number
   /** Die Summe der geplanten Einnahmen, als positiver Betrag. */
   readonly einnahmenCent: number
-  /** Die eine geplante Jahressumme der Rücklage. */
+  /** Das Rücklagen-Soll der ausgewählten Wirtschaftsperiode. */
   readonly ruecklagenGesamtCent: number | null
+  /** Das automatisch übernommene Rücklagen-Soll des Vorjahres. */
   readonly ruecklagenVorjahrGesamtCent: number | null
   readonly ruecklagenVorjahrSchluessel: RuecklagenVorjahrSchluessel | null
   readonly ruecklagenVorjahrVerteilungVollstaendig: boolean

@@ -7,7 +7,10 @@ import {
   summe,
 } from '../darstellung/format.ts'
 import { gewichtssumme } from '../rechnen/verteilung.ts'
-import { alsSchluesselwert } from './rechenweg.ts'
+import {
+  alsEigenerSchluesselwert,
+  alsSchluesselwertGesamt,
+} from './rechenweg.ts'
 import {
   Eingabefehler,
   type Einzelabrechnung,
@@ -23,6 +26,7 @@ import {
   dateiname,
   erfassteStammdaten,
   tabelle,
+  text,
   type Absender,
   type Dokument,
 } from './blatt.ts'
@@ -84,7 +88,13 @@ export function einzelabrechnung(
       anschreiben: grund.stammdaten.dokument.anschreibenJahresabrechnung,
       fusszeile: grund.stammdaten.dokument.fusszeile,
       abschnitte: [
-        ...eigene.map((eintrag) => eigenerAnteil(eintrag, abrechnung.gesamtaufstellung)),
+        ...eigene.map((eintrag) =>
+          eigenerAnteil(
+            eintrag,
+            abrechnung.gesamtaufstellung,
+            abrechnung.vorschuesseCent,
+          ),
+        ),
         ...(eigene.length > 1 ? [zusammen(eigene)] : []),
         ...(zahlungen === undefined ? [] : [vorschusszahlungen(zahlungen, grund.jahr)]),
         ...(bankbestaende === null ? [] : [bankbestaende]),
@@ -214,12 +224,17 @@ function zahlungssaldoHinweis(): string {
 function eigenerAnteil(
   eintrag: Einzelabrechnung,
   gesamtaufstellung: Jahresabrechnung['gesamtaufstellung'],
+  gesamtesHausgeldCent: number,
 ): string {
   const kosten = eintrag.anteile
     .map((anteil, stelle) => ({ anteil, posten: gesamtaufstellung[stelle] }))
     .filter(({ anteil }) => anteil.kostenart !== null)
   const ruecklage = eintrag.anteile.find((anteil) => anteil.kostenart === null)
   const ruecklagenposten = gesamtaufstellung.find((posten) => posten.kostenart === null)
+  const ruecklagennachweis = ruecklagenposten?.nachweis
+  const ruecklagengewicht = ruecklagennachweis?.gewichte.find(
+    (wert) => wert.einheitId === eintrag.einheit.id,
+  )
   const bloecke = [
     {
       titel: 'Zur Umlage auf evtl. Mieter bestimmte Kosten',
@@ -231,6 +246,48 @@ function eigenerAnteil(
     },
   ]
   const kostenSummeCent = summe(kosten.map(({ anteil }) => anteil.betragCent))
+  const kostenGesamtCent = summe(
+    gesamtaufstellung
+      .filter((posten) => posten.kostenart !== null)
+      .map((posten) => posten.betragCent),
+  )
+  const nachzahlung = eintrag.zahlungssaldoCent < 0
+  const saldoBetrag = alsEuro(Math.abs(eintrag.zahlungssaldoCent))
+  const ergebniszeilen: readonly {
+    label: string
+    betrag?: string
+    gesamt?: string
+    klasse?: string
+  }[] = [
+    { label: 'Kosten und Lasten:', gesamt: alsKostenbetrag(kostenGesamtCent), klasse: 'ergebnis-gesamt' },
+    { label: 'Ihr Anteil an den Kosten und Lasten:', betrag: alsKostenbetrag(kostenSummeCent) },
+    {
+      label: 'Ihr Anteil an den Rücklagen:',
+      betrag: alsKostenbetrag(ruecklage?.betragCent ?? 0),
+    },
+    { label: 'Ihr Anteil:', betrag: alsKostenbetrag(eintrag.kostenCent), klasse: 'zwischensumme' },
+    {
+      label: `abzgl. Hausgeld (Gesamt: ${alsEuro(gesamtesHausgeldCent)}):`,
+      betrag: alsEuro(eintrag.vorschuesseCent),
+    },
+    {
+      label: nachzahlung ? 'Ihre Nachzahlung:' : 'Ihr Guthaben:',
+      betrag: saldoBetrag,
+      klasse: 'zwischensumme',
+    },
+    {
+      label: nachzahlung
+        ? 'Ihre Nachzahlung auf die Kosten und Lasten:'
+        : 'Ihr Guthaben auf die Kosten und Lasten:',
+      betrag: saldoBetrag,
+    },
+  ]
+  const ergebnis = `<table class="ungeteilt jahresabrechnung-ergebnis"><tbody>${ergebniszeilen
+    .map(
+      ({ label, betrag, gesamt, klasse }) =>
+        `<tr${klasse === undefined ? '' : ` class="${klasse}"`}><td>${text(label)}</td><td class="zahl">${gesamt === undefined ? '' : text(gesamt)}</td><td class="zahl">${betrag === undefined ? '' : text(betrag)}</td></tr>`,
+    )
+    .join('\n')}</tbody></table>`
 
   return (
     bloecke
@@ -239,14 +296,18 @@ function eigenerAnteil(
         tabelle({
           titel: `${block.titel} — ${eintrag.einheit.bezeichnung}`,
           spalten: [
-            { kopf: 'Abrechnungsposten' },
-            { kopf: 'Verteilt nach' },
+            { kopf: 'Kostenart' },
+            { kopf: 'Umlageschlüssel' },
+            { kopf: 'Schlüsselwert gesamt' },
+            { kopf: 'Ihr Schlüsselwert' },
             { kopf: 'Gesamt', zahl: true },
             { kopf: 'Ihr Anteil', zahl: true },
           ],
           zeilen: block.anteile.map(({ anteil, posten }) => {
             const nachweis = posten?.nachweis
+            const nachweisUeberliefert = nachweis !== undefined && nachweis !== null
             const gewicht = nachweis?.gewichte.find((wert) => wert.einheitId === eintrag.einheit.id)
+            const gesamtgewicht = nachweisUeberliefert ? gewichtssumme(nachweis.gewichte) : null
 
             return [
               { wert: anteil.bezeichnung },
@@ -258,17 +319,29 @@ function eigenerAnteil(
                         posten.schluessel,
                         nachweis?.personenzeiten !== undefined,
                       ),
-                nebenbei:
+              },
+              {
+                wert:
                   posten === undefined
-                    ? 'Schlüsselwerte nicht überliefert.'
-                    : alsSchluesselwert(posten.schluessel, {
+                    ? '—'
+                    : alsSchluesselwertGesamt(posten.schluessel, {
+                        gesamtgewicht,
+                        personentage: nachweis?.personenzeiten !== undefined,
+                        verbrauch: posten.verbrauch,
+                        ueberliefert: nachweisUeberliefert,
+                      }),
+              },
+              {
+                wert:
+                  posten === undefined
+                    ? '—'
+                    : alsEigenerSchluesselwert(posten.schluessel, {
                         gewicht: gewicht?.gewicht,
-                        gesamtgewicht:
-                          nachweis === null ? null : gewichtssumme(nachweis?.gewichte ?? []),
+                        gesamtgewicht,
                         personentage: nachweis?.personenzeiten !== undefined,
                         festeZuordnungCent: anteil.betragCent,
                         verbrauch: anteil.verbrauch,
-                        ueberliefert: nachweis !== null && gewicht !== undefined,
+                        ueberliefert: nachweisUeberliefert && gewicht !== undefined,
                       }),
               },
               { wert: posten === undefined ? 'Nicht überliefert' : alsKostenbetrag(posten.betragCent) },
@@ -277,7 +350,8 @@ function eigenerAnteil(
           }),
           fuss: [
             [
-              { wert: 'Zwischensumme', spannt: 3 },
+              { wert: 'Zwischensumme', spannt: 4 },
+              { wert: alsKostenbetrag(summe(block.anteile.map(({ posten }) => posten?.betragCent ?? 0))) },
               { wert: alsKostenbetrag(summe(block.anteile.map(({ anteil }) => anteil.betragCent))) },
             ],
           ],
@@ -291,8 +365,10 @@ function eigenerAnteil(
       : tabelle({
           titel: `Zuführung zur Erhaltungsrücklage — ${eintrag.einheit.bezeichnung}`,
           spalten: [
-            { kopf: 'Abrechnungsposten' },
-            { kopf: 'Verteilt nach' },
+            { kopf: 'Kostenart' },
+            { kopf: 'Umlageschlüssel' },
+            { kopf: 'Schlüsselwert gesamt' },
+            { kopf: 'Ihr Schlüsselwert' },
             { kopf: 'Gesamt', zahl: true },
             { kopf: 'Ihr Anteil', zahl: true },
           ],
@@ -302,8 +378,32 @@ function eigenerAnteil(
               {
                 wert: alsSchluesselwortMitPersonentagen(
                   ruecklagenposten?.schluessel ?? null,
-                  false,
+                  ruecklagenposten?.nachweis.personenzeiten !== undefined,
                 ),
+              },
+              {
+                wert:
+                  ruecklagenposten === undefined || ruecklagennachweis === undefined || ruecklagennachweis === null
+                    ? '—'
+                    : alsSchluesselwertGesamt(ruecklagenposten.schluessel, {
+                        gesamtgewicht: gewichtssumme(ruecklagennachweis.gewichte),
+                        personentage: ruecklagennachweis.personenzeiten !== undefined,
+                        verbrauch: ruecklagenposten.verbrauch,
+                        ueberliefert: true,
+                      }),
+              },
+              {
+                wert:
+                  ruecklagenposten === undefined || ruecklagennachweis === undefined || ruecklagennachweis === null
+                    ? '—'
+                    : alsEigenerSchluesselwert(ruecklagenposten.schluessel, {
+                        gewicht: ruecklagengewicht?.gewicht,
+                        gesamtgewicht: gewichtssumme(ruecklagennachweis.gewichte),
+                        personentage: ruecklagennachweis.personenzeiten !== undefined,
+                        festeZuordnungCent: ruecklage.betragCent,
+                        verbrauch: ruecklage.verbrauch,
+                        ueberliefert: ruecklagengewicht !== undefined,
+                      }),
               },
               {
                 wert:
@@ -316,25 +416,7 @@ function eigenerAnteil(
           ],
           ungeteilt: true,
         })) +
-    tabelle({
-      titel: `Kosten und Lasten — ${eintrag.einheit.bezeichnung}`,
-      spalten: [{ kopf: 'Zusammenfassung' }, { kopf: 'Betrag', zahl: true }],
-      zeilen: [
-        [{ wert: 'Ihr Anteil an den Kosten' }, { wert: alsKostenbetrag(kostenSummeCent) }],
-        ...(ruecklage === undefined
-          ? []
-          : [
-              [
-                { wert: 'Ihr Anteil an der Zuführung zur Erhaltungsrücklage' },
-                { wert: alsKostenbetrag(ruecklage.betragCent) },
-              ],
-            ]),
-        [{ wert: 'Ihr Anteil insgesamt' }, { wert: alsKostenbetrag(eintrag.kostenCent) }],
-        [{ wert: 'Tatsächlich erfasste Vorschüsse' }, { wert: alsEuro(eintrag.vorschuesseCent) }],
-        [{ wert: 'Zahlungssaldo' }, { wert: alsEuro(eintrag.zahlungssaldoCent) }],
-      ],
-      ungeteilt: true,
-    }) +
+    ergebnis +
     zahlungssaldoHinweis()
   )
 }
