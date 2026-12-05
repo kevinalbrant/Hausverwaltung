@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { gewichtssumme } from '../rechnen/verteilung.ts'
 import { schluesselVorbelegung, type Kostenanteile } from './begriffe.ts'
 import { abrechnung } from './jahresabrechnung.ts'
-import { liste, pruefeAngelegt } from './wirtschaftsperioden.ts'
+import { pruefeAngelegt } from './wirtschaftsperioden.ts'
 
 /**
  * Die Kostenanteile je Einheit samt der Hausgrundlage und Schlüsselwerte aus

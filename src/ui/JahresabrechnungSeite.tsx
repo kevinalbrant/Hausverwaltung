@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { dateiname } from '../dokumente/blatt.ts'
 
 import type {
   Abrechnungsposten,
@@ -165,10 +166,9 @@ function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }
                 <a
                   className="knopf"
                   href={`/api/dokumente/einzelabrechnung/${person.id}${abfrage}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  download={`${dateiname([`Jahresabrechnung ${eigenschaften.jahr}`, person.name])}.pdf`}
                 >
-                  PDF öffnen
+                  PDF herunterladen
                 </a>
               </td>
             </tr>

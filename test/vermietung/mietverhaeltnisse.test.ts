@@ -410,7 +410,7 @@ test('eine unbekannte Wirtschaftsperiode ist ein Fehler', () => {
 })
 
 test('der Abschluss der Wirtschaftsperiode hindert das Erfassen nicht', () => {
-  const { vermietung, einheiten, gemeinschaft } = bestand()
+  const { vermietung, einheiten } = bestand()
 
   // Die Betriebskostenabrechnung entsteht erst nach dem Abschluss — wäre das
   // Mietverhältnis danach gesperrt, ließe sie sich nie erfassen.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Wirtschaftsplan } from '../gemeinschaft/anwendung.ts'
+import { dateiname } from '../dokumente/blatt.ts'
 import {
   alsEuro,
   alsRueckstand,
@@ -501,7 +502,7 @@ function Dokumente(eigenschaften: { plan: Wirtschaftsplan; jahr: number }) {
                   <a
                     className="knopf"
                     href={`/api/dokumente/wirtschaftsplan/${person.id}?jahr=${eigenschaften.jahr}`}
-                    download
+                    download={`${dateiname([`Wirtschaftsplan ${eigenschaften.jahr}`, person.name])}.pdf`}
                   >
                     PDF herunterladen
                   </a>

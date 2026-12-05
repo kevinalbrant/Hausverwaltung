@@ -291,7 +291,7 @@ test('direkte Verbrauchsmengen verteilen den eingefrorenen Einheitsbetrag centge
 
 test('die Eigentümernutzung trägt ihre direkt verbrauchte Menge mit', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen({
     ...beispielmietverhaeltnis(einheitId),
     ende: '2026-06-30',
@@ -330,7 +330,7 @@ test('die Eigentümernutzung trägt ihre direkt verbrauchte Menge mit', () => {
 
 test('fehlende und abweichende Nutzungsmengen lassen nur die betroffenen Mieterabrechnungen offen', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheiten, einheitId } = aufbau
+  const { vermietung, einheiten, einheitId } = aufbau
   const zweiteEinheit = einheiten[1] ?? 0
   const vorlage = beispielmietverhaeltnis(einheitId)
   const erste = vermietung.mietverhaeltnisAnlegen({ ...vorlage, ende: '2026-06-30' })
@@ -401,7 +401,7 @@ test('fehlende und abweichende Nutzungsmengen lassen nur die betroffenen Mietera
 
 test('eine nachträglich einer anderen Einheit zugeordnete Menge bleibt sichtbar und sperrt die Abrechnung', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheiten, einheitId } = aufbau
+  const { vermietung, einheiten, einheitId } = aufbau
   const zweiteEinheit = einheiten[1] ?? 0
   const vorlage = beispielmietverhaeltnis(einheitId)
   const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen(vorlage)
@@ -440,7 +440,7 @@ test('eine nachträglich einer anderen Einheit zugeordnete Menge bleibt sichtbar
 
 test('gespeicherte Nutzungsmengen müssen vor dem Löschen des Mietverhältnisses entfernt werden', () => {
   const aufbau = bestand()
-  const { gemeinschaft, vermietung, einheitId } = aufbau
+  const { vermietung, einheitId } = aufbau
   const mietverhaeltnisId = vermietung.mietverhaeltnisAnlegen(
     beispielmietverhaeltnis(einheitId),
   )

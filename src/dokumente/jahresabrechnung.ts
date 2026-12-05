@@ -74,14 +74,14 @@ export function einzelabrechnung(
     )
   }
   const eigentuemer = erste.einheit.eigentuemer
-  const titel = `Jahresabrechnung ${grund.jahr}`
+  const titel = 'Jahresabrechnung'
 
   return {
     titel,
-    dateiname: dateiname([titel, eigentuemer.name]),
+    dateiname: dateiname([titel, String(grund.jahr), eigentuemer.name]),
     html: blatt({
       titel,
-      untertitel: `Einzelabrechnung für ${eigentuemer.name}`,
+      untertitel: `Einzelabrechnung für ${eigentuemer.name} - Berechnungszeitraum 01.01.${grund.jahr} - 31.12.${grund.jahr}`,
       drucktag,
       absender: grund.absender,
       empfaenger: { name: eigentuemer.name, anschrift: eigentuemer.anschrift },
@@ -93,6 +93,7 @@ export function einzelabrechnung(
             eintrag,
             abrechnung.gesamtaufstellung,
             abrechnung.vorschuesseCent,
+            eigene.length > 1,
           ),
         ),
         ...(eigene.length > 1 ? [zusammen(eigene)] : []),
@@ -152,7 +153,7 @@ function jahreskontostaende(abrechnung: Jahresabrechnung, jahr: number): string 
   const vermoegen = abrechnung.vermoegen
 
   return tabelle({
-    titel: `Entwicklung der Geldkonten ${jahr}`,
+    titel: 'Entwicklung der Geldkonten',
     spalten: [
       { kopf: 'Bankkonto' },
       { kopf: 'Anfangsbestand', zahl: true },
@@ -225,16 +226,12 @@ function eigenerAnteil(
   eintrag: Einzelabrechnung,
   gesamtaufstellung: Jahresabrechnung['gesamtaufstellung'],
   gesamtesHausgeldCent: number,
+  mehrereEinheiten: boolean,
 ): string {
   const kosten = eintrag.anteile
     .map((anteil, stelle) => ({ anteil, posten: gesamtaufstellung[stelle] }))
     .filter(({ anteil }) => anteil.kostenart !== null)
   const ruecklage = eintrag.anteile.find((anteil) => anteil.kostenart === null)
-  const ruecklagenposten = gesamtaufstellung.find((posten) => posten.kostenart === null)
-  const ruecklagennachweis = ruecklagenposten?.nachweis
-  const ruecklagengewicht = ruecklagennachweis?.gewichte.find(
-    (wert) => wert.einheitId === eintrag.einheit.id,
-  )
   const bloecke = [
     {
       titel: 'Zur Umlage auf evtl. Mieter bestimmte Kosten',
@@ -290,11 +287,12 @@ function eigenerAnteil(
     .join('\n')}</tbody></table>`
 
   return (
+    (mehrereEinheiten ? `<h2>${text(eintrag.einheit.bezeichnung)}</h2>` : '') +
     bloecke
       .filter((block) => block.anteile.length > 0)
       .map((block) =>
         tabelle({
-          titel: `${block.titel} — ${eintrag.einheit.bezeichnung}`,
+          titel: block.titel,
           spalten: [
             { kopf: 'Kostenart' },
             { kopf: 'Umlageschlüssel' },
@@ -360,62 +358,6 @@ function eigenerAnteil(
         }),
       )
       .join('') +
-    (ruecklage === undefined
-      ? ''
-      : tabelle({
-          titel: `Zuführung zur Erhaltungsrücklage — ${eintrag.einheit.bezeichnung}`,
-          spalten: [
-            { kopf: 'Kostenart' },
-            { kopf: 'Umlageschlüssel' },
-            { kopf: 'Schlüsselwert gesamt' },
-            { kopf: 'Ihr Schlüsselwert' },
-            { kopf: 'Gesamt', zahl: true },
-            { kopf: 'Ihr Anteil', zahl: true },
-          ],
-          zeilen: [
-            [
-              { wert: ruecklage.bezeichnung },
-              {
-                wert: alsSchluesselwortMitPersonentagen(
-                  ruecklagenposten?.schluessel ?? null,
-                  ruecklagenposten?.nachweis.personenzeiten !== undefined,
-                ),
-              },
-              {
-                wert:
-                  ruecklagenposten === undefined || ruecklagennachweis === undefined || ruecklagennachweis === null
-                    ? '—'
-                    : alsSchluesselwertGesamt(ruecklagenposten.schluessel, {
-                        gesamtgewicht: gewichtssumme(ruecklagennachweis.gewichte),
-                        personentage: ruecklagennachweis.personenzeiten !== undefined,
-                        verbrauch: ruecklagenposten.verbrauch,
-                        ueberliefert: true,
-                      }),
-              },
-              {
-                wert:
-                  ruecklagenposten === undefined || ruecklagennachweis === undefined || ruecklagennachweis === null
-                    ? '—'
-                    : alsEigenerSchluesselwert(ruecklagenposten.schluessel, {
-                        gewicht: ruecklagengewicht?.gewicht,
-                        gesamtgewicht: gewichtssumme(ruecklagennachweis.gewichte),
-                        personentage: ruecklagennachweis.personenzeiten !== undefined,
-                        festeZuordnungCent: ruecklage.betragCent,
-                        verbrauch: ruecklage.verbrauch,
-                        ueberliefert: ruecklagengewicht !== undefined,
-                      }),
-              },
-              {
-                wert:
-                  ruecklagenposten === undefined
-                    ? 'Nicht überliefert'
-                    : alsKostenbetrag(ruecklagenposten.betragCent),
-              },
-              { wert: alsKostenbetrag(ruecklage.betragCent) },
-            ],
-          ],
-          ungeteilt: true,
-        })) +
     ergebnis +
     zahlungssaldoHinweis()
   )
@@ -429,7 +371,7 @@ function alsKostenbetrag(betragCent: number): string {
 /** Die einzelnen tatsächlichen Zahlungseingänge eines Eigentümers im Jahr. */
 function vorschusszahlungen(zeile: Vorschusszeile, jahr: number): string {
   return tabelle({
-    titel: `Ihre Vorschüsse ${jahr}`,
+    titel: 'Ihre Vorschüsse',
     spalten: [
       { kopf: 'Zuordnung' },
       { kopf: 'Zahlungstag' },

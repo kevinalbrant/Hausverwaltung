@@ -45,6 +45,7 @@ export type Zelle = {
   readonly wert: string
   readonly nebenbei?: string
   readonly spannt?: number
+  readonly fett?: boolean
 }
 
 /** Wandelt Text in Auszeichnung um — die einzige Stelle, an der das passiert. */
@@ -108,7 +109,8 @@ export function tabelle(eigenschaften: {
       const spanne = inhalt.spannt === undefined ? '' : ` colspan="${inhalt.spannt}"`
       const nebenbei =
         inhalt.nebenbei === undefined ? '' : `<span class="nebenbei">${text(inhalt.nebenbei)}</span>`
-      return `<td${spanne}${zahl ? ' class="zahl"' : ''}>${text(inhalt.wert)}${nebenbei}</td>`
+      const wert = inhalt.fett ? `<strong>${text(inhalt.wert)}</strong>` : text(inhalt.wert)
+      return `<td${spanne}${zahl ? ' class="zahl"' : ''}>${wert}${nebenbei}</td>`
     })
 
     return `<tr${klasse === undefined ? '' : ` class="${klasse}"`}>${gesetzt.join('')}</tr>`

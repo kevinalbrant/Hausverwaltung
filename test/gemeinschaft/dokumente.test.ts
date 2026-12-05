@@ -93,6 +93,9 @@ test('die Einzelabrechnung nennt ihren Adressaten und keine Zahl eines anderen E
   const dokument = anwendung.einzelabrechnungDokument(teile.vera, 2026)
 
   assert.match(dokument.html, /Vera Brandt/)
+  assert.match(dokument.html, /Einzelabrechnung für Vera Brandt - Berechnungszeitraum 01\.01\.2026 - 31\.12\.2026/)
+  assert.match(dokument.html, /<h1>Jahresabrechnung<\/h1>/)
+  assert.doesNotMatch(dokument.html, /<caption>[^<]* — [^<]*<\/caption>/)
   assert.doesNotMatch(dokument.html, /Fassung \d/)
   assert.match(dokument.html, /anbei erhalten Sie die Abrechnung/)
   // Ihr Kostenanteil, ihr Vorschuss, ihre Nachzahlung: 400 − 300 = 100 €.
@@ -146,7 +149,7 @@ test('ein erneuter Druck zeigt korrigierte Zahlen und aktuelle Kopfdaten', () =>
 
   assert.doesNotMatch(nachdruck.html, /Fassung \d/)
   assert.match(nachdruck.html, /1\.500,00/)
-  assert.match(nachdruck.html, /68,40 m² von/)
+  assert.match(nachdruck.html, /<td>68,40 m²<\/td>/)
   assert.match(nachdruck.html, /Verwaltet von Hendrik Loos/)
   assert.doesNotMatch(nachdruck.html, /Verwaltet von Vera Brandt/)
 })
@@ -236,7 +239,7 @@ test('die Einzelabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegu
   anwendung.wirtschaftsperiodeAnlegen(2025)
 
   const html = anwendung.einzelabrechnungDokument(vera, 2026).html
-  assert.match(html, /Entwicklung der Geldkonten 2026/)
+  assert.match(html, /Entwicklung der Geldkonten/)
   assert.match(html, /Übernommen aus dem Vorjahresendstand 2025/)
   assert.match(html, /Berechneter Endbestand/)
   assert.match(html, /Vermögen der Gemeinschaft/)

@@ -14,7 +14,6 @@ import { vollstaendigkeitsmeldung } from '../gemeinschaft/vollstaendigkeit.ts'
 import { gewichtssumme } from '../rechnen/verteilung.ts'
 import {
   alsEigenerSchluesselwert,
-  alsSchluesselwert,
   alsSchluesselwertGesamt,
 } from './rechenweg.ts'
 import {
@@ -96,9 +95,6 @@ export function wirtschaftsplan(
         ruecklagen(plan, eigene),
         gesamtsummen(plan, eigene),
         neufestsetzung(plan, eigentuemerId, eigene),
-        ...(plan.ruecklagenVorjahrGesamtCent === null
-          ? []
-          : [ruecklagenVorjahr(plan, eigene)]),
         absaetze('Bitte denken Sie daran, Ihren Dauerauftrag entsprechend anzupassen. Vielen Dank.'),
       ],
     }),
@@ -356,7 +352,7 @@ function neufestsetzung(
       [
         { wert: 'Ihr neuer monatlicher Hausgeldvorschuss (gerundet)' },
         { wert: '' },
-        { wert: alsEuro(neuerMonatsvorschuss) },
+        { wert: alsEuro(neuerMonatsvorschuss), fett: true },
       ],
       [
         { wert: 'davon Rücklagen-Vorauszahlung (monatlich)' },
@@ -379,35 +375,6 @@ function schluesselwortImWirtschaftsplan(
   return schluessel === 'personenzahl' && personentage
     ? 'Personentage'
     : alsSchluesselwort(schluessel)
-}
-
-/** Das automatisch übernommene Rücklagen-Soll des Vorjahres als Planvergleich. */
-function ruecklagenVorjahr(
-  plan: Wirtschaftsplan,
-  eigene: readonly Planvorschuss[],
-): string {
-  const eigenerAnteilCent = summe(eigene.map((eintrag) => eintrag.ruecklagenVorjahrCent ?? 0))
-  return tabelle({
-    titel: '6. Vorjahres-Soll der Rücklage',
-    spalten: [
-      { kopf: 'Einheit' },
-      { kopf: 'Umlageschlüssel' },
-      { kopf: 'Ihr Anteil', zahl: true },
-    ],
-    zeilen: eigene.map((eintrag) => [
-      { wert: eintrag.einheit.bezeichnung },
-      { wert: schluesselwortImWirtschaftsplan(plan.ruecklagenVorjahrSchluessel, true) },
-      { wert: eintrag.ruecklagenVorjahrCent === null ? '—' : alsEuro(eintrag.ruecklagenVorjahrCent) },
-    ]),
-    fuss: [
-      [
-        { wert: `Vorjahres-Soll gesamt: ${alsEuro(plan.ruecklagenVorjahrGesamtCent ?? 0)}` },
-        { wert: schluesselwortImWirtschaftsplan(plan.ruecklagenVorjahrSchluessel, true) },
-        { wert: alsEuro(eigenerAnteilCent) },
-      ],
-    ],
-    ungeteilt: true,
-  })
 }
 
 function eigenerAnteil(

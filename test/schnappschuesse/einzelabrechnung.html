@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Jahresabrechnung 2026</title>
+<title>Jahresabrechnung</title>
 <style>
 
 @page {
@@ -200,6 +200,23 @@ tr.zwischensumme td {
   font-weight: 700;
 }
 
+.jahresabrechnung-ergebnis {
+  table-layout: fixed;
+}
+
+.jahresabrechnung-ergebnis td:first-child {
+  width: 58%;
+}
+
+.jahresabrechnung-ergebnis td:nth-child(2),
+.jahresabrechnung-ergebnis td:nth-child(3) {
+  width: 21%;
+}
+
+.jahresabrechnung-ergebnis tr.ergebnis-gesamt td {
+  font-weight: 700;
+}
+
 .nebenbei {
   display: block;
   font-size: 8pt;
@@ -258,15 +275,15 @@ tr.zwischensumme td {
   <p>30159 Hannover</p>
 </address>
 
-<h1>Jahresabrechnung 2026</h1>
-<p class="untertitel">Einzelabrechnung für Vera Brandt</p>
+<h1>Jahresabrechnung</h1>
+<p class="untertitel">Einzelabrechnung für Vera Brandt - Berechnungszeitraum 01.01.2026 - 31.12.2026</p>
 
 <section class="anschreiben">
 <p>anbei erhalten Sie die Abrechnung über das vergangene Wirtschaftsjahr.</p>
 </section>
 
 <table class="ungeteilt">
-<caption>Nicht zur Umlage auf evtl. Mieter bestimmte Kosten — Wohnung 1, Erdgeschoss links</caption>
+<caption>Nicht zur Umlage auf evtl. Mieter bestimmte Kosten</caption>
 <thead><tr><th scope="col">Kostenart</th><th scope="col">Umlageschlüssel</th><th scope="col">Schlüsselwert gesamt</th><th scope="col">Ihr Schlüsselwert</th><th scope="col" class="zahl">Gesamt</th><th scope="col" class="zahl">Ihr Anteil</th></tr></thead>
 <tbody><tr><td>Versicherung</td><td>Miteigentumsanteil</td><td>1.000 MEA</td><td>400 MEA</td><td class="zahl">1.000,00 €</td><td class="zahl">400,00 €</td></tr></tbody>
 <tfoot><tr><td colspan="4">Zwischensumme</td><td class="zahl">1.000,00 €</td><td class="zahl">400,00 €</td></tr></tfoot>
@@ -279,21 +296,21 @@ tr.zwischensumme td {
 <tr><td>Ihre Nachzahlung auf die Kosten und Lasten:</td><td class="zahl"></td><td class="zahl">100,00 €</td></tr></tbody></table><p class="nebenbei">Der Zahlungssaldo vergleicht die Kosten mit tatsächlich erfassten Zahlungen. Ein positiver Wert bedeutet, dass die Zahlungen die Kosten übersteigen; ein negativer Wert zeigt Kosten, die durch die erfassten Zahlungen nicht gedeckt sind.</p>
 
 <table class="ungeteilt">
-<caption>Ihre Vorschüsse 2026</caption>
+<caption>Ihre Vorschüsse</caption>
 <thead><tr><th scope="col">Zuordnung</th><th scope="col">Zahlungstag</th><th scope="col" class="zahl">Betrag</th></tr></thead>
 <tbody><tr><td>Ohne Monatszuordnung</td><td>05.01.2026</td><td class="zahl">300,00 €</td></tr></tbody>
 <tfoot><tr><td colspan="2">Summe</td><td class="zahl">300,00 €</td></tr></tfoot>
 </table>
 
 <table class="ungeteilt">
-<caption>Entwicklung der Geldkonten 2026</caption>
+<caption>Entwicklung der Geldkonten</caption>
 <thead><tr><th scope="col">Bankkonto</th><th scope="col" class="zahl">Anfangsbestand</th><th scope="col" class="zahl">Berechneter Endbestand</th></tr></thead>
 <tbody><tr><td>Girokonto Bewirtschaftung<span class="nebenbei">Bewirtschaftung</span></td><td class="zahl">0,00 €<span class="nebenbei">laut Kontoauszug</span></td><td class="zahl">-700,00 €</td></tr></tbody>
 <tfoot><tr><td colspan="2">Vermögen der Gemeinschaft</td><td class="zahl">-700,00 €</td></tr></tfoot>
 </table>
 
 <footer class="fussleiste">
-  <span>Jahresabrechnung 2026</span>
+  <span>Jahresabrechnung</span>
   <span>Selbstverwaltung ohne Verwalter — Rückfragen an die verwaltende Person.</span>
 </footer>
 </body>
