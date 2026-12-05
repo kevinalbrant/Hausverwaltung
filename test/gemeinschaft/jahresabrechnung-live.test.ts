@@ -29,11 +29,11 @@ function aufbauen() {
     bankkontoId: kontoId,
     kostenartId,
   })
-  return { anwendung, kontoId, kostenartId, einheitId }
+  return { anwendung, kontoId, kostenartId, einheitId, eigentuemerId }
 }
 
 test('Jahresabrechnung und Dokument rechnen immer den aktuellen Stand', () => {
-  const { anwendung, kontoId, kostenartId, einheitId } = aufbauen()
+  const { anwendung, kontoId, kostenartId, einheitId, eigentuemerId } = aufbauen()
   assert.equal(anwendung.jahresabrechnung(2026).kostenCent, -100000)
 
   anwendung.buchungErfassen({
@@ -47,7 +47,7 @@ test('Jahresabrechnung und Dokument rechnen immer den aktuellen Stand', () => {
   const abrechnung = anwendung.jahresabrechnung(2026)
   assert.equal(abrechnung.kostenCent, -150000)
   assert.equal(abrechnung.einzelabrechnungen[0]?.einheit.id, einheitId)
-  assert.doesNotMatch(anwendung.gesamtabrechnungDokument(2026).html, /Fassung \d/)
+  assert.doesNotMatch(anwendung.einzelabrechnungDokument(eigentuemerId, 2026).html, /Fassung \d/)
 })
 
 test('eine frühere Wirtschaftsperiode lässt sich weiter korrigieren', () => {

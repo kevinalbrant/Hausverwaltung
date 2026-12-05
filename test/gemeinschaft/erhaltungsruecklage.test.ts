@@ -527,8 +527,6 @@ test('ein manueller Jahresbetrag ersetzt Umbuchungen und sein Nachweis folgt Kor
   assert.equal(bisher.betragCent, -175000)
   assert.equal(bisher.schluessel, null)
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, false)
-  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
-
   const ruecklagenstand = stand(anwendung, teile.ruecklage)
   anwendung.jahresbetragErhaltungsruecklageFestlegen(2026, 100000)
   anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'einheitenzahl' })

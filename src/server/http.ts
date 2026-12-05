@@ -749,13 +749,6 @@ const apiTabelle: Record<string, { bedingung: ApiBedingung; handler: ApiHandler 
   'dokumente GET': {
     bedingung: 'immer',
     handler: async ({ anwendung, vermietung, antwort, adresse, kennung, rest, sendeDokument }) => {
-      if (kennung === 'gesamtabrechnung' && rest === undefined) {
-        await sendeDokument(
-          anwendung.gesamtabrechnungDokument(zahl(adresse, 'jahr'), heute()),
-        )
-        return
-      }
-
       // Die Kennung hinter der Dokumentart ist der Eigentümer: die
       // Einzelabrechnung geht an ihn und nicht an die Einheit.
       if (kennung === 'einzelabrechnung' && rest !== undefined) {
