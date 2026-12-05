@@ -160,7 +160,7 @@ _Vermeiden_: Abschluss, Bilanz, Endabrechnung
 
 **Gesamtaufstellung**:
 Der Teil der Jahresabrechnung, der die umlagerelevanten Kosten der Periode je Kostenart mit ihrem Umlageschlüssel zeigt, dazu die **Zuführung zur Erhaltungsrücklage** und die Gesamtsumme. Was aus der Erhaltungsrücklage bezahlt wurde, steht mit dem Betrag null darin — es ist bereits aufgebracht und wirkt allein in der Vermögensübersicht.
-_Vermeiden_: Kostenaufstellung, Gesamtkosten — und **Gesamtabrechnung**, die das Dokument meint und nicht diesen Teil
+_Vermeiden_: Kostenaufstellung, Gesamtkosten
 
 **Posten**:
 Eine Zeile der Gesamtaufstellung: fast immer eine **Kostenart**, einmal die **Zuführung zur Erhaltungsrücklage**, die keine ist. Jeder Posten hat einen Umlageschlüssel, einen Betrag und je Einheit einen Anteil.
@@ -194,12 +194,8 @@ _Vermeiden_: Abrechnungsspitze, Nachzahlung, Guthaben
 Ein erzeugtes Blatt, das die Gemeinschaft verlässt oder in ihre Unterlagen geht. Entsteht als HTML mit eingebettetem CSS und wird von einem Headless-Browser zu PDF gedruckt (ADR-0007). Jahresabrechnungen entstehen aus den aktuell erfassten Zahlen; spätere Korrekturen können einen erneuten Ausdruck verändern.
 _Vermeiden_: Ausdruck, Report, Formular, Vorlage
 
-**Gesamtabrechnung**:
-Das Dokument für die eigenen Unterlagen: die **Gesamtaufstellung** der Periode, alle Einheiten mit Kosten, tatsächlich geleisteten Vorschüssen und Zahlungssaldo nebeneinander, dazu die **Vermögensübersicht**. Nicht zu verwechseln mit der Gesamtaufstellung, die nur eine seiner Tabellen ist.
-_Vermeiden_: Gesamtaufstellung (das ist der Teil), Hausabrechnung, Sammelabrechnung
-
 **Einzelabrechnung als Dokument**:
-Das Blatt, das ein Eigentümer bekommt: Anschreiben, Gesamtaufstellung der Gemeinschaft, je eigener Einheit ein Abschnitt und die Vermögensübersicht. Es geht an den **Eigentümer** und nicht an die Einheit — wem mehrere gehören, bekommt einen Brief mit einem Abschnitt je Einheit —, während die **Einzelabrechnung** als Teil der Jahresabrechnung der Einheit gehört. Es enthält keine Zahl eines anderen Eigentümers.
+Das Blatt, das ein Eigentümer bekommt: Anschreiben, je eigener Einheit Kostenzeilen mit Gemeinschaftsbetrag und eigenem Anteil, Zahlungssaldo, die erfassten Vorschüsse und die Vermögensübersicht. Die Kostenzeilen sind nach Umlagefähigkeit auf Mieter gruppiert; die Gesamtaufstellung ist Bestandteil dieser Einzelabrechnung und kein eigenes Dokument. Es geht an den **Eigentümer** und nicht an die Einheit — wem mehrere gehören, bekommt einen Brief mit einem Abschnitt je Einheit. Es enthält keine Zahl eines anderen Eigentümers.
 _Vermeiden_: Eigentümerabrechnung, Abrechnungsschreiben
 
 **Wirtschaftsplan als Dokument**:

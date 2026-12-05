@@ -126,8 +126,6 @@ test('eine neue Kostenverteilung braucht eine bewusste Schlüsselwahl', () => {
     anwendung.verteilung(2026).vollstaendigkeit.gruende[0]?.code,
     'schluessel-fehlt',
   )
-  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
-
   anwendung.umlageschluesselFestlegen(2026, hausreinigung, { typ: 'miteigentumsanteil' })
   anwendung.umlageschluesselFestlegen(2026, wasser, { typ: 'miteigentumsanteil' })
   assert.equal(anwendung.verteilung(2026).vollstaendigkeit.vollstaendig, true)
@@ -173,8 +171,6 @@ test('feste Eurobeträge bleiben bei einer Unterverteilung unverändert', () => 
       (grund) => grund.code === 'verteilungsdifferenz',
     ),
   )
-  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
-
   const betraege = (letzter: number) =>
     anwendung.umlageschluesselFestlegen(2026, kostenart, {
       typ: 'festeEurobetraege',
@@ -450,7 +446,6 @@ test('fehlende und ausdrückliche Nullmengen bleiben unterscheidbar', () => {
       (grund) => grund.code === 'keine-verbrauchsgrundlage',
     ),
   )
-  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 })
 
 test('große Dezimalmengen bleiben bis zur sicheren Integergrenze exakt', () => {
@@ -1240,7 +1235,6 @@ test('eine fehlende Ausgangsangabe bleibt offen und sperrt den Abschluss', () =>
   assert.equal(personenzahl?.fehlendeTage, 31)
   assert.equal(grund?.fehlendeTage, 31)
   assert.equal(grund?.fehlendeEinheiten?.length, 1)
-  assert.throws(() => anwendung.gesamtabrechnungDokument(2026), Eingabefehler)
 })
 
 test('ohne Kosten verlangt der Personenzahlschlüssel keine vollständigen Zeiträume', () => {

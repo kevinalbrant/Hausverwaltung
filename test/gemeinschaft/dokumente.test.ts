@@ -86,22 +86,6 @@ function aufbau(anwendung: GemeinschaftAnwendung) {
   return { vera, marlene, einheiten, giro, versicherung }
 }
 
-test('die Gesamtabrechnung verwendet aktuelle Zahlen, Absender und alle Beträge', () => {
-  const anwendung = frischeAnwendung()
-  aufbau(anwendung)
-
-  const dokument = anwendung.gesamtabrechnungDokument(2026)
-
-  assert.doesNotMatch(dokument.html, /Fassung \d/)
-  assert.match(dokument.html, /Wohnungseigentümergemeinschaft Lindenstraße 7/)
-  assert.match(dokument.html, /Verwaltet von Vera Brandt/)
-  // Die Gesamtsumme und die Anteile beider Einheiten stehen darin — es ist das
-  // Blatt, das alle nebeneinanderlegt.
-  assert.match(dokument.html, /1\.000,00/)
-  assert.match(dokument.html, /400,00/)
-  assert.match(dokument.html, /600,00/)
-})
-
 test('die Einzelabrechnung nennt ihren Adressaten und keine Zahl eines anderen Eigentümers', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
@@ -137,12 +121,7 @@ test('eine angelegte Wirtschaftsperiode kann jederzeit als Dokument ausgegeben w
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
 
-  for (const erzeugen of [
-    () => anwendung.gesamtabrechnungDokument(2026),
-    () => anwendung.einzelabrechnungDokument(teile.vera, 2026),
-  ]) {
-    assert.doesNotThrow(erzeugen)
-  }
+  assert.doesNotThrow(() => anwendung.einzelabrechnungDokument(teile.vera, 2026))
 })
 
 test('ein erneuter Druck zeigt korrigierte Zahlen und aktuelle Kopfdaten', () => {
@@ -163,7 +142,7 @@ test('ein erneuter Druck zeigt korrigierte Zahlen und aktuelle Kopfdaten', () =>
     dokument: { ...beispielStammdaten.dokument, kopfzeile: 'Verwaltet von Hendrik Loos' },
   })
 
-  const nachdruck = anwendung.gesamtabrechnungDokument(2026)
+  const nachdruck = anwendung.einzelabrechnungDokument(teile.vera, 2026)
 
   assert.doesNotMatch(nachdruck.html, /Fassung \d/)
   assert.match(nachdruck.html, /1\.500,00/)
@@ -178,7 +157,7 @@ test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
   anwendung.wirtschaftsperiodeAnlegen(2026)
 
   assert.throws(
-    () => anwendung.gesamtabrechnungDokument(2026),
+    () => anwendung.einzelabrechnungDokument(1, 2026),
     (fehler: unknown) => fehler instanceof Eingabefehler,
   )
 })
@@ -186,7 +165,7 @@ test('ohne Stammdaten der Gemeinschaft entsteht kein Dokument', () => {
 test('vorhandene alte Fassungen ersetzen die live berechneten Dokumentzahlen nicht', () => {
   const datei = frischeDatenbankdatei()
   const anwendung = gemeinschaftAnwendung(datei)
-  aufbau(anwendung)
+  const teile = aufbau(anwendung)
   anwendung.stammdatenPflegen(beispielStammdaten)
 
   const datenbank = new DatabaseSync(datei)
@@ -196,7 +175,7 @@ test('vorhandene alte Fassungen ersetzen die live berechneten Dokumentzahlen nic
   datenbank.close()
 
   try {
-    const html = anwendung.gesamtabrechnungDokument(2026).html
+    const html = anwendung.einzelabrechnungDokument(teile.vera, 2026).html
     assert.match(html, /1\.000,00/)
     assert.doesNotMatch(html, /9\.999,99/)
     assert.doesNotMatch(html, /Fassung \d/)
@@ -238,20 +217,9 @@ const schnappschuss = (name: string) =>
 /** Das HTML unverändert und nicht als Zeichenkette in Anführungszeichen. */
 const alsHtml = { serializers: [(wert: unknown) => String(wert)] }
 
-test('die Gesamtabrechnung sieht aus wie festgelegt', (t) => {
+test('die Einzelabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegungen', () => {
   const anwendung = frischeAnwendung()
-  aufbau(anwendung)
-
-  t.assert.fileSnapshot(
-    anwendung.gesamtabrechnungDokument(2026, '2026-09-18').html,
-    schnappschuss('gesamtabrechnung'),
-    alsHtml,
-  )
-})
-
-test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegungen', () => {
-  const anwendung = frischeAnwendung()
-  const { giro } = aufbau(anwendung)
+  const { giro, vera } = aufbau(anwendung)
   anwendung.bankkontoAendern(giro, {
     bezeichnung: 'Girokonto Bewirtschaftung',
     zweck: 'bewirtschaftung',
@@ -267,11 +235,11 @@ test('die Gesamtabrechnung zeigt Jahresbestände samt Quelle getrennt von Bewegu
   anwendung.erhaltungsruecklageSchluesselFestlegen(2026, { typ: 'miteigentumsanteil' })
   anwendung.wirtschaftsperiodeAnlegen(2025)
 
-  const html = anwendung.gesamtabrechnungDokument(2026).html
-  assert.match(html, /Jahresbestände je Bankkonto 2026/)
+  const html = anwendung.einzelabrechnungDokument(vera, 2026).html
+  assert.match(html, /Entwicklung der Geldkonten 2026/)
   assert.match(html, /Übernommen aus dem Vorjahresendstand 2025/)
   assert.match(html, /Berechneter Endbestand/)
-  assert.match(html, /Aus Bewegungen berechnetes Vermögen/)
+  assert.match(html, /Vermögen der Gemeinschaft/)
 })
 
 test('gemischte Schlüssel bleiben positionsbezogen nachvollziehbar und die Einzelabrechnung zeigt nur eigene Schlüsselwerte', () => {
@@ -317,13 +285,6 @@ test('gemischte Schlüssel bleiben positionsbezogen nachvollziehbar und die Einz
     text: 'Hausreinigung',
   })
 
-  const gesamt = anwendung.gesamtabrechnungDokument(2026).html
-  assert.match(gesamt, /Ausgangsbetrag -1\.000,00/)
-  assert.match(gesamt, /400 von 1\.000 MEA/)
-  assert.match(gesamt, /Direktverbrauch der Einheit: 12 m³; Gesamtverbrauch: 30 m³/)
-  assert.match(gesamt, /Feste Zuordnung: -200,00/)
-  assert.doesNotMatch(gesamt, /<th[^>]*>MEA<\/th>/)
-
   const einzel = anwendung.einzelabrechnungDokument(teile.vera, 2026).html
   assert.match(einzel, /400 von 1\.000 MEA/)
   assert.match(einzel, /Direktverbrauch der Einheit: 12 m³; Gesamtverbrauch: 30 m³/)
@@ -344,12 +305,11 @@ test('die Einzelabrechnung sieht aus wie festgelegt', (t) => {
   )
 })
 
-test('jedes Dokument der Gemeinschaft trägt Ort und Drucktag ausgeschrieben', () => {
+test('Einzelabrechnung und Wirtschaftsplan tragen Ort und Drucktag ausgeschrieben', () => {
   const anwendung = frischeAnwendung()
   const teile = aufbau(anwendung)
 
   for (const dokument of [
-    anwendung.gesamtabrechnungDokument(2026, '2026-09-08'),
     anwendung.einzelabrechnungDokument(teile.vera, 2026, '2026-09-08'),
     anwendung.wirtschaftsplanDokument(teile.vera, 2026, '2026-09-08'),
   ]) {

@@ -120,8 +120,7 @@ export function JahresabrechnungSeite() {
 }
 
 /**
- * Die Dokumente, die verschickt werden: die Gesamtabrechnung für die eigenen
- * Unterlagen und je Eigentümer eine Einzelabrechnung.
+ * Die Dokumente, die verschickt werden: je Eigentümer eine Einzelabrechnung.
  *
  * Aus den aktuell erfassten Zahlen; bei jeder Ausgabe wird neu gerechnet.
  *
@@ -154,22 +153,6 @@ function Dokumente(eigenschaften: { abrechnung: Jahresabrechnung; jahr: number }
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
-              Gesamtabrechnung {eigenschaften.jahr}
-              <span className="nebenbei">Alle Einheiten nebeneinander — für die eigenen Unterlagen.</span>
-            </td>
-            <td className="zahl">
-              <a
-                className="knopf"
-                href={`/api/dokumente/gesamtabrechnung${abfrage}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                PDF öffnen
-              </a>
-            </td>
-          </tr>
           {eigentuemer.map((person) => (
             <tr key={person.id}>
               <td>

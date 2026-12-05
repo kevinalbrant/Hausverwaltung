@@ -332,17 +332,6 @@ export type GemeinschaftAnwendung = {
   jahreskontostaende(jahr: number): readonly Jahreskontostand[]
 
   /**
-   * Die Gesamtabrechnung einer Wirtschaftsperiode als druckfertiges HTML —
-   * das Blatt für die eigenen Unterlagen, auf dem alle Einheiten
-   * nebeneinanderstehen.
-   *
-   * Ohne Jahr die jüngste Periode.
-   *
-   * Alle Dokumente nehmen einen `drucktag` (`JJJJ-MM-TT`) entgegen, ohne
-   * ihn gilt heute.
-   */
-  gesamtabrechnungDokument(jahr?: number, drucktag?: string): Dokument
-  /**
    * Die Einzelabrechnung eines Eigentümers als druckfertiges HTML — ohne die
    * Zahlen der anderen Eigentümer.
    *
@@ -444,19 +433,23 @@ export function gemeinschaftAnwendung(datenbankpfad: string): GemeinschaftAnwend
     jahresabrechnung: (jahr) => jahresabrechnung.abrechnung(datenbank, jahr),
     jahreskontostaende: (jahr) => jahreskontostaende.liste(datenbank, jahr),
 
-    gesamtabrechnungDokument: (jahr, drucktag) =>
-      dokumente.gesamtabrechnung(
-        jahresabrechnung.abrechnung(datenbank, jahr),
-        stammdaten.lesen(datenbank),
-        drucktag ?? heute(),
-      ),
-    einzelabrechnungDokument: (eigentuemerId, jahr, drucktag) =>
-      dokumente.einzelabrechnung(
-        jahresabrechnung.abrechnung(datenbank, jahr),
+    einzelabrechnungDokument: (eigentuemerId, jahr, drucktag) => {
+      const abrechnung = jahresabrechnung.abrechnung(datenbank, jahr)
+      const zahlungen =
+        abrechnung.jahr === null
+          ? undefined
+          : vorschuesse
+              .uebersicht(datenbank, abrechnung.jahr)
+              .jeEigentuemer.find((zeile) => zeile.eigentuemer.id === eigentuemerId)
+
+      return dokumente.einzelabrechnung(
+        abrechnung,
         stammdaten.lesen(datenbank),
         eigentuemerId,
         drucktag ?? heute(),
-      ),
+        zahlungen,
+      )
+    },
     wirtschaftsplanDokument: (eigentuemerId, jahr, drucktag) =>
       plandokumente.wirtschaftsplan(
         wirtschaftsplan.plan(datenbank, jahr),
